@@ -1,0 +1,122 @@
+function Invoke-JorCheck {
+    <#
+    .SYNOPSIS
+        Runs one check of the tenant assessment and records its finding.
+    .DESCRIPTION
+        For collectors (assessment/collectors). The script block reads what it needs and returns
+        a hashtable with Status (Pass, Fail, Warning, NotApplicable) and optionally Detail,
+        Recommendation, AffectedObjects and Severity (to override the default).
+
+        Invoke-JorCheck takes care of the rest:
+        - a check whose licence (-Requires) the tenant lacks gets NotApplicable with an
+          explanation, without running;
+        - a check that needs Exchange Online (-Service Exchange) without a connection gets
+          NotApplicable;
+        - an error in the script block becomes Error, or NotApplicable when Graph says a
+          licence is missing. One failing check never stops the assessment.
+        The finding is added to the assessment; nothing is returned.
+    .PARAMETER Assessment
+        The assessment the collector received (-Assessment).
+    .PARAMETER Id
+        Unique id: the prefix of the category and a number, for example ID-03.
+    .PARAMETER Severity
+        How serious it is when the check fails.
+    .PARAMETER Recommendation
+        What to do when the check fails. The script block can replace it.
+    .PARAMETER Requires
+        Licence features: EntraP1, EntraP2 or Intune.
+    .PARAMETER Service
+        Exchange when the check uses Exchange Online cmdlets.
+    .EXAMPLE
+        Invoke-JorCheck -Assessment $Assessment -Id 'ID-03' -Title 'Aantal Global Administrators' -Severity High -ScriptBlock {
+            @{ Status = 'Pass'; Detail = '3 Global Administrators.' }
+        }
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [PSTypeName('JorShell.Assessment')]
+        $Assessment,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[A-Z]{2,4}-\d{2,3}$')]
+        [string]
+        $Id,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string]
+        $Title,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('Critical', 'High', 'Medium', 'Low', 'Info')]
+        [string]
+        $Severity,
+
+        [string]
+        $Recommendation,
+
+        [string]
+        $Reference,
+
+        [ValidateSet('EntraP1', 'EntraP2', 'Intune')]
+        [string[]]
+        $Requires = @(),
+
+        [ValidateSet('Exchange')]
+        [string[]]
+        $Service = @(),
+
+        [Parameter(Mandatory)]
+        [scriptblock]
+        $ScriptBlock
+    )
+
+    if (@($Assessment.Findings | Where-Object { $_.id -eq $Id }).Count -gt 0) {
+        throw "Controle $Id bestaat al in dit assessment."
+    }
+    $finding = @{
+        Id             = $Id
+        Category       = $Assessment.Category
+        Title          = $Title
+        Severity       = $Severity
+        Recommendation = $Recommendation
+        Reference      = $Reference
+    }
+
+    $missing = @($Requires | Where-Object { $Assessment.Features[$_] -eq $false })
+    $serviceMissing = @($Service | Where-Object { -not $Assessment.Context.Services.Contains($_) })
+    if ($missing.Count -gt 0) {
+        $labels = ($missing | ForEach-Object { (Get-JorAssessmentFeatureLabel -Name $_) }) -join ' en '
+        $finding.Status = 'NotApplicable'
+        $finding.Detail = "Vereist $labels; deze tenant heeft die licentie niet."
+    }
+    elseif ($serviceMissing.Count -gt 0) {
+        $finding.Status = 'NotApplicable'
+        $finding.Detail = 'Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.'
+    }
+    else {
+        Write-JorLog -Message "Controle ${Id}: $Title"
+        try {
+            $result = @(& $ScriptBlock) | Where-Object { $_ -is [System.Collections.IDictionary] } | Select-Object -Last 1
+            if (-not $result -or -not $result.Contains('Status')) {
+                throw "controle $Id gaf geen Status terug."
+            }
+            foreach ($key in 'Status', 'Detail', 'Recommendation', 'AffectedObjects', 'Severity') {
+                if ($result.Contains($key) -and $null -ne $result[$key]) {
+                    $finding[$key] = $result[$key]
+                }
+            }
+        }
+        catch {
+            $resolved = Resolve-JorCheckError -Message $_.Exception.Message
+            $finding.Status = $resolved.Status
+            $finding.Detail = $resolved.Detail
+            $finding.Remove('AffectedObjects')
+            $level = if ($resolved.Status -eq 'Error') { 'Warn' } else { 'Info' }
+            Write-JorLog -Level $level -Message "Controle ${Id}: $($resolved.Detail)"
+        }
+    }
+    $Assessment.Findings.Add((New-JorFinding @finding))
+}
+

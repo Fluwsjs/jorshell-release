@@ -1,0 +1,33 @@
+{
+  "id": "exo.mailboxes.list",
+  "name": "Mailboxen",
+  "description": "Alle mailboxen met soort, archief, bewaring en doorsturen; desgewenst met grootte.",
+  "product": "Exchange",
+  "category": "Inventarisatie",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Exchange"],
+  "parameters": [
+    { "name": "Search", "type": "string", "label": "Naam of adres bevat", "placeholder": "bijv. info", "help": "Zoekt in naam, alias en e-mailadres. Leeg laten voor alle mailboxen." },
+    {
+      "name": "MailboxType",
+      "type": "choice",
+      "label": "Soort mailbox",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Alle" },
+        { "value": "UserMailbox", "label": "Gebruiker" },
+        { "value": "SharedMailbox", "label": "Gedeeld" },
+        { "value": "RoomMailbox", "label": "Ruimte" },
+        { "value": "EquipmentMailbox", "label": "Apparatuur" }
+      ]
+    },
+    { "name": "IncludeSize", "type": "bool", "label": "Grootte en aantal items ophalen", "default": false, "help": "Een extra opvraging per mailbox; duurt bij veel mailboxen enkele minuten." }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["DisplayName", "PrimarySmtpAddress", "Type", "SizeGB", "Archive", "LitigationHold", "ForwardingTo", "HiddenFromGal"]
+  },
+  "timeoutMinutes": 45,
+  "assessment": false
+}

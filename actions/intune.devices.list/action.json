@@ -1,0 +1,44 @@
+{
+  "id": "intune.devices.list",
+  "name": "Apparaten",
+  "description": "Alle Intune-apparaten met besturingssysteem, compliance, eigenaar en laatste synchronisatie.",
+  "product": "Intune",
+  "category": "Inventarisatie",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["DeviceManagementManagedDevices.Read.All"],
+  "parameters": [
+    {
+      "name": "OperatingSystem",
+      "type": "choice",
+      "label": "Besturingssysteem",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Alle" },
+        { "value": "Windows", "label": "Windows" },
+        { "value": "iOS", "label": "iOS / iPadOS" },
+        { "value": "Android", "label": "Android" },
+        { "value": "macOS", "label": "macOS" }
+      ]
+    },
+    {
+      "name": "Compliance",
+      "type": "choice",
+      "label": "Compliance",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Alle" },
+        { "value": "compliant", "label": "Compliant" },
+        { "value": "noncompliant", "label": "Niet compliant" },
+        { "value": "other", "label": "Overig (onbekend, in respijt, fout)" }
+      ]
+    },
+    { "name": "NotSyncedDays", "type": "int", "label": "Niet gesynchroniseerd in (dagen)", "default": 0, "min": 0, "max": 3650, "help": "0 = alle apparaten. Bijvoorbeeld 30 voor apparaten die al een maand niet gezien zijn." }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["DeviceName", "User", "OperatingSystem", "OsVersion", "Compliance", "LastSync", "DaysSinceSync", "Ownership", "Encrypted"]
+  },
+  "assessment": false
+}

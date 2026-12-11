@@ -1,0 +1,17 @@
+{
+  "id": "exo.mailboxes.inboxrules.list",
+  "name": "Inboxregels",
+  "description": "De inboxregels van een mailbox of van alle gebruikersmailboxen, met regels die extern doorsturen of mail verbergen gemarkeerd: typische tekens van een gehackt account.",
+  "product": "Exchange",
+  "category": "Beveiliging",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Exchange"],
+  "timeoutMinutes": 60,
+  "parameters": [
+    { "name": "Mailbox", "type": "user-picker", "label": "Mailbox", "placeholder": "Leeg = alle gebruikersmailboxen", "help": "Leeg laten voor alle gebruikersmailboxen; dat duurt bij veel mailboxen enkele minuten." },
+    { "name": "SuspiciousOnly", "type": "bool", "label": "Alleen verdachte regels", "default": false }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Mailbox", "Rule", "Enabled", "Actions", "Suspicious"] },
+  "assessment": false
+}

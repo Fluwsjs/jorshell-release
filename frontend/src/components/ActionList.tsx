@@ -1,0 +1,203 @@
+import { forwardRef, type KeyboardEvent } from 'react';
+import { Search, SearchX, ServerOff, Star, X } from 'lucide-react';
+import type { ActionManifest, Risk } from '../types';
+import { cx } from '../lib/util';
+import { RiskBadge } from './Badges';
+import { EmptyState } from './EmptyState';
+
+export type RiskFilter = Risk | 'all';
+
+interface Props {
+  title: string;
+  actions: ActionManifest[];
+  groupBy: 'category' | 'product';
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  favorites: string[];
+  onToggleFavorite: (id: string) => void;
+  search: string;
+  onSearchChange: (value: string) => void;
+  riskFilter: RiskFilter;
+  onRiskFilterChange: (value: RiskFilter) => void;
+  disabledReason?: string;
+  emptyHint: string;
+}
+
+const RISK_FILTERS: { value: RiskFilter; label: string }[] = [
+  { value: 'all', label: 'Alles' },
+  { value: 'read', label: 'Lezen' },
+  { value: 'change', label: 'Wijzigen' },
+  { value: 'destructive', label: 'Destructief' },
+];
+
+export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionList(props, searchRef) {
+  const {
+    title,
+    actions,
+    groupBy,
+    selectedId,
+    onSelect,
+    favorites,
+    onToggleFavorite,
+    search,
+    onSearchChange,
+    riskFilter,
+    onRiskFilterChange,
+    disabledReason,
+    emptyHint,
+  } = props;
+
+  const groups = new Map<string, ActionManifest[]>();
+  for (const action of actions) {
+    const key = groupBy === 'category' ? action.category : action.product;
+    groups.set(key, [...(groups.get(key) ?? []), action]);
+  }
+
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape') {
+      onSearchChange('');
+    }
+    if (event.key === 'Enter' && actions.length > 0 && !disabledReason) {
+      onSelect(actions[0].id);
+    }
+  };
+
+  return (
+    <section aria-label="Acties" className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line/60 px-5 py-3">
+        <div className="mr-auto min-w-0">
+          <h1 className="truncate text-base font-semibold text-fg">{title}</h1>
+          <p className="text-xs text-muted">
+            {actions.length} {actions.length === 1 ? 'actie' : 'acties'}
+          </p>
+        </div>
+
+        <div role="radiogroup" aria-label="Filter op risico" className="flex rounded-md border border-line bg-panel p-0.5">
+          {RISK_FILTERS.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              role="radio"
+              aria-checked={riskFilter === filter.value}
+              onClick={() => onRiskFilterChange(filter.value)}
+              className={cx(
+                'h-7 rounded px-2.5 text-xs transition',
+                riskFilter === filter.value ? 'bg-raised-2 font-medium text-fg' : 'text-muted hover:text-fg-2',
+              )}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={search}
+            onChange={(event) => onSearchChange(event.target.value)}
+            onKeyDown={onSearchKey}
+            placeholder="Zoek op naam, omschrijving of id"
+            aria-label="Zoek acties"
+            className="h-8 w-full rounded-md border border-line bg-panel pr-8 pl-8 text-sm text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Zoekterm wissen"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-subtle hover:text-fg-2"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {disabledReason && (
+        <div className="mx-5 mt-3 flex items-start gap-2 rounded-md border border-line bg-raised/60 px-3 py-2 text-xs text-fg-3">
+          <ServerOff className="mt-px size-4 shrink-0 text-muted" aria-hidden="true" />
+          {disabledReason}
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        {actions.length === 0 ? (
+          <EmptyState icon={SearchX} title="Geen acties gevonden">
+            {emptyHint}
+          </EmptyState>
+        ) : (
+          [...groups.entries()].map(([group, items]) => (
+            <div key={group}>
+              <div className="sticky top-0 z-10 bg-canvas/95 px-2 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-subtle uppercase backdrop-blur">
+                {group}
+              </div>
+              <ul className="space-y-px">
+                {items.map((action) => (
+                  <ActionRow
+                    key={action.id}
+                    action={action}
+                    selected={action.id === selectedId}
+                    favorite={favorites.includes(action.id)}
+                    disabled={Boolean(disabledReason)}
+                    onSelect={() => onSelect(action.id)}
+                    onToggleFavorite={() => onToggleFavorite(action.id)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+});
+
+interface RowProps {
+  action: ActionManifest;
+  selected: boolean;
+  favorite: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+  onToggleFavorite: () => void;
+}
+
+function ActionRow({ action, selected, favorite, disabled, onSelect, onToggleFavorite }: RowProps) {
+  return (
+    <li
+      className={cx(
+        'group relative flex items-center gap-2 rounded-md py-1.5 pr-3 pl-1.5 transition',
+        selected ? 'bg-raised ring-1 ring-line-strong ring-inset' : 'hover:bg-raised/55',
+        disabled && 'opacity-50',
+      )}
+    >
+      {selected && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r bg-accent" aria-hidden="true" />}
+      <button
+        type="button"
+        onClick={onToggleFavorite}
+        aria-pressed={favorite}
+        aria-label={favorite ? `${action.name} uit favorieten halen` : `${action.name} aan favorieten toevoegen`}
+        className={cx(
+          'rounded p-1.5 transition',
+          favorite ? 'text-accent' : 'text-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-accent',
+        )}
+      >
+        <Star className={cx('size-4', favorite && 'fill-accent')} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={onSelect}
+        disabled={disabled}
+        aria-current={selected ? 'true' : undefined}
+        className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-not-allowed"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-medium text-fg">{action.name}</span>
+          <span className="block truncate text-xs text-muted">{action.description}</span>
+        </span>
+        <RiskBadge risk={action.risk} />
+      </button>
+    </li>
+  );
+}

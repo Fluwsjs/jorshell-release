@@ -1,0 +1,48 @@
+{
+  "_note": "Example. The real file is config/tenants.json (not in git: it lists customer tenants). Never put secrets here: certificates live in Cert:\\CurrentUser\\My, credentials in SecretManagement. authMode 'delegated' = sign in with your own admin account (no app registration in the tenant); 'app' = the JorShell-Reader/Operator app registrations below.",
+  "tenants": [
+    {
+      "id": "klant-a",
+      "displayName": "Klant A",
+      "tenantId": "00000000-0000-0000-0000-00000000000a",
+      "primaryDomain": "klant-a.example",
+      "initialDomain": "klanta.onmicrosoft.com",
+      "accentColor": "#22C55E",
+      "authMode": "delegated",
+      "signInAccount": "jordy.admin@klant-a.example",
+      "isHybrid": false,
+      "apps": { "reader": null, "operator": null },
+      "adServer": null,
+      "adCredentialSecretName": null,
+      "exchangeHybrid": false,
+      "exchangeServer": null,
+      "notes": ""
+    },
+    {
+      "id": "contoso-test",
+      "displayName": "Contoso (test)",
+      "tenantId": "00000000-0000-0000-0000-000000000000",
+      "primaryDomain": "contoso.example",
+      "initialDomain": "contosotest.onmicrosoft.com",
+      "accentColor": "#3B82F6",
+      "authMode": "app",
+      "signInAccount": null,
+      "isHybrid": false,
+      "apps": {
+        "reader": {
+          "appId": "00000000-0000-0000-0000-000000000001",
+          "certThumbprint": "0000000000000000000000000000000000000001"
+        },
+        "operator": {
+          "appId": "00000000-0000-0000-0000-000000000002",
+          "certThumbprint": "0000000000000000000000000000000000000002"
+        }
+      },
+      "adServer": null,
+      "adCredentialSecretName": null,
+      "exchangeHybrid": false,
+      "exchangeServer": null,
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "entra.users.password.reset",
+  "name": "Wachtwoord resetten",
+  "description": "Geeft gebruikers een nieuw, willekeurig tijdelijk wachtwoord. Je ziet elk wachtwoord één keer na de run; het wordt nergens bewaard.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["User-PasswordProfile.ReadWrite.All"],
+  "timeoutMinutes": 15,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 50. Je eigen account en accounts uit on-prem AD worden overgeslagen."
+    },
+    {
+      "name": "ForceChange",
+      "type": "bool",
+      "label": "Bij aanmelden een nieuw wachtwoord laten kiezen",
+      "default": true
+    },
+    {
+      "name": "Length",
+      "type": "int",
+      "label": "Lengte",
+      "default": 16,
+      "min": 12,
+      "max": 64
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "MustChange", "Result"] },
+  "assessment": false
+}

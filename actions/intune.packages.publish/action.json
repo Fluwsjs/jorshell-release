@@ -1,0 +1,41 @@
+{
+  "id": "intune.packages.publish",
+  "name": "Win32-app publiceren",
+  "description": "Zet een pakket uit de pakketbibliotheek als Win32-app in Intune, met detectieregel, en wijst het toe aan een groep, alle gebruikers of alle apparaten. Bestaat de app met deze versie al, dan wordt alleen de toewijzing gedaan.",
+  "product": "Intune",
+  "category": "Apps",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["DeviceManagementApps.ReadWrite.All", "Group.Read.All"],
+  "timeoutMinutes": 60,
+  "parameters": [
+    { "name": "Package", "type": "package", "label": "Pakket", "required": true, "help": "Maak een pakket met de actie Win32-pakket bouwen." },
+    {
+      "name": "Intent",
+      "type": "choice",
+      "label": "Toewijzing",
+      "default": "required",
+      "choices": [
+        { "value": "none", "label": "Niet toewijzen" },
+        { "value": "required", "label": "Vereist: automatisch installeren" },
+        { "value": "available", "label": "Beschikbaar in de Bedrijfsportal" },
+        { "value": "uninstall", "label": "Verwijderen" }
+      ]
+    },
+    {
+      "name": "Target",
+      "type": "choice",
+      "label": "Voor",
+      "default": "group",
+      "choices": [
+        { "value": "group", "label": "Een groep" },
+        { "value": "allUsers", "label": "Alle gebruikers" },
+        { "value": "allDevices", "label": "Alle apparaten" }
+      ]
+    },
+    { "name": "Group", "type": "group-picker", "label": "Groep", "placeholder": "Zoek op naam of e-mailadres", "help": "Alleen bij 'Een groep'. Gebruikers- of apparatengroep." }
+  ],
+  "output": { "type": "table", "defaultColumns": ["App", "Version", "Step", "Result"] },
+  "assessment": false
+}

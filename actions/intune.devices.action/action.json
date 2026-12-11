@@ -1,0 +1,27 @@
+{
+  "id": "intune.devices.action",
+  "name": "Apparaat synchroniseren of herstarten",
+  "description": "Laat Intune-apparaten nu synchroniseren of op afstand herstarten.",
+  "product": "Intune",
+  "category": "Apparaten",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["DeviceManagementManagedDevices.PrivilegedOperations.All"],
+  "timeoutMinutes": 20,
+  "parameters": [
+    { "name": "Devices", "type": "multiline", "label": "Apparaten", "required": true, "placeholder": "LAPTOP-0123\nDESKTOP-0456", "help": "Apparaatnaam, Intune-ID of Entra-apparaat-ID: één per regel, maximaal 100." },
+    {
+      "name": "Action",
+      "type": "choice",
+      "label": "Wat",
+      "default": "Sync",
+      "choices": [
+        { "value": "Sync", "label": "Synchroniseren" },
+        { "value": "Reboot", "label": "Nu herstarten" }
+      ]
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Device", "User", "OperatingSystem", "LastSync", "Result"] },
+  "assessment": false
+}

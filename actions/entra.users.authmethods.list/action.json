@@ -1,0 +1,24 @@
+{
+  "id": "entra.users.authmethods.list",
+  "name": "MFA-methodes",
+  "description": "De geregistreerde aanmeldmethodes van gebruikers: Authenticator, passkey, telefoon, Windows Hello en meer.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["UserAuthenticationMethod.Read.All"],
+  "timeoutMinutes": 20,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 200. Voor een overzicht van de hele tenant: het assessment (ID-01)."
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "Methods", "HasMfa", "PhishingResistant"] },
+  "assessment": false
+}

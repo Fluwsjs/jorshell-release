@@ -1,0 +1,17 @@
+{
+  "id": "entra.users.deleted.list",
+  "name": "Verwijderde gebruikers",
+  "description": "Gebruikers in de prullenbak van Entra ID, met het aantal dagen dat ze nog terug te zetten zijn.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["User.Read.All"],
+  "timeoutMinutes": 10,
+  "parameters": [
+    { "name": "Search", "type": "string", "label": "Naam of UPN bevat", "help": "Leeg = alles." }
+  ],
+  "output": { "type": "table", "defaultColumns": ["DisplayName", "UserPrincipalName", "Deleted", "DaysLeft"] },
+  "assessment": false
+}

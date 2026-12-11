@@ -1,0 +1,61 @@
+{
+  "id": "workflow.offboarding",
+  "name": "Offboarding medewerker",
+  "description": "Maakt een snapshot, blokkeert aanmelden, trekt sessies in, reset het wachtwoord, zet de mailbox om naar gedeeld met toegang voor de overnemer, deelt de OneDrive, haalt de medewerker uit groepen, verwijdert licenties en maakt een rapport. Hybride tenants: in on-prem AD.",
+  "product": "Workflows",
+  "category": "On- en offboarding",
+  "risk": "destructive",
+  "supportsWhatIf": true,
+  "services": ["Graph", "Exchange"],
+  "hybrid": true,
+  "graphScopes": [
+    "User.ReadWrite.All",
+    "User.EnableDisableAccount.All",
+    "User.RevokeSessions.All",
+    "User-PasswordProfile.ReadWrite.All",
+    "UserAuthenticationMethod.ReadWrite.All",
+    "GroupMember.ReadWrite.All",
+    "LicenseAssignment.ReadWrite.All",
+    "DeviceManagementManagedDevices.ReadWrite.All",
+    "DeviceManagementManagedDevices.PrivilegedOperations.All",
+    "Files.ReadWrite.All"
+  ],
+  "timeoutMinutes": 60,
+  "parameters": [
+    { "name": "User", "type": "user-picker", "label": "Medewerker", "required": true, "placeholder": "Zoek op naam of e-mailadres" },
+    {
+      "name": "Successor",
+      "type": "user-picker",
+      "label": "Overnemer",
+      "placeholder": "Leeg = de manager van de medewerker",
+      "help": "Krijgt toegang tot de mailbox en de OneDrive, en eventueel de doorgestuurde mail."
+    },
+    { "name": "ConvertMailbox", "type": "bool", "label": "Mailbox omzetten naar gedeeld", "default": true },
+    { "name": "RemoveMfa", "type": "bool", "label": "MFA-methodes verwijderen", "default": false },
+    {
+      "name": "AutoReply",
+      "type": "multiline",
+      "label": "Automatisch antwoord",
+      "placeholder": "Leeg = geen automatisch antwoord",
+      "help": "Voor interne en externe afzenders."
+    },
+    { "name": "ForwardMail", "type": "bool", "label": "Mail doorsturen naar overnemer", "default": false },
+    { "name": "ShareOneDrive", "type": "bool", "label": "OneDrive delen met overnemer", "default": true },
+    {
+      "name": "DeviceAction",
+      "type": "choice",
+      "label": "Intune-apparaten",
+      "default": "none",
+      "choices": [
+        { "value": "none", "label": "Niets doen" },
+        { "value": "retire", "label": "Buiten gebruik stellen (bedrijfsgegevens verwijderen)" },
+        { "value": "wipe", "label": "Wissen (fabrieksinstellingen)" }
+      ],
+      "help": "Wissen zet een apparaat terug naar de fabrieksinstellingen en is niet terug te draaien."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["Stap", "Onderdeel", "Status", "Details"]
+  }
+}

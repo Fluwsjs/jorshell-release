@@ -1,0 +1,59 @@
+{
+  "id": "intune.packages.build",
+  "name": "Win32-pakket bouwen",
+  "description": "Maakt van een map met een installer een .intunewin-pakket en zet het in de pakketbibliotheek. Bij een MSI worden naam, versie, uitgever, opdrachten en detectie automatisch ingevuld. Wijzigt niets in de tenant.",
+  "product": "Intune",
+  "category": "Apps",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": [],
+  "timeoutMinutes": 60,
+  "parameters": [
+    { "name": "SourceFolder", "type": "string", "label": "Bronmap", "required": true, "placeholder": "D:\\Installers\\7-Zip", "help": "Map op deze computer met de installer en alles wat die nodig heeft. Alles in de map gaat mee in het pakket (maximaal 30 GB)." },
+    { "name": "SetupFile", "type": "string", "label": "Installatiebestand", "required": true, "placeholder": "7z2301-x64.msi", "help": "Bestandsnaam in de bronmap, bijvoorbeeld setup.exe, install.cmd of app.msi." },
+    { "name": "DisplayName", "type": "string", "label": "Naam", "placeholder": "Automatisch bij een MSI", "help": "Naam in Intune en de Bedrijfsportal." },
+    { "name": "Version", "type": "string", "label": "Versie", "placeholder": "Automatisch bij een MSI" },
+    { "name": "Publisher", "type": "string", "label": "Uitgever", "placeholder": "Automatisch bij een MSI" },
+    { "name": "Description", "type": "multiline", "label": "Omschrijving", "help": "Zichtbaar in de Bedrijfsportal. Leeg: de naam." },
+    { "name": "InstallCommand", "type": "string", "label": "Installatieopdracht", "placeholder": "setup.exe /S", "help": "Stil installeren, zonder vragen. Bij een MSI automatisch: msiexec /i \"app.msi\" /qn /norestart." },
+    { "name": "UninstallCommand", "type": "string", "label": "Verwijderopdracht", "placeholder": "\"C:\\Program Files\\App\\uninstall.exe\" /S", "help": "Bij een MSI automatisch: msiexec /x {productcode} /qn /norestart." },
+    {
+      "name": "DetectionType",
+      "type": "choice",
+      "label": "Detectie",
+      "default": "auto",
+      "choices": [
+        { "value": "auto", "label": "Automatisch (productcode bij een MSI)" },
+        { "value": "file", "label": "Bestand of map bestaat" },
+        { "value": "registry", "label": "Registersleutel of -waarde bestaat" }
+      ],
+      "help": "Hoe Intune ziet dat de app geïnstalleerd is."
+    },
+    { "name": "DetectionPath", "type": "string", "label": "Detectie: map of sleutel", "placeholder": "C:\\Program Files\\7-Zip", "help": "Bij bestand: de map. Bij register: de sleutel, bijvoorbeeld HKEY_LOCAL_MACHINE\\SOFTWARE\\7-Zip." },
+    { "name": "DetectionName", "type": "string", "label": "Detectie: bestand of waarde", "placeholder": "7z.exe", "help": "Bij bestand: de bestands- of mapnaam. Bij register: de waardenaam (leeg: alleen de sleutel)." },
+    {
+      "name": "Architecture",
+      "type": "choice",
+      "label": "Architectuur",
+      "default": "x64",
+      "choices": [
+        { "value": "x64", "label": "64-bit" },
+        { "value": "x86", "label": "32-bit" },
+        { "value": "both", "label": "32- en 64-bit" }
+      ]
+    },
+    {
+      "name": "RunAs",
+      "type": "choice",
+      "label": "Installeren als",
+      "default": "system",
+      "choices": [
+        { "value": "system", "label": "Systeem (voor alle gebruikers)" },
+        { "value": "user", "label": "Gebruiker" }
+      ]
+    },
+    { "name": "Replace", "type": "bool", "label": "Bestaand pakket met dezelfde naam en versie vervangen", "default": false }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Package", "Name", "Version", "Publisher", "Detection", "SizeMB", "Result"] },
+  "assessment": false
+}

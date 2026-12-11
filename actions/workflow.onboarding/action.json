@@ -1,0 +1,41 @@
+{
+  "id": "workflow.onboarding",
+  "name": "Onboarding nieuwe medewerker",
+  "description": "Maakt een account met tijdelijk wachtwoord, zet attributen en manager, voegt groepen (licenties via groepen), Teams, distributielijsten en gedeelde mailboxen toe volgens het functieprofiel. Hybride tenants: in on-prem AD.",
+  "product": "Workflows",
+  "category": "On- en offboarding",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph", "Exchange"],
+  "hybrid": true,
+  "graphScopes": ["User.ReadWrite.All", "GroupMember.ReadWrite.All", "Domain.Read.All"],
+  "timeoutMinutes": 45,
+  "parameters": [
+    { "name": "FirstName", "type": "string", "label": "Voornaam", "required": true },
+    { "name": "LastName", "type": "string", "label": "Achternaam", "required": true, "help": "Met tussenvoegsel, bijvoorbeeld 'de Vries'." },
+    {
+      "name": "RoleTemplate",
+      "type": "role-template",
+      "label": "Functieprofiel",
+      "required": true,
+      "help": "Uit config/roletemplates.json: bepaalt groepen (en licenties via groepen), Teams, distributielijsten en gedeelde mailboxen."
+    },
+    { "name": "Domain", "type": "string", "label": "Domein", "placeholder": "Leeg = het primaire domein van de tenant" },
+    { "name": "Department", "type": "string", "label": "Afdeling", "placeholder": "Leeg = de afdeling uit het functieprofiel" },
+    { "name": "JobTitle", "type": "string", "label": "Functie", "placeholder": "Leeg = de functie uit het functieprofiel" },
+    { "name": "Manager", "type": "user-picker", "label": "Manager", "placeholder": "Zoek op naam of e-mailadres" },
+    { "name": "StartDate", "type": "date", "label": "Startdatum" },
+    { "name": "MobilePhone", "type": "string", "label": "Mobiel nummer", "placeholder": "+31 6 12345678" },
+    {
+      "name": "UserPrincipalName",
+      "type": "string",
+      "label": "Eigen UPN",
+      "placeholder": "Leeg = automatisch (voornaam.achternaam@domein)",
+      "help": "Alleen als de automatische UPN niet past. Bestaat het adres al, dan stopt de workflow."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["Stap", "Onderdeel", "Status", "Details"]
+  }
+}

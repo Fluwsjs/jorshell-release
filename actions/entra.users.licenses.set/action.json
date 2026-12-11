@@ -1,0 +1,42 @@
+{
+  "id": "entra.users.licenses.set",
+  "name": "Licentie toewijzen of verwijderen",
+  "description": "Wijst een licentie direct toe aan gebruikers of haalt hem weg. Controleert vooraf of er genoeg licenties vrij zijn en of de gebruikslocatie is ingevuld.",
+  "product": "Entra ID",
+  "category": "Licenties",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["LicenseAssignment.ReadWrite.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 200."
+    },
+    {
+      "name": "License",
+      "type": "string",
+      "label": "Licentie",
+      "required": true,
+      "placeholder": "SPE_E5",
+      "help": "De SkuPartNumber of het SkuId, zoals in de actie Licenties."
+    },
+    {
+      "name": "Mode",
+      "type": "choice",
+      "label": "Wat",
+      "default": "Add",
+      "choices": [
+        { "value": "Add", "label": "Toewijzen" },
+        { "value": "Remove", "label": "Verwijderen" }
+      ]
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "License", "Result"] },
+  "assessment": false
+}

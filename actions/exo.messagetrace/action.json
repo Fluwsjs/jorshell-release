@@ -1,0 +1,33 @@
+{
+  "id": "exo.messagetrace",
+  "name": "Message trace",
+  "description": "Zoekt verzonden en ontvangen mail van de afgelopen 10 dagen op afzender, ontvanger, onderwerp en status.",
+  "product": "Exchange",
+  "category": "Mailverkeer",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Exchange"],
+  "timeoutMinutes": 15,
+  "parameters": [
+    { "name": "SenderAddress", "type": "string", "label": "Afzender", "placeholder": "jan@contoso.nl" },
+    { "name": "RecipientAddress", "type": "string", "label": "Ontvanger", "placeholder": "klant@voorbeeld.nl" },
+    { "name": "Subject", "type": "string", "label": "Onderwerp bevat" },
+    { "name": "Days", "type": "int", "label": "Aantal dagen terug", "default": 2, "min": 1, "max": 10 },
+    {
+      "name": "Status",
+      "type": "choice",
+      "label": "Status",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Alle" },
+        { "value": "Delivered", "label": "Afgeleverd" },
+        { "value": "Failed", "label": "Mislukt" },
+        { "value": "Pending", "label": "In behandeling" },
+        { "value": "Quarantined", "label": "In quarantaine" },
+        { "value": "FilteredAsSpam", "label": "Als spam gefilterd" }
+      ]
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Received", "Sender", "Recipient", "Subject", "Status"] },
+  "assessment": false
+}

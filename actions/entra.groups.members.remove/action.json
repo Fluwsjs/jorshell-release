@@ -1,0 +1,33 @@
+{
+  "id": "entra.groups.members.remove",
+  "name": "Leden verwijderen uit groep",
+  "description": "Haalt gebruikers uit een groep met vaste leden (beveiliging of Microsoft 365). Wie geen lid is, wordt overgeslagen.",
+  "product": "Entra ID",
+  "category": "Groepen",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["GroupMember.ReadWrite.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Group",
+      "type": "group-picker",
+      "label": "Groep",
+      "required": true,
+      "filter": "members-editable",
+      "placeholder": "Zoek op naam of e-mailadres",
+      "help": "Geen dynamische groep, geen groep uit on-prem AD en geen distributielijst."
+    },
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 500."
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "Group", "Result"] },
+  "assessment": false
+}

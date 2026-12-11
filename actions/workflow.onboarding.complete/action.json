@@ -1,0 +1,20 @@
+{
+  "id": "workflow.onboarding.complete",
+  "name": "Onboarding afronden",
+  "description": "Voor een onboarding waarvan de mailbox nog niet klaar was: voegt de medewerker alsnog toe aan de groepen, Teams, distributielijsten en gedeelde mailboxen van het functieprofiel. Wat al in orde is, wordt overgeslagen.",
+  "product": "Workflows",
+  "category": "On- en offboarding",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph", "Exchange"],
+  "graphScopes": ["GroupMember.ReadWrite.All"],
+  "timeoutMinutes": 45,
+  "parameters": [
+    { "name": "User", "type": "user-picker", "label": "Medewerker", "required": true, "placeholder": "Zoek op naam of e-mailadres" },
+    { "name": "RoleTemplate", "type": "role-template", "label": "Functieprofiel", "required": true }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["Stap", "Onderdeel", "Status", "Details"]
+  }
+}

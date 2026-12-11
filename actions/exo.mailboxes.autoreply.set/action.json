@@ -1,0 +1,42 @@
+{
+  "id": "exo.mailboxes.autoreply.set",
+  "name": "Automatisch antwoord",
+  "description": "Zet het automatische antwoord (afwezigheidsbericht) van een mailbox aan, gepland of uit.",
+  "product": "Exchange",
+  "category": "Mailboxen",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Exchange"],
+  "timeoutMinutes": 10,
+  "parameters": [
+    { "name": "Mailbox", "type": "user-picker", "label": "Mailbox", "required": true, "placeholder": "jan@contoso.nl" },
+    {
+      "name": "Mode",
+      "type": "choice",
+      "label": "Wat",
+      "default": "Enabled",
+      "choices": [
+        { "value": "Enabled", "label": "Aan" },
+        { "value": "Scheduled", "label": "Gepland (van/tot)" },
+        { "value": "Disabled", "label": "Uit" }
+      ]
+    },
+    { "name": "StartDate", "type": "date", "label": "Van", "help": "Alleen bij Gepland; vanaf 00:00." },
+    { "name": "EndDate", "type": "date", "label": "Tot en met", "help": "Alleen bij Gepland; tot 23:59." },
+    { "name": "InternalMessage", "type": "multiline", "label": "Bericht voor collega's", "placeholder": "Ik ben afwezig tot en met ..." },
+    { "name": "ExternalMessage", "type": "multiline", "label": "Bericht voor externen", "help": "Leeg = hetzelfde als voor collega's." },
+    {
+      "name": "ExternalAudience",
+      "type": "choice",
+      "label": "Externen",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Iedereen buiten de organisatie" },
+        { "value": "Known", "label": "Alleen contactpersonen" },
+        { "value": "None", "label": "Geen antwoord aan externen" }
+      ]
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Mailbox", "Before", "After", "Result"] },
+  "assessment": false
+}

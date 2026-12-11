@@ -1,0 +1,28 @@
+{
+  "id": "intune.devices.retire",
+  "name": "Apparaat buiten gebruik stellen of wissen",
+  "description": "Haalt bedrijfsgegevens van een apparaat (buiten gebruik stellen) of zet het terug naar fabrieksinstellingen (wissen). Wissen is niet terug te draaien.",
+  "product": "Intune",
+  "category": "Apparaten",
+  "risk": "destructive",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["DeviceManagementManagedDevices.PrivilegedOperations.All"],
+  "timeoutMinutes": 20,
+  "parameters": [
+    { "name": "Devices", "type": "multiline", "label": "Apparaten", "required": true, "placeholder": "LAPTOP-0123", "help": "Apparaatnaam, Intune-ID of Entra-apparaat-ID: één per regel, maximaal 25." },
+    {
+      "name": "Action",
+      "type": "choice",
+      "label": "Wat",
+      "default": "Retire",
+      "choices": [
+        { "value": "Retire", "label": "Buiten gebruik stellen (alleen bedrijfsgegevens weg)" },
+        { "value": "Wipe", "label": "Wissen (fabrieksinstellingen)" }
+      ]
+    },
+    { "name": "KeepEnrollmentData", "type": "bool", "label": "Bij wissen: Autopilot- en inschrijvingsgegevens behouden", "default": true, "help": "Alleen Windows. Het apparaat schrijft zich na het wissen weer in." }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Device", "User", "Ownership", "OperatingSystem", "Result"] },
+  "assessment": false
+}

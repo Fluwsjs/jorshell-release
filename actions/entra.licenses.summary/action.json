@@ -1,0 +1,19 @@
+{
+  "id": "entra.licenses.summary",
+  "name": "Licenties",
+  "description": "Alle abonnementen met totaal, toegewezen en beschikbaar aantal licenties.",
+  "product": "Entra ID",
+  "category": "Licenties",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["Organization.Read.All"],
+  "parameters": [
+    { "name": "IncludeFree", "type": "bool", "label": "Gratis en proeflicenties tonen", "default": false, "help": "Zoals Power Automate Free, Power BI (gratis) en Teams Exploratory." }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["License", "SkuPartNumber", "Total", "Assigned", "Available", "Warning", "Suspended", "Status"]
+  },
+  "assessment": false
+}

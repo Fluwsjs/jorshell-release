@@ -1,0 +1,24 @@
+{
+  "id": "entra.users.sessions.revoke",
+  "name": "Sessies intrekken",
+  "description": "Meldt gebruikers overal af: vernieuwingstokens en browsersessies worden ongeldig. Handig bij een verloren telefoon of een verdacht account.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["User.RevokeSessions.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 200."
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "Result"] },
+  "assessment": false
+}

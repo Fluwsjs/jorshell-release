@@ -1,0 +1,34 @@
+{
+  "_note": "Template for a new action. Create a new action with New-JorAction (it copies this folder and fills id, name, description, product, category and risk); see the README, section 'Een actie toevoegen'. Keys that start with _ are comments.",
+  "id": "entra.users.example",
+  "name": "Voorbeeldactie",
+  "description": "Wat de actie doet, in één zin. Deze tekst staat in de actielijst.",
+  "product": "Entra ID",
+  "category": "Inventarisatie",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["User.Read.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Search",
+      "type": "string",
+      "label": "Zoeken",
+      "required": false,
+      "placeholder": "Begin van de naam",
+      "help": "Leeg = alle gebruikers."
+    },
+    {
+      "name": "IncludeDisabled",
+      "type": "bool",
+      "label": "Ook uitgeschakelde accounts",
+      "default": false
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["DisplayName", "UserPrincipalName", "AccountEnabled"]
+  },
+  "assessment": false
+}

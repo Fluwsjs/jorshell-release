@@ -1,0 +1,114 @@
+function Invoke-JorApiHandler {
+    <#
+    .SYNOPSIS
+        Runs one REST API handler and returns its status code and body.
+    .DESCRIPTION
+        The Pode routes stay thin: they pass route parameters and the parsed body here and write
+        the returned body as JSON. Handlers can be tested without a running server. Unexpected
+        errors become a 500 with a readable message (no stack traces to the browser).
+    .PARAMETER Name
+        Handler name.
+    .PARAMETER Id
+        Route parameter :id.
+    .PARAMETER RunId
+        Route parameter :runId.
+    .PARAMETER AssessmentId
+        Route parameter :assessmentId.
+    .PARAMETER FileName
+        Route parameter :name of a run file.
+    .PARAMETER PackageId
+        Route parameter :packageId of a library package.
+    .PARAMETER Format
+        Export format (query string): csv, xlsx or json; for an assessment report html, xlsx or json.
+    .PARAMETER Query
+        Query string values (the audit log filters, or kind and q of a directory search).
+    .PARAMETER Body
+        Parsed request body.
+    .OUTPUTS
+        PSCustomObject with StatusCode and Body (RawJson or File for results and exports).
+    .EXAMPLE
+        Invoke-JorApiHandler -Name TenantList
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
+            'ActionList', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
+            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove')]
+        [string]
+        $Name,
+
+        [string]
+        $Id,
+
+        [string]
+        $RunId,
+
+        [string]
+        $AssessmentId,
+
+        [string]
+        $FileName,
+
+        [string]
+        $PackageId,
+
+        [string]
+        $Format,
+
+        [System.Collections.IDictionary]
+        $Query = @{},
+
+        $Body
+    )
+
+    if ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
+        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove' -and
+        $Id -notmatch '^[a-zA-Z0-9-]{1,40}$') {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig tenant-id.' }
+    }
+    if ($Name -in 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'RunSecret', 'RunFile' -and $RunId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig run-id.' }
+    }
+    if ($Name -in 'AssessmentGet', 'AssessmentReport' -and $AssessmentId -notmatch '^\d{4}-\d{2}-\d{2}_\d{6}(-\d{1,2})?$') {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig assessment-id.' }
+    }
+    try {
+        switch ($Name) {
+            'TenantList' { Invoke-JorTenantListHandler }
+            'TenantCreate' { Invoke-JorTenantSaveHandler -Body $Body }
+            'TenantUpdate' { Invoke-JorTenantSaveHandler -Id $Id -Body $Body }
+            'TenantRemove' { Invoke-JorTenantRemoveHandler -Id $Id -Body $Body }
+            'TenantTest' { Invoke-JorTenantTestHandler -Id $Id -Body $Body }
+            'TenantConnection' { Invoke-JorTenantConnectionHandler -Id $Id }
+            'TenantSignIn' { Invoke-JorTenantSignInHandler -Id $Id -Body $Body }
+            'TenantSignOut' { Invoke-JorTenantSignOutHandler -Id $Id }
+            'TenantDiscover' { Invoke-JorTenantDiscoverHandler -Body $Body }
+            'TenantDiscoverCancel' { Invoke-JorTenantDiscoverCancelHandler }
+            'CertificateList' { Invoke-JorCertificateListHandler }
+            'ActionList' { Invoke-JorActionListHandler }
+            'RunStart' { Invoke-JorRunStartHandler -Id $Id -Body $Body }
+            'RunList' { Invoke-JorRunListHandler -Id $Id }
+            'RunGet' { Invoke-JorRunGetHandler -Id $Id -RunId $RunId }
+            'RunResult' { Invoke-JorRunResultHandler -Id $Id -RunId $RunId }
+            'RunExport' { Invoke-JorRunExportHandler -Id $Id -RunId $RunId -Format $Format }
+            'RunCancel' { Invoke-JorRunCancelHandler -Id $Id -RunId $RunId }
+            'AuditList' { Invoke-JorAuditListHandler -Query $Query }
+            'DirectorySearch' { Invoke-JorDirectorySearchHandler -Id $Id -Query $Query }
+            'AssessmentList' { Invoke-JorAssessmentListHandler -Id $Id }
+            'AssessmentGet' { Invoke-JorAssessmentGetHandler -Id $Id -AssessmentId $AssessmentId }
+            'AssessmentReport' { Invoke-JorAssessmentReportHandler -Id $Id -AssessmentId $AssessmentId -Format $Format }
+            'RunSecret' { Invoke-JorRunSecretHandler -Id $Id -RunId $RunId }
+            'RunFile' { Invoke-JorRunFileHandler -Id $Id -RunId $RunId -FileName $FileName }
+            'RoleTemplateList' { Invoke-JorRoleTemplateListHandler -Id $Id }
+            'RoleTemplateSave' { Invoke-JorRoleTemplateSaveHandler -Id $Id -Body $Body }
+            'PackageList' { Invoke-JorPackageListHandler }
+            'PackageRemove' { Invoke-JorPackageRemoveHandler -Id $Id -PackageId $PackageId }
+        }
+    }
+    catch {
+        Write-JorLog -Level Error -Message "API-fout in ${Name}: $($_.Exception.Message)"
+        New-JorApiResult -StatusCode 500 -Body @{ error = $_.Exception.Message }
+    }
+}

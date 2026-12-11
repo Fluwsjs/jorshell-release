@@ -1,0 +1,37 @@
+{
+  "id": "assessment.tenant.run",
+  "name": "Tenant-assessment",
+  "description": "Controleert identiteit, Conditional Access, apps, licenties, Exchange, Intune, SharePoint en Secure Score. Maakt een rapport in HTML, Excel en JSON en vergelijkt met het vorige assessment. Leest alleen.",
+  "product": "Assessment",
+  "category": "Assessment",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "optionalServices": ["Exchange"],
+  "parameters": [
+    {
+      "name": "Category",
+      "type": "choice",
+      "label": "Onderdeel",
+      "default": "all",
+      "choices": [
+        { "value": "all", "label": "Alles" },
+        { "value": "identity", "label": "Identiteit" },
+        { "value": "conditional-access", "label": "Conditional Access" },
+        { "value": "apps", "label": "Apps" },
+        { "value": "licenses", "label": "Licenties" },
+        { "value": "exchange", "label": "Exchange" },
+        { "value": "intune", "label": "Intune" },
+        { "value": "sharepoint", "label": "SharePoint" },
+        { "value": "other", "label": "Overig (Secure Score, Entra Connect)" }
+      ],
+      "help": "Een gedeeltelijk assessment wordt ook bewaard, maar telt alleen de gekozen categorie. Exchange Online wordt meegenomen als je aanmelding Exchange omvat."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["Id", "Category", "Severity", "Status", "Title", "Detail", "Affected"]
+  },
+  "timeoutMinutes": 60,
+  "assessment": true
+}

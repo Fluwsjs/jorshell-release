@@ -1,0 +1,41 @@
+{
+  "id": "entra.users.signin.set",
+  "name": "Aanmelden blokkeren of toestaan",
+  "description": "Blokkeert of deblokkeert het aanmelden van gebruikers; bij blokkeren worden de sessies desgewenst ook ingetrokken.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["User.EnableDisableAccount.All", "User.RevokeSessions.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl\npiet@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 200. Je eigen account en accounts uit on-prem AD worden overgeslagen."
+    },
+    {
+      "name": "Mode",
+      "type": "choice",
+      "label": "Wat",
+      "default": "Block",
+      "choices": [
+        { "value": "Block", "label": "Aanmelden blokkeren" },
+        { "value": "Allow", "label": "Aanmelden toestaan" }
+      ]
+    },
+    {
+      "name": "RevokeSessions",
+      "type": "bool",
+      "label": "Bij blokkeren ook sessies intrekken",
+      "default": true,
+      "help": "Meldt de gebruiker overal af. Zonder intrekken blijft een lopende sessie tot een uur werken."
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "AccountEnabled", "Result"] },
+  "assessment": false
+}

@@ -1,0 +1,18 @@
+{
+  "id": "entra.groups.members.list",
+  "name": "Groepsleden",
+  "description": "De leden en eigenaren van een groep; desgewenst ook de leden van geneste groepen.",
+  "product": "Entra ID",
+  "category": "Groepen",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["GroupMember.Read.All"],
+  "timeoutMinutes": 15,
+  "parameters": [
+    { "name": "Group", "type": "group-picker", "label": "Groep", "required": true, "placeholder": "Zoek op naam of e-mailadres" },
+    { "name": "Transitive", "type": "bool", "label": "Ook leden van geneste groepen", "default": false }
+  ],
+  "output": { "type": "table", "defaultColumns": ["DisplayName", "UserPrincipalName", "Type", "Role", "AccountEnabled"] },
+  "assessment": false
+}

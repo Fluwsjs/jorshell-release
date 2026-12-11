@@ -1,0 +1,17 @@
+{
+  "id": "exo.mailboxes.permissions.list",
+  "name": "Mailboxrechten",
+  "description": "Wie heeft Volledige toegang, Verzenden als of Verzenden namens op een mailbox, of op alle gedeelde mailboxen.",
+  "product": "Exchange",
+  "category": "Mailboxen",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Exchange"],
+  "timeoutMinutes": 45,
+  "parameters": [
+    { "name": "Mailbox", "type": "user-picker", "label": "Mailbox", "placeholder": "Leeg = alle gedeelde mailboxen", "help": "Leeg laten voor alle gedeelde mailboxen." },
+    { "name": "User", "type": "user-picker", "label": "Alleen rechten van", "placeholder": "Zoek een gebruiker", "help": "Toont alleen de rechten van deze gebruiker." }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Mailbox", "MailboxType", "User", "Right"] },
+  "assessment": false
+}

@@ -1,0 +1,31 @@
+{
+  "id": "entra.users.list",
+  "name": "Gebruikers",
+  "description": "Alle gebruikers met afdeling, functie, status, licenties en laatste aanmelding.",
+  "product": "Entra ID",
+  "category": "Inventarisatie",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["User.Read.All", "AuditLog.Read.All"],
+  "parameters": [
+    { "name": "Search", "type": "string", "label": "Naam of UPN begint met", "placeholder": "bijv. jan of jan@", "help": "Leeg laten voor alle gebruikers." },
+    {
+      "name": "UserType",
+      "type": "choice",
+      "label": "Soort account",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Alle" },
+        { "value": "Member", "label": "Alleen leden" },
+        { "value": "Guest", "label": "Alleen gasten" }
+      ]
+    },
+    { "name": "IncludeDisabled", "type": "bool", "label": "Uitgeschakelde accounts tonen", "default": true }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["DisplayName", "UserPrincipalName", "Department", "JobTitle", "AccountEnabled", "UserType", "Licenses", "LastSignIn"]
+  },
+  "assessment": false
+}

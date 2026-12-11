@@ -1,0 +1,24 @@
+{
+  "id": "entra.users.restore",
+  "name": "Verwijderde gebruikers terugzetten",
+  "description": "Zet verwijderde gebruikers terug uit de prullenbak van Entra ID, met hun groepen en licenties. Kan tot 30 dagen na verwijderen.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["User.ReadWrite.All"],
+  "timeoutMinutes": 15,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "multiline",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "De oorspronkelijke UPN of het object-ID, één per regel, maximaal 100. Zie de actie Verwijderde gebruikers."
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "Deleted", "Result"] },
+  "assessment": false
+}

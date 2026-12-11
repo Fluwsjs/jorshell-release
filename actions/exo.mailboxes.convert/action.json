@@ -1,0 +1,26 @@
+{
+  "id": "exo.mailboxes.convert",
+  "name": "Mailbox omzetten",
+  "description": "Zet gebruikersmailboxen om naar gedeelde mailboxen, of andersom. Toont de grootte: boven 50 GB heeft een gedeelde mailbox een licentie nodig.",
+  "product": "Exchange",
+  "category": "Mailboxen",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Exchange"],
+  "timeoutMinutes": 20,
+  "parameters": [
+    { "name": "Mailboxes", "type": "user-list", "label": "Mailboxen", "required": true, "placeholder": "jan@contoso.nl", "help": "Eén adres per regel, maximaal 50." },
+    {
+      "name": "To",
+      "type": "choice",
+      "label": "Omzetten naar",
+      "default": "Shared",
+      "choices": [
+        { "value": "Shared", "label": "Gedeelde mailbox" },
+        { "value": "Regular", "label": "Gebruikersmailbox" }
+      ]
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Mailbox", "Before", "SizeGB", "Result", "Note"] },
+  "assessment": false
+}

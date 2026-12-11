@@ -1,0 +1,242 @@
+import type {
+  ActionLoadError,
+  ActionManifest,
+  Assessment,
+  AssessmentReportFormat,
+  AssessmentSummary,
+  AuditPage,
+  AuditQuery,
+  CertificateInfo,
+  ConnectionTestResult,
+  ConnectionTestRun,
+  DirectoryItem,
+  DirectoryKind,
+  FieldProblem,
+  ExportFormat,
+  FoundTenant,
+  ParameterValue,
+  RunEvent,
+  RunRecord,
+  RoleTemplate,
+  RoleTemplateDefaults,
+  RoleTemplateList,
+  RunResult,
+  RunSecret,
+  RunStartOptions,
+  SessionInfo,
+  SignInService,
+  Tenant,
+  TenantProfile,
+  PackageList,
+} from './types';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly problems: FieldProblem[];
+  /** Machine-readable reason, for example 'change-access', 'preview-required' or 'confirmation'. */
+  readonly code: string | null;
+  /** With 'change-access': the Graph permissions the sign-in still lacks. */
+  readonly scopes: string[];
+
+  constructor(status: number, message: string, problems: FieldProblem[] = [], code: string | null = null, scopes: string[] = []) {
+    super(message);
+    this.status = status;
+    this.problems = problems;
+    this.code = code;
+    this.scopes = scopes;
+  }
+}
+
+function isProblem(value: unknown): value is FieldProblem {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'field' in value &&
+    'message' in value &&
+    typeof value.field === 'string' &&
+    typeof value.message === 'string'
+  );
+}
+
+async function errorFromResponse(response: Response): Promise<ApiError> {
+  let message = `${response.status} ${response.statusText}`;
+  let problems: FieldProblem[] = [];
+  let code: string | null = null;
+  let scopes: string[] = [];
+  try {
+    const data: unknown = await response.json();
+    if (data && typeof data === 'object') {
+      if ('error' in data && typeof data.error === 'string') {
+        message = data.error;
+      }
+      if ('problems' in data && Array.isArray(data.problems)) {
+        problems = data.problems.filter(isProblem);
+      }
+      if ('code' in data && typeof data.code === 'string') {
+        code = data.code;
+      }
+      if ('scopes' in data && Array.isArray(data.scopes)) {
+        scopes = data.scopes.filter((s): s is string => typeof s === 'string');
+      }
+    }
+  } catch {
+    // Not JSON: keep the status text.
+  }
+  return new ApiError(response.status, message, problems, code, scopes);
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (method !== 'GET') {
+    // Required by the server for every state-changing request (CSRF protection).
+    headers['X-Requested-With'] = 'JorShell';
+  }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'De JorShell-server is niet bereikbaar.');
+  }
+
+  if (!response.ok) {
+    throw await errorFromResponse(response);
+  }
+  return (await response.json()) as T;
+}
+
+/** Downloads an export of a run result through the browser's own save dialog. */
+async function download(path: string, fallbackName: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(path, { credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, 'De JorShell-server is niet bereikbaar.');
+  }
+  if (!response.ok) {
+    throw await errorFromResponse(response);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = match ? match[1] : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export interface ActionCatalog {
+  actions: ActionManifest[];
+  errors: ActionLoadError[];
+}
+
+const runPath = (tenantId: string, runId?: string) =>
+  `/api/tenants/${encodeURIComponent(tenantId)}/runs${runId ? `/${encodeURIComponent(runId)}` : ''}`;
+
+export interface TenantList {
+  tenants: Tenant[];
+  warnings: string[];
+}
+
+export const api = {
+  session: () => request<SessionInfo>('GET', '/api/session'),
+  tenants: () => request<TenantList>('GET', '/api/tenants'),
+  /** The package library, shared by all tenants. */
+  packages: () => request<PackageList>('GET', '/api/packages'),
+  /** Removes a package from the library; audited under the given tenant. */
+  removePackage: (tenantId: string, id: string) =>
+    request<{ removed: string }>('DELETE', `/api/tenants/${encodeURIComponent(tenantId)}/packages/${encodeURIComponent(id)}`),
+  createTenant: async (profile: TenantProfile) => (await request<{ tenant: Tenant }>('POST', '/api/tenants', profile)).tenant,
+  updateTenant: async (id: string, profile: TenantProfile) =>
+    (await request<{ tenant: Tenant }>('PUT', `/api/tenants/${encodeURIComponent(id)}`, profile)).tenant,
+  removeTenant: (id: string, confirm: string) =>
+    request<{ removed: string }>('DELETE', `/api/tenants/${encodeURIComponent(id)}`, { confirm }),
+  /** Role only applies to app-registration tenants; own-account tenants test with the signed-in account. */
+  testTenant: (id: string, options: { role?: 'both' | 'reader' | 'operator' } = {}) =>
+    request<ConnectionTestRun>('POST', `/api/tenants/${encodeURIComponent(id)}/test`, options),
+  /**
+   * Waits until the browser sign-in is done, cancelled or timed out (up to 5 minutes).
+   * Change access is asked for one action: only its Graph permissions are added.
+   */
+  signIn: async (id: string, options: { services: SignInService[]; access: 'read' | 'change'; action?: string }) =>
+    (await request<{ tenant: Tenant }>('POST', `/api/tenants/${encodeURIComponent(id)}/session`, options)).tenant,
+  /** Signs out, or cancels a sign-in that is still waiting in the browser. */
+  signOut: async (id: string) => (await request<{ tenant: Tenant }>('DELETE', `/api/tenants/${encodeURIComponent(id)}/session`)).tenant,
+  /** Signs in for a tenant that is not in JorShell yet and returns its details. Waits for the browser (up to 5 minutes). */
+  discoverTenant: (options: { domain?: string; services: SignInService[] }) =>
+    request<{ found: FoundTenant; tenant: Tenant | null }>('POST', '/api/tenant-discovery', options),
+  /** Cancels that sign-in, or forgets a found tenant that was not added. */
+  cancelDiscovery: () => request<{ cancelled: boolean }>('DELETE', '/api/tenant-discovery'),
+  connection: async (id: string) =>
+    (await request<{ result: ConnectionTestResult | null }>('GET', `/api/tenants/${encodeURIComponent(id)}/connection`)).result,
+  certificates: async () => (await request<{ certificates: CertificateInfo[] }>('GET', '/api/certificates')).certificates,
+  actions: () => request<ActionCatalog>('GET', '/api/actions'),
+  /**
+   * Registers a run and starts it in the background; follow it with runEventsUrl. Actions that
+   * change start as a WhatIf preview ({ preview: true }) and run with { previewRunId, confirmation }.
+   */
+  startRun: async (tenantId: string, action: string, parameters: Record<string, ParameterValue>, options: RunStartOptions = {}) =>
+    (await request<{ run: RunRecord }>('POST', runPath(tenantId), { action, parameters, ...options })).run,
+  runs: async (tenantId: string) => (await request<{ runs: RunRecord[] }>('GET', runPath(tenantId))).runs,
+  run: (tenantId: string, runId: string) => request<{ run: RunRecord; events: RunEvent[] }>('GET', runPath(tenantId, runId)),
+  runResult: (tenantId: string, runId: string) => request<RunResult>('GET', `${runPath(tenantId, runId)}/result`),
+  cancelRun: (tenantId: string, runId: string) => request<{ cancelling: boolean }>('POST', `${runPath(tenantId, runId)}/cancel`),
+  /** Server-Sent Events: 'log' per log line (id = seq), then 'end'. */
+  runEventsUrl: (tenantId: string, runId: string) => `${runPath(tenantId, runId)}/events`,
+  exportRun: (tenantId: string, runId: string, format: ExportFormat) =>
+    download(`${runPath(tenantId, runId)}/export?format=${format}`, `${tenantId}_${runId}.${format}`),
+  /** A file the run published, such as the offboarding report. */
+  downloadRunFile: (tenantId: string, runId: string, name: string) =>
+    download(`${runPath(tenantId, runId)}/files/${encodeURIComponent(name)}`, name),
+  /** Values the run shows once (a temporary password). The server forgets them after this call. */
+  runSecrets: async (tenantId: string, runId: string) =>
+    (await request<{ secrets: RunSecret[] }>('POST', `${runPath(tenantId, runId)}/secrets`)).secrets,
+  /** Job profiles of the tenant (config/roletemplates.json), for onboarding. */
+  /** Saves the defaults and job profiles of a tenant; problems come back as ApiError.problems. */
+  saveRoleTemplates: (tenantId: string, body: { defaults: RoleTemplateDefaults; profiles: RoleTemplate[] }) =>
+    request<RoleTemplateList>('PUT', `/api/tenants/${encodeURIComponent(tenantId)}/roletemplates`, body),
+  roleTemplates: (tenantId: string) => request<RoleTemplateList>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/roletemplates`),
+  /** Users or groups of a tenant whose name, e-mail address or UPN starts with q (at least 2 characters). */
+  searchDirectory: async (tenantId: string, kind: DirectoryKind, q: string) =>
+    (
+      await request<{ items: DirectoryItem[] }>(
+        'GET',
+        `/api/tenants/${encodeURIComponent(tenantId)}/directory?${new URLSearchParams({ kind, q }).toString()}`,
+      )
+    ).items,
+  /** Stored assessments of a tenant, newest first. */
+  assessments: async (tenantId: string) =>
+    (await request<{ assessments: AssessmentSummary[] }>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessments`)).assessments,
+  assessment: (tenantId: string, id: string) =>
+    request<Assessment>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessments/${encodeURIComponent(id)}`),
+  downloadAssessment: (tenantId: string, id: string, format: AssessmentReportFormat) =>
+    download(
+      `/api/tenants/${encodeURIComponent(tenantId)}/assessments/${encodeURIComponent(id)}/report?format=${format}`,
+      `${tenantId}-assessment-${id}.${format}`,
+    ),
+  /** The audit log, newest first. */
+  audit: (query: AuditQuery) => {
+    const search = new URLSearchParams();
+    if (query.tenant) search.set('tenant', query.tenant);
+    if (query.kind?.length) search.set('kind', query.kind.join(',').toLowerCase());
+    if (query.result?.length) search.set('result', query.result.join(',').toLowerCase());
+    if (query.search) search.set('search', query.search);
+    if (query.from) search.set('from', query.from);
+    if (query.to) search.set('to', query.to);
+    if (query.limit) search.set('limit', String(query.limit));
+    const text = search.toString();
+    return request<AuditPage>('GET', `/api/audit${text ? `?${text}` : ''}`);
+  },
+};

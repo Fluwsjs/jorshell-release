@@ -1,0 +1,53 @@
+{
+  "_note": "Permissions per JorShell app registration. Used by setup/New-JorShellTenantApp.ps1 (create/update + admin consent) and by the connection test (report missing permissions). Names are resolved against the tenant at runtime; unknown names produce a warning.",
+  "reader": {
+    "description": "Read-only. Used for every action with risk 'read' and for the assessment.",
+    "graph": [
+      "User.Read.All",
+      "Group.Read.All",
+      "GroupMember.Read.All",
+      "Directory.Read.All",
+      "AuditLog.Read.All",
+      "Organization.Read.All",
+      "Domain.Read.All",
+      "Application.Read.All",
+      "Policy.Read.All",
+      "RoleManagement.Read.Directory",
+      "UserAuthenticationMethod.Read.All",
+      "Reports.Read.All",
+      "IdentityRiskyUser.Read.All",
+      "SecurityEvents.Read.All",
+      "DeviceManagementManagedDevices.Read.All",
+      "DeviceManagementConfiguration.Read.All",
+      "DeviceManagementServiceConfig.Read.All",
+      "DeviceManagementApps.Read.All",
+      "SharePointTenantSettings.Read.All",
+      "Team.ReadBasic.All",
+      "TeamMember.Read.All",
+      "OnPremDirectorySynchronization.Read.All"
+    ],
+    "exchange": ["Exchange.ManageAsApp"],
+    "directoryRoles": ["Global Reader"]
+  },
+  "operator": {
+    "description": "Changes. Only used for actions with risk 'change' or 'destructive', after a WhatIf preview.",
+    "includeReader": true,
+    "graph": [
+      "User.ReadWrite.All",
+      "User.EnableDisableAccount.All",
+      "User.RevokeSessions.All",
+      "User-PasswordProfile.ReadWrite.All",
+      "UserAuthenticationMethod.ReadWrite.All",
+      "Group.ReadWrite.All",
+      "GroupMember.ReadWrite.All",
+      "LicenseAssignment.ReadWrite.All",
+      "TeamMember.ReadWrite.All",
+      "DeviceManagementManagedDevices.ReadWrite.All",
+      "DeviceManagementManagedDevices.PrivilegedOperations.All",
+      "DeviceManagementApps.ReadWrite.All",
+      "Files.ReadWrite.All"
+    ],
+    "exchange": ["Exchange.ManageAsApp"],
+    "directoryRoles": ["Exchange Recipient Administrator"]
+  }
+}

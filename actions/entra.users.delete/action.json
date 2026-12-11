@@ -1,0 +1,27 @@
+{
+  "id": "entra.users.delete",
+  "name": "Gebruikers verwijderen",
+  "description": "Verwijdert gebruikersaccounts; ze zijn 30 dagen terug te zetten via Verwijderde gebruikers. Beheerders, accounts uit on-prem AD en je eigen account worden overgeslagen.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "destructive",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["User.ReadWrite.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "oud-account@contoso.nl",
+      "help": "Zoek en kies gebruikers, of typ of plak UPN's of object-ID's: één per regel (of gescheiden door komma's), maximaal 100."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["UserPrincipalName", "DisplayName", "AccountEnabled", "Licenses", "Created", "Result"]
+  },
+  "assessment": false
+}

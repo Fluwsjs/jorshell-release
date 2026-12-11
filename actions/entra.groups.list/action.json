@@ -1,0 +1,33 @@
+{
+  "id": "entra.groups.list",
+  "name": "Groepen",
+  "description": "Alle groepen met soort, lidmaatschap (statisch of dynamisch), Teams-koppeling en desgewenst het aantal leden.",
+  "product": "Entra ID",
+  "category": "Inventarisatie",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["Group.Read.All", "GroupMember.Read.All"],
+  "parameters": [
+    { "name": "Search", "type": "string", "label": "Naam begint met", "placeholder": "bijv. sec-", "help": "Leeg laten voor alle groepen." },
+    {
+      "name": "GroupType",
+      "type": "choice",
+      "label": "Soort groep",
+      "default": "All",
+      "choices": [
+        { "value": "All", "label": "Alle" },
+        { "value": "Microsoft365", "label": "Microsoft 365" },
+        { "value": "Security", "label": "Beveiliging" },
+        { "value": "MailSecurity", "label": "Beveiliging met e-mail" },
+        { "value": "Distribution", "label": "Distributielijst" }
+      ]
+    },
+    { "name": "IncludeMemberCount", "type": "bool", "label": "Aantal leden tellen", "default": false, "help": "Een extra Graph-verzoek per 20 groepen; duurt langer bij veel groepen." }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["DisplayName", "Type", "Membership", "Mail", "IsTeam", "Members", "OnPremisesSync", "Created"]
+  },
+  "assessment": false
+}

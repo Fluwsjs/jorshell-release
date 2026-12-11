@@ -1,0 +1,227 @@
+#Requires -Version 7.4
+<#
+.SYNOPSIS
+    Starts JorShell: checks modules, builds the frontend when needed, starts the local
+    server on 127.0.0.1 and opens the browser with a one-time sign-in link.
+.DESCRIPTION
+    1. Checks the required and recommended PowerShell modules and offers to install missing
+       ones from the PowerShell Gallery (CurrentUser scope, via PSResourceGet).
+    2. Builds the frontend (frontend/dist) when it is missing or older than its sources.
+       Node.js is only needed for this build step.
+    3. Starts the Pode server on 127.0.0.1 with a new random session token and opens the
+       default browser. Stop the server with Ctrl+C.
+.PARAMETER Port
+    Preferred port. Default: server.port in config/jorshell.json (8765). When the port is in
+    use, the next free port is taken.
+.PARAMETER NoBrowser
+    Do not open the browser. The sign-in link is printed in the console.
+.PARAMETER Build
+    Always rebuild the frontend.
+.PARAMETER SkipBuild
+    Never build the frontend; use the existing frontend/dist.
+.PARAMETER InstallMissing
+    Install missing modules without asking.
+.PARAMETER Dev
+    Frontend development: start only the API (port 8765) and print the sign-in link for the
+    Vite dev server (npm run dev in the frontend folder).
+.EXAMPLE
+    .\Start-JorShell.ps1
+.EXAMPLE
+    .\Start-JorShell.ps1 -Build -NoBrowser
+#>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '', Justification = 'Interactive console launcher; output is meant for the person starting JorShell.')]
+[CmdletBinding()]
+param(
+    [ValidateRange(1024, 65535)]
+    [int]
+    $Port,
+
+    [switch]
+    $NoBrowser,
+
+    [switch]
+    $Build,
+
+    [switch]
+    $SkipBuild,
+
+    [switch]
+    $InstallMissing,
+
+    [switch]
+    $Dev
+)
+
+Set-StrictMode -Version 3.0
+$ErrorActionPreference = 'Stop'
+
+$moduleSpecs = @(
+    [pscustomobject]@{ Name = 'Pode'; MinimumVersion = '2.14.0'; Required = $true; Purpose = 'webserver' }
+    [pscustomobject]@{ Name = 'Microsoft.Graph.Authentication'; MinimumVersion = '2.25.0'; Required = $false; Purpose = 'Graph-verbinding en verbindingstest' }
+    [pscustomobject]@{ Name = 'ExchangeOnlineManagement'; MinimumVersion = '3.5.0'; Required = $false; Purpose = 'Exchange Online' }
+    [pscustomobject]@{ Name = 'ImportExcel'; MinimumVersion = '7.8.0'; Required = $false; Purpose = 'Excel-export' }
+    [pscustomobject]@{ Name = 'Microsoft.PowerShell.SecretManagement'; MinimumVersion = '1.1.2'; Required = $false; Purpose = 'on-prem AD-credentials (hybride tenants)' }
+)
+
+function Get-MissingModule {
+    foreach ($spec in $moduleSpecs) {
+        $installed = Get-Module -ListAvailable -Name $spec.Name |
+            Where-Object { $_.Version -ge [version]$spec.MinimumVersion } |
+            Select-Object -First 1
+        if (-not $installed) {
+            $spec
+        }
+    }
+}
+
+Write-Host ''
+Write-Host '  JorShell' -ForegroundColor Yellow
+Write-Host ''
+
+# 1. Modules -------------------------------------------------------------------------------
+$missing = @(Get-MissingModule)
+if ($missing.Count -gt 0) {
+    Write-Host '  Ontbrekende modules:' -ForegroundColor Cyan
+    foreach ($spec in $missing) {
+        $kind = if ($spec.Required) { 'vereist' } else { 'aanbevolen' }
+        Write-Host ('    - {0} >= {1}  ({2}, {3})' -f $spec.Name, $spec.MinimumVersion, $kind, $spec.Purpose)
+    }
+
+    # Ask only when a required module is missing; recommended modules are installed on request
+    # (-InstallMissing), so a normal start never blocks on a question.
+    $install = [bool]$InstallMissing
+    $requiredMissing = @($missing | Where-Object Required)
+    if (-not $install -and $requiredMissing.Count -gt 0) {
+        try {
+            $install = $PSCmdlet.ShouldContinue(
+                'De ontbrekende modules installeren vanaf de PowerShell Gallery (alleen voor jouw account)?',
+                'Modules installeren')
+        }
+        catch {
+            # Non-interactive host: no prompt possible.
+            $install = $false
+        }
+    }
+
+    if ($install) {
+        foreach ($spec in $missing) {
+            Write-Host "  Installeren: $($spec.Name)..." -ForegroundColor Cyan
+            Install-PSResource -Name $spec.Name -Version "[$($spec.MinimumVersion),)" -Scope CurrentUser -Repository PSGallery -TrustRepository -Quiet
+        }
+        $missing = @(Get-MissingModule)
+    }
+
+    $requiredMissing = @($missing | Where-Object Required)
+    if ($requiredMissing.Count -gt 0) {
+        $names = ($requiredMissing.Name -join ', ')
+        throw "Vereiste module(s) ontbreken: $names. Installeer met: Install-PSResource -Name $names -Scope CurrentUser"
+    }
+    if ($missing.Count -gt 0) {
+        Write-Host '  JorShell start wel; installeer ze wanneer je ze nodig hebt met:' -ForegroundColor DarkYellow
+        Write-Host '    .\Start-JorShell.ps1 -InstallMissing' -ForegroundColor DarkYellow
+    }
+    Write-Host ''
+}
+
+Import-Module (Join-Path $PSScriptRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
+Import-Module (Join-Path $PSScriptRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1') -Force
+
+$config = Get-JorConfig
+foreach ($folder in @($config.DataPath, $config.AuditPath, $config.LogPath)) {
+    if (-not (Test-Path -LiteralPath $folder)) {
+        $null = New-Item -ItemType Directory -Path $folder -Force
+    }
+}
+
+# 2. Frontend ------------------------------------------------------------------------------
+$frontendRoot = Join-Path $PSScriptRoot 'frontend'
+$distPath = Join-Path $frontendRoot 'dist'
+$distIndex = Join-Path $distPath 'index.html'
+
+if (-not $Dev -and -not $SkipBuild) {
+    $needsBuild = $Build -or -not (Test-Path -LiteralPath $distIndex)
+    if (-not $needsBuild) {
+        $builtAt = (Get-Item -LiteralPath $distIndex).LastWriteTimeUtc
+        $sources = @(
+            Get-ChildItem -LiteralPath (Join-Path $frontendRoot 'src') -Recurse -File
+            Get-ChildItem -LiteralPath (Join-Path $frontendRoot 'public') -Recurse -File -ErrorAction SilentlyContinue
+            Get-Item -LiteralPath (Join-Path $frontendRoot 'index.html'), (Join-Path $frontendRoot 'package.json'), (Join-Path $frontendRoot 'vite.config.ts')
+        )
+        $needsBuild = [bool]($sources | Where-Object { $_.LastWriteTimeUtc -gt $builtAt } | Select-Object -First 1)
+    }
+
+    if ($needsBuild) {
+        $npm = Get-Command -Name 'npm' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $npm) {
+            if (Test-Path -LiteralPath $distIndex) {
+                Write-Host '  Node.js niet gevonden: de bestaande frontend-build wordt gebruikt.' -ForegroundColor DarkYellow
+            }
+            else {
+                throw 'De frontend is nog niet gebouwd en Node.js (npm) is niet gevonden. Installeer Node.js LTS en start opnieuw.'
+            }
+        }
+        else {
+            Write-Host '  Frontend bouwen...' -ForegroundColor Cyan
+            Push-Location -LiteralPath $frontendRoot
+            try {
+                $lockFile = Join-Path $frontendRoot 'package-lock.json'
+                $installedLock = Join-Path $frontendRoot 'node_modules' '.package-lock.json'
+                if (-not (Test-Path -LiteralPath $installedLock) -or
+                    (Get-Item -LiteralPath $lockFile).LastWriteTimeUtc -gt (Get-Item -LiteralPath $installedLock).LastWriteTimeUtc) {
+                    & $npm.Source ci --no-audit --no-fund
+                    if ($LASTEXITCODE -ne 0) { throw 'npm ci is mislukt.' }
+                }
+                & $npm.Source run build
+                if ($LASTEXITCODE -ne 0) { throw 'De frontend-build is mislukt. Zie de uitvoer hierboven.' }
+            }
+            finally {
+                Pop-Location
+            }
+            Write-Host ''
+        }
+    }
+}
+
+# 3. Server --------------------------------------------------------------------------------
+$preferredPort = if ($PSBoundParameters.ContainsKey('Port')) { $Port } else { $config.Server.Port }
+$serverPort = Find-JorFreePort -PreferredPort $preferredPort
+$token = New-JorSessionToken
+$baseUrl = "http://127.0.0.1:$serverPort"
+
+Register-JorLogHandler -Name 'AppLog' -Path (Join-Path $config.LogPath ('jorshell-{0}.jsonl' -f (Get-Date -Format 'yyyy-MM-dd')))
+Write-JorLog -Message "JorShell $($config.Version) gestart op $baseUrl." -Data @{ port = $serverPort; dev = [bool]$Dev }
+
+Write-Host ("  Versie    : {0}" -f $config.Version)
+Write-Host ("  Server    : {0}  (alleen bereikbaar vanaf deze computer)" -f $baseUrl)
+Write-Host ("  Data      : {0}" -f $config.DataPath)
+$actionLoad = @(Get-JorAction -IncludeInvalid -WarningAction SilentlyContinue)
+$invalidActions = @($actionLoad | Where-Object { -not $_.Valid })
+Write-Host ("  Acties    : {0} geladen uit {1}" -f ($actionLoad.Count - $invalidActions.Count), $config.ActionsPath)
+foreach ($invalid in $invalidActions) {
+    Write-Host ("  Let op    : actie '{0}' is overgeslagen: {1}" -f $invalid.id, ($invalid.Problems -join ' ')) -ForegroundColor DarkYellow
+}
+if ($serverPort -ne $preferredPort) {
+    Write-Host ("  Let op    : poort {0} was bezet, {1} wordt gebruikt." -f $preferredPort, $serverPort) -ForegroundColor DarkYellow
+}
+if ($Dev) {
+    $devUrl = "http://127.0.0.1:5173/auth?token=$token"
+    Write-Host ''
+    Write-Host '  Dev-modus: start in een tweede terminal de Vite-devserver:' -ForegroundColor Cyan
+    if ($serverPort -ne 8765) {
+        Write-Host ("    cd frontend; `$env:JORSHELL_API = '{0}'; npm run dev" -f $baseUrl)
+    }
+    else {
+        Write-Host '    cd frontend; npm run dev'
+    }
+    Write-Host "  en open daarna: $devUrl"
+}
+else {
+    Write-Host ("  Aanmelden : {0}/auth?token={1}" -f $baseUrl, $token)
+    if (-not $NoBrowser) {
+        Write-Host '  De browser opent automatisch met deze eenmalige link.'
+    }
+}
+Write-Host '  Stoppen   : Ctrl+C'
+Write-Host ''
+
+Start-JorShellServer -Port $serverPort -Token $token -FrontendPath $distPath -OpenBrowser:(-not $NoBrowser -and -not $Dev)

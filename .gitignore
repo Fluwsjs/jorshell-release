@@ -1,0 +1,30 @@
+# Runtime data: reports, audit log, run history, snapshots. Never commit.
+/data/*
+!/data/.gitkeep
+
+# Tenant profiles list customer tenants: keep them out of the repo (see config/tenants.example.json)
+/config/tenants.json
+/config/tenants.json.tmp
+
+# Job profiles name customer groups and mailboxes (see config/roletemplates.example.json)
+/config/roletemplates.json
+
+# Frontend dependencies and build output (built by Start-JorShell.ps1)
+/frontend/node_modules/
+/frontend/dist/
+/frontend/tsconfig.tsbuildinfo
+
+# Safety net: certificates and key material never belong in the repo
+*.pfx
+*.p12
+*.cer
+*.crt
+*.pem
+*.key
+
+# Test output
+/tests/out/
+
+# OS / editor noise
+Thumbs.db
+.DS_Store

@@ -1,0 +1,26 @@
+{
+  "id": "intune.apps.list",
+  "name": "Apps",
+  "description": "Apps in Intune met soort, versie, uitgever en toewijzingen. Standaard alleen Win32-apps.",
+  "product": "Intune",
+  "category": "Apps",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": ["DeviceManagementApps.Read.All"],
+  "timeoutMinutes": 20,
+  "parameters": [
+    {
+      "name": "Kind",
+      "type": "choice",
+      "label": "Soort",
+      "default": "win32",
+      "choices": [
+        { "value": "win32", "label": "Win32-apps" },
+        { "value": "all", "label": "Alle apps" }
+      ]
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Name", "Version", "Publisher", "Type", "Assignments", "Created", "Modified"] },
+  "assessment": false
+}

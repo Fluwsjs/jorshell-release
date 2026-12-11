@@ -1,0 +1,30 @@
+{
+  "id": "entra.users.update",
+  "name": "Gebruikersgegevens wijzigen",
+  "description": "Zet afdeling, functie, bedrijf, kantoor, manager of gebruikslocatie voor een of meer gebruikers. Lege velden blijven ongewijzigd.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["User.ReadWrite.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 200."
+    },
+    { "name": "Department", "type": "string", "label": "Afdeling" },
+    { "name": "JobTitle", "type": "string", "label": "Functie" },
+    { "name": "CompanyName", "type": "string", "label": "Bedrijf" },
+    { "name": "OfficeLocation", "type": "string", "label": "Kantoor" },
+    { "name": "Manager", "type": "user-picker", "label": "Manager", "placeholder": "Zoek op naam of e-mailadres" },
+    { "name": "UsageLocation", "type": "string", "label": "Gebruikslocatie", "placeholder": "NL", "help": "Landcode van twee letters; nodig voor licenties." }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "DisplayName", "Changes", "Result"] },
+  "assessment": false
+}

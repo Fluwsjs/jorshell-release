@@ -1,0 +1,538 @@
+export type Risk = 'read' | 'change' | 'destructive';
+
+/** user-list: like multiline (one UPN per line), with a user search above the list. */
+/** date: yyyy-MM-dd. role-template: the id of a job profile of the tenant (config/roletemplates.json). */
+export type ParameterType =
+  'string' | 'int' | 'bool' | 'choice' | 'user-picker' | 'group-picker' | 'multiline' | 'user-list' | 'date' | 'role-template' | 'package';
+
+export type ParameterValue = string | number | boolean;
+
+export interface ParameterChoice {
+  value: string;
+  label: string;
+}
+
+/** A parameter of action.json, normalized by the server (choices always as value + label). */
+export interface ActionParameter {
+  name: string;
+  type: ParameterType;
+  label: string;
+  required: boolean;
+  default?: ParameterValue;
+  choices?: ParameterChoice[];
+  help?: string;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  /** group-picker only: members-editable greys out groups whose members JorShell cannot change. */
+  filter?: 'members-editable';
+}
+
+export type DirectoryKind = 'user' | 'group';
+
+/** A user or group found by GET /api/tenants/:id/directory (Find-JorDirectoryObject). */
+export interface DirectoryItem {
+  id: string;
+  kind: DirectoryKind;
+  displayName: string;
+  /** What goes in the field: the UPN of a user, the object ID of a group. */
+  value: string;
+  /** UPN of a user, e-mail address of a group. */
+  secondary: string | null;
+  tags: string[];
+  /** Groups only: whether JorShell can change the members, and if not, why. */
+  membersEditable: boolean | null;
+  reason: string | null;
+}
+
+export type Row = Record<string, unknown>;
+
+/** Mirrors action.json (see MASTER_PROMPT §4.3), as loaded and checked by Get-JorAction. */
+export interface ActionManifest {
+  id: string;
+  name: string;
+  description: string;
+  product: string;
+  category: string;
+  risk: Risk;
+  supportsWhatIf: boolean;
+  services: string[];
+  /** Services used when available (Exchange Online in the assessment). */
+  optionalServices?: string[];
+  /** Workflows: on a hybrid tenant the action also needs on-premises AD. */
+  hybrid?: boolean;
+  graphScopes?: string[];
+  parameters: ActionParameter[];
+  output?: { type: string; defaultColumns?: string[] };
+  assessment?: boolean;
+  timeoutMinutes?: number;
+  /** Non-blocking remarks of the loader, for example a Graph scope outside the Reader role. */
+  warnings?: string[];
+}
+
+/** An action folder that could not be loaded. */
+export interface ActionLoadError {
+  id: string;
+  problems: string[];
+}
+
+/** Result of the last connection test per service (see Get-JorTenantConnectionStatus). */
+export type CheckStatus = 'untested' | 'skipped' | 'ok' | 'warning' | 'error';
+export type ServiceKey = 'graph' | 'exchange' | 'teams' | 'ad';
+
+export interface ServiceCheck {
+  status: CheckStatus;
+  message: string;
+  testedAt: string | null;
+}
+
+/** How JorShell connects to a tenant: your own admin account (default) or app registrations. */
+export type AuthMode = 'delegated' | 'app';
+
+export interface ConnectionSummary {
+  tenant: string;
+  testedAt: string | null;
+  overall: CheckStatus;
+  /** Mode of the last test; null when never tested. */
+  authMode: AuthMode | null;
+  account: string | null;
+  services: Record<ServiceKey, ServiceCheck>;
+}
+
+export type SignInService = 'graph' | 'exchange';
+
+/** Sign-in with your own account, kept in server memory only (see Get-JorTenantSession). Never holds tokens. */
+export interface TenantSession {
+  tenant: string;
+  state: 'signing-in' | 'signed-in';
+  account: string | null;
+  access: 'read' | 'change';
+  services: SignInService[];
+  signedInAt: string | null;
+  startedAt: string | null;
+  expiresOn: string | null;
+  /** Graph permissions the sign-in really carries (names only), to see whether an action may change. */
+  scopes?: string[];
+}
+
+export interface AppRef {
+  appId: string;
+  certThumbprint: string;
+}
+
+/** Mirrors config/tenants.json. Holds ids and thumbprints only, never secrets. */
+export interface TenantProfile {
+  id: string;
+  displayName: string;
+  tenantId: string;
+  primaryDomain: string;
+  initialDomain: string | null;
+  accentColor: string;
+  authMode: AuthMode;
+  /** Expected admin account (UPN), used as sign-in hint. */
+  signInAccount: string | null;
+  isHybrid: boolean;
+  apps: { reader: AppRef | null; operator: AppRef | null };
+  adServer: string | null;
+  adCredentialSecretName: string | null;
+  exchangeHybrid: boolean;
+  exchangeServer: string | null;
+  notes: string | null;
+}
+
+/** Details of a tenant read after signing in, before it has a profile (see Find-JorTenant). */
+export interface FoundTenant {
+  tenantId: string;
+  displayName: string;
+  primaryDomain: string | null;
+  initialDomain: string | null;
+  onPremisesSyncEnabled: boolean;
+  account: string;
+  services: SignInService[];
+  /** Profile id when this tenant is already in JorShell. */
+  existingTenant: string | null;
+  existingAuthMode: AuthMode | null;
+}
+
+export interface Tenant extends TenantProfile {
+  connection: ConnectionSummary;
+  session: TenantSession | null;
+}
+
+export interface FieldProblem {
+  field: string;
+  message: string;
+}
+
+export interface CertificateInfo {
+  thumbprint: string;
+  subject: string;
+  friendlyName: string;
+  notBefore: string;
+  notAfter: string;
+  daysRemaining: number;
+  hasPrivateKey: boolean;
+  isValid: boolean;
+  isJorShell: boolean;
+}
+
+export interface Check {
+  status: CheckStatus;
+  message: string;
+  detail?: Record<string, unknown> | null;
+}
+
+export interface RoleTestResult {
+  /** 'Account' when tested with your own account. */
+  role: 'Reader' | 'Operator' | 'Account';
+  appId: string | null;
+  account: string | null;
+  certificate: Check | null;
+  services: Partial<Record<'graph' | 'exchange' | 'teams', Check>>;
+}
+
+/** Stored in data/<tenant>/connection.json by Test-JorTenantConnection. */
+export interface ConnectionTestResult {
+  tenant: string;
+  testedAt: string;
+  authMode: AuthMode;
+  account: string | null;
+  overall: CheckStatus;
+  durationMs: number;
+  roles: RoleTestResult[];
+  ad: Check | null;
+}
+
+export interface ConnectionTestRun {
+  ok: boolean;
+  error: string | null;
+  durationMs: number;
+  result: ConnectionTestResult | null;
+  logs: LogEntry[];
+  connection: ConnectionSummary;
+}
+
+export interface SessionInfo {
+  user: string;
+  computer: string;
+  version: string;
+  phase: number;
+}
+
+export type LogLevel = 'Info' | 'Warn' | 'Error';
+
+export interface LogEntry {
+  timestamp: string;
+  level: LogLevel;
+  message: string;
+}
+
+/** 'interrupted': JorShell stopped while the run was busy. */
+export type RunStatus = 'running' | 'success' | 'failed' | 'cancelled' | 'interrupted';
+
+/** data/<tenant>/runs/<runId>/run.json (see Initialize-JorRunRecord). Parameters are masked. */
+export interface RunRecord {
+  runId: string;
+  tenant: string;
+  tenantName: string;
+  tenantDomain: string;
+  tenantGuid: string;
+  action: string;
+  actionName: string;
+  product: string;
+  category: string;
+  risk: Risk;
+  parameters: Record<string, unknown>;
+  whatIf: boolean;
+  source: 'web' | 'console';
+  authMode: 'delegated' | 'app' | 'none';
+  account: string | null;
+  user: string;
+  computer: string;
+  status: RunStatus;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  rowCount: number | null;
+  truncated: boolean;
+  columns: string[];
+  defaultColumns: string[];
+  error: string | null;
+  /** For an execution: the WhatIf preview it was approved with. */
+  previewRunId: string | null;
+  /** Actions that change: how many changes were planned, done, skipped, ... (null for read actions). */
+  changes: ChangeSummary | null;
+  /** True while this server is executing the run. */
+  active: boolean;
+  /** Files the run published (Publish-JorRunFile), such as the offboarding report. */
+  files?: RunFile[];
+  /** How many values the run shows once (Write-JorSecret) are still waiting to be fetched. */
+  secrets?: number;
+}
+
+export interface RunFile {
+  name: string;
+  size: number;
+}
+
+/** A value a run shows once, such as a temporary password. The server forgets it after handing it out. */
+export interface RunSecret {
+  target: string;
+  name: string;
+  value: string;
+}
+
+/** A job profile of config/roletemplates.json (GET /api/tenants/:id/roletemplates). */
+export interface RoleTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  department: string | null;
+  jobTitle: string | null;
+  groups: string[];
+  adGroups: string[];
+  distributionLists: string[];
+  sharedMailboxes: SharedMailboxGrant[];
+  teams: string[];
+}
+
+export interface SharedMailboxGrant {
+  mailbox: string;
+  /** Also "Verzenden als" on top of full access. */
+  sendAs: boolean;
+}
+
+/** Defaults of a tenant in roletemplates.json, with the built-in values filled in. */
+export interface RoleTemplateDefaults {
+  usageLocation: string;
+  upnFormat: string;
+  companyName: string | null;
+  mailboxWaitMinutes: number;
+  passwordLength: number;
+  /** Hybrid tenants only. */
+  onPrem: { ou: string | null; syncServer: string | null; remoteRoutingDomain: string | null };
+}
+
+export interface RoleTemplateList {
+  defaults: RoleTemplateDefaults | null;
+  profiles: RoleTemplate[];
+  /** Mistakes in roletemplates.json; broken profiles are left out. */
+  problems: string[];
+}
+
+/**
+ * What happened to one change (Invoke-JorChange): planned in a preview, done, skipped (it was
+ * not in the preview), failed, or declined at the console prompt.
+ */
+export type ChangeStatus = 'planned' | 'done' | 'skipped' | 'failed' | 'declined';
+
+export interface RunChange {
+  target: string;
+  operation: string;
+  status: ChangeStatus;
+  error: string | null;
+}
+
+export type ChangeSummary = Record<ChangeStatus, number>;
+
+/** One line of a run's live log; seq is its line number in events.jsonl. */
+export interface RunEvent extends LogEntry {
+  seq: number;
+  /** Set on the log lines of Invoke-JorChange. */
+  change?: RunChange | null;
+}
+
+/** How a run starts: a read run, a WhatIf preview, or the execution of an approved preview. */
+export interface RunStartOptions {
+  preview?: boolean;
+  previewRunId?: string;
+  /** Destructive actions: the tenant name as typed by the user. */
+  confirmation?: string;
+}
+
+export type AuditKind = 'Read' | 'Preview' | 'Change' | 'Admin';
+export type AuditResult = 'Success' | 'Failed' | 'Cancelled' | 'Blocked';
+
+/** One record of data/audit/audit-<yyyy-MM>.jsonl (see Write-JorAudit). Parameters are masked. */
+export interface AuditEntry {
+  timestamp: string;
+  runId: string | null;
+  user: string;
+  computer: string;
+  tenant: string | null;
+  action: string;
+  parameters: Record<string, unknown> | null;
+  whatIf: boolean;
+  result: AuditResult;
+  durationMs: number | null;
+  detail: string | null;
+  risk?: Risk;
+  changes?: ChangeSummary | null;
+  previewRunId?: string | null;
+  kind: AuditKind;
+}
+
+export interface AuditQuery {
+  tenant?: string;
+  kind?: AuditKind[];
+  result?: AuditResult[];
+  search?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}
+
+export interface AuditPage {
+  entries: AuditEntry[];
+  /** Matching records before the limit. */
+  total: number;
+  truncated: boolean;
+}
+
+export interface RunResult {
+  columns: string[];
+  rows: Row[];
+}
+
+/** Payload of the 'end' event of the live log. */
+export interface RunEnd {
+  runId: string;
+  status: RunStatus;
+  rowCount: number | null;
+  durationMs: number | null;
+  error: string | null;
+  whatIf?: boolean;
+  changes?: ChangeSummary | null;
+}
+
+export type ExportFormat = 'csv' | 'xlsx' | 'json';
+
+export type View =
+  | { kind: 'home' }
+  | { kind: 'packages' }
+  | { kind: 'all' }
+  | { kind: 'favorites' }
+  | { kind: 'product'; product: string }
+  | { kind: 'history' }
+  | { kind: 'audit' }
+  | { kind: 'assessments' }
+  | { kind: 'roletemplates' }
+  | { kind: 'tenants' };
+
+export type FindingSeverity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Info';
+export type FindingStatus = 'Pass' | 'Fail' | 'Warning' | 'NotApplicable' | 'Error';
+
+/** One check of the tenant assessment. */
+export interface Finding {
+  id: string;
+  category: string;
+  title: string;
+  severity: FindingSeverity;
+  status: FindingStatus;
+  detail: string | null;
+  recommendation: string | null;
+  affectedObjects: string[];
+  /** All affected objects; affectedObjects holds the first 500. */
+  affectedCount: number;
+  reference: string | null;
+}
+
+export type FindingCounts = Record<FindingStatus, number>;
+
+export interface CategoryScore {
+  key: string;
+  name: string;
+  /** 0-100, or null when no check of the category counts. */
+  score: number | null;
+  counts: FindingCounts;
+}
+
+export interface AssessmentScore {
+  score: number | null;
+  counts: FindingCounts;
+  categories: CategoryScore[];
+}
+
+export interface ComparisonItem {
+  id: string;
+  title: string;
+  category: string;
+  severity: FindingSeverity;
+  before: FindingStatus | null;
+  after: FindingStatus;
+  affectedDelta: number;
+}
+
+export interface AssessmentComparison {
+  previousId: string;
+  previousAt: string;
+  previousScore: number | null;
+  new: ComparisonItem[];
+  resolved: ComparisonItem[];
+  unchanged: ComparisonItem[];
+}
+
+/** An assessment in the list: no findings, comparison as counts. */
+export interface AssessmentSummary {
+  id: string;
+  tenant: string;
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  user: string;
+  account: string | null;
+  partial: boolean;
+  summary: AssessmentScore;
+  comparison: {
+    previousId: string;
+    previousAt: string;
+    previousScore: number | null;
+    new: number;
+    resolved: number;
+    unchanged: number;
+  } | null;
+}
+
+export interface Assessment {
+  id: string;
+  version: string;
+  tenant: { id: string; displayName: string; tenantId: string; primaryDomain: string };
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  user: string;
+  computer: string;
+  account: string | null;
+  partial: boolean;
+  categories: string[];
+  exchange: boolean;
+  summary: AssessmentScore;
+  comparison: AssessmentComparison | null;
+  findings: Finding[];
+}
+
+export type AssessmentReportFormat = 'html' | 'xlsx' | 'json';
+
+/** A package of the package library (data/packages), shared by all tenants. */
+export interface IntunePackage {
+  id: string;
+  displayName: string;
+  version: string;
+  publisher: string;
+  description: string | null;
+  setupFile: string;
+  installCommand: string;
+  uninstallCommand: string;
+  detection: { type: 'msi'; productCode: string } | { type: 'file' | 'registry'; path: string; name: string | null };
+  architecture: 'x64' | 'x86' | 'both';
+  runAs: 'system' | 'user';
+  sourceFolder: string;
+  fileSize: number;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface PackageList {
+  packages: IntunePackage[];
+  problems: string[];
+}

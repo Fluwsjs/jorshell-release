@@ -1,0 +1,36 @@
+{
+  "id": "entra.groups.members.add",
+  "name": "Leden toevoegen aan groep",
+  "description": "Voegt gebruikers toe aan een groep met vaste leden (beveiliging of Microsoft 365). Wie al lid is, wordt overgeslagen.",
+  "product": "Entra ID",
+  "category": "Groepen",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["GroupMember.ReadWrite.All"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Group",
+      "type": "group-picker",
+      "label": "Groep",
+      "required": true,
+      "filter": "members-editable",
+      "placeholder": "Zoek op naam of e-mailadres",
+      "help": "Geen dynamische groep, geen groep uit on-prem AD en geen distributielijst."
+    },
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl\npiet@contoso.nl",
+      "help": "Zoek en kies gebruikers, of typ of plak UPN's of object-ID's: één per regel (of gescheiden door komma's), maximaal 500."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["UserPrincipalName", "DisplayName", "Group", "Result"]
+  },
+  "assessment": false
+}

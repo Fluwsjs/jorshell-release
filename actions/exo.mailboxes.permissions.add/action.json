@@ -1,0 +1,30 @@
+{
+  "id": "exo.mailboxes.permissions.add",
+  "name": "Mailboxrechten toevoegen",
+  "description": "Geeft gebruikers Volledige toegang, Verzenden als of Verzenden namens op een mailbox. Bestaande rechten worden overgeslagen.",
+  "product": "Exchange",
+  "category": "Mailboxen",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Exchange"],
+  "timeoutMinutes": 30,
+  "parameters": [
+    { "name": "Mailbox", "type": "user-picker", "label": "Mailbox", "required": true, "placeholder": "info@contoso.nl" },
+    { "name": "Users", "type": "user-list", "label": "Gebruikers", "required": true, "placeholder": "jan@contoso.nl", "help": "Eén UPN of e-mailadres per regel, maximaal 100." },
+    {
+      "name": "Rights",
+      "type": "choice",
+      "label": "Rechten",
+      "default": "FullAccess",
+      "choices": [
+        { "value": "FullAccess", "label": "Volledige toegang" },
+        { "value": "SendAs", "label": "Verzenden als" },
+        { "value": "Both", "label": "Volledige toegang en Verzenden als" },
+        { "value": "SendOnBehalf", "label": "Verzenden namens" }
+      ]
+    },
+    { "name": "AutoMapping", "type": "bool", "label": "Automatisch tonen in Outlook", "default": true, "help": "Alleen bij Volledige toegang." }
+  ],
+  "output": { "type": "table", "defaultColumns": ["User", "Mailbox", "Right", "Result"] },
+  "assessment": false
+}

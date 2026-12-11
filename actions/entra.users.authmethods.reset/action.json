@@ -1,0 +1,31 @@
+{
+  "id": "entra.users.authmethods.reset",
+  "name": "MFA-methodes verwijderen",
+  "description": "Verwijdert alle aanmeldmethodes behalve het wachtwoord, zodat de gebruiker MFA opnieuw registreert. Voor een nieuwe telefoon of een gehackt account.",
+  "product": "Entra ID",
+  "category": "Gebruikers",
+  "risk": "destructive",
+  "supportsWhatIf": true,
+  "services": ["Graph"],
+  "graphScopes": ["UserAuthenticationMethod.ReadWrite.All"],
+  "timeoutMinutes": 20,
+  "parameters": [
+    {
+      "name": "Users",
+      "type": "user-list",
+      "label": "Gebruikers",
+      "required": true,
+      "placeholder": "jan@contoso.nl",
+      "help": "Eén UPN of object-ID per regel, maximaal 50. Je eigen account wordt overgeslagen."
+    },
+    {
+      "name": "RevokeSessions",
+      "type": "bool",
+      "label": "Ook sessies intrekken",
+      "default": true,
+      "help": "Zonder intrekken blijven bestaande aanmeldingen werken."
+    }
+  ],
+  "output": { "type": "table", "defaultColumns": ["UserPrincipalName", "Method", "Result"] },
+  "assessment": false
+}

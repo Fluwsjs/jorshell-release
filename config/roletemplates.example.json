@@ -1,0 +1,40 @@
+{
+  "_note": "Example. The real file is config/roletemplates.json (not in git: it names customer groups and mailboxes). Per tenant id: defaults and the job profiles of the onboarding workflow. Groups, lists and teams by name, e-mail address or object id; JorShell checks them before every run.",
+  "tenants": {
+    "contoso-test": {
+      "defaults": {
+        "usageLocation": "NL",
+        "upnFormat": "{voornaam}.{achternaam}",
+        "companyName": "Contoso",
+        "mailboxWaitMinutes": 15,
+        "passwordLength": 16,
+        "onPrem": {
+          "_note": "Only for hybrid tenants (isHybrid): OU for new accounts, the Entra Connect server and the routing domain of Exchange hybrid.",
+          "ou": "OU=Medewerkers,DC=contoso,DC=local",
+          "syncServer": "aadc01.contoso.local",
+          "remoteRoutingDomain": "contoso.mail.onmicrosoft.com"
+        }
+      },
+      "profiles": [
+        {
+          "id": "verkoop",
+          "name": "Verkoop",
+          "description": "Binnendienst verkoop",
+          "department": "Verkoop",
+          "jobTitle": "Verkoopmedewerker",
+          "groups": ["LIC-Microsoft365-E3", "SG-Verkoop"],
+          "adGroups": [],
+          "distributionLists": ["verkoop@contoso.example"],
+          "sharedMailboxes": [{ "mailbox": "info@contoso.example", "sendAs": true }],
+          "teams": ["Verkoop"]
+        },
+        {
+          "id": "kantoor",
+          "name": "Kantoor (basis)",
+          "groups": ["LIC-Microsoft365-BusinessPremium"],
+          "teams": ["Iedereen"]
+        }
+      ]
+    }
+  }
+}

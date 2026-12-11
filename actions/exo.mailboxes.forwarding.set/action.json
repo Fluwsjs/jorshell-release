@@ -1,0 +1,28 @@
+{
+  "id": "exo.mailboxes.forwarding.set",
+  "name": "Doorsturen instellen",
+  "description": "Stuurt de mail van een mailbox door naar een collega of een extern adres, of zet doorsturen uit.",
+  "product": "Exchange",
+  "category": "Mailboxen",
+  "risk": "change",
+  "supportsWhatIf": true,
+  "services": ["Exchange"],
+  "timeoutMinutes": 10,
+  "parameters": [
+    { "name": "Mailbox", "type": "user-picker", "label": "Mailbox", "required": true, "placeholder": "jan@contoso.nl" },
+    {
+      "name": "Mode",
+      "type": "choice",
+      "label": "Wat",
+      "default": "Set",
+      "choices": [
+        { "value": "Set", "label": "Doorsturen instellen" },
+        { "value": "Remove", "label": "Doorsturen uitzetten" }
+      ]
+    },
+    { "name": "ForwardTo", "type": "user-picker", "label": "Doorsturen naar", "placeholder": "Collega, of typ een extern adres", "help": "Een extern adres werkt alleen als het uitgaande spambeleid extern doorsturen toestaat (zie assessment EXO-03)." },
+    { "name": "KeepCopy", "type": "bool", "label": "Kopie in de mailbox houden", "default": true }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Mailbox", "Before", "After", "Result"] },
+  "assessment": false
+}
