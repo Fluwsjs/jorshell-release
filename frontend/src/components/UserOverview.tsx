@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, CircleAlert, CircleCheck, Info, LoaderCircle, RefreshCw, TriangleAlert, UserSearch } from 'lucide-react';
+import { ArrowRight, CircleAlert, CircleCheck, Info, LoaderCircle, RefreshCw, ShieldAlert, TriangleAlert, UserSearch } from 'lucide-react';
 import { buttonClass, PageHeader } from './ui';
 import { ApiError, api } from '../api';
 import type { ActionManifest, FindingSeverity360, Tenant, UserFinding, UserOverview as Overview, UserSignIn } from '../types';
@@ -170,6 +170,7 @@ function OverviewBody({
   ].filter((tag): tag is { label: string; className: string } => Boolean(tag));
 
   const quick: { id: string; label: string; values: Record<string, unknown> }[] = [
+    { id: 'workflow.compromised', label: 'Gehackt account herstellen', values: { User: upn } },
     { id: 'entra.users.password.reset', label: 'Wachtwoord resetten', values: { Users: upn } },
     { id: 'entra.users.sessions.revoke', label: 'Sessies intrekken', values: { Users: upn } },
     user.accountEnabled
@@ -211,8 +212,14 @@ function OverviewBody({
               key={item.label}
               type="button"
               onClick={() => onOpenAction(item.id, item.values)}
-              className="h-7 rounded-md border border-line px-2.5 text-xs text-fg-2 transition hover:border-line-strong hover:bg-raised hover:text-fg"
+              className={cx(
+                'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs transition',
+                item.id === 'workflow.compromised'
+                  ? 'border-risk-destructive/35 text-risk-destructive hover:bg-risk-destructive/10'
+                  : 'border-line text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg',
+              )}
             >
+              {item.id === 'workflow.compromised' && <ShieldAlert className="size-3.5" aria-hidden="true" />}
               {item.label}
             </button>
           ))}

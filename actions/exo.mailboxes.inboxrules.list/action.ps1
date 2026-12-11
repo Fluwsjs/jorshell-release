@@ -2,9 +2,7 @@
 .SYNOPSIS
     Lists inbox rules and marks the ones that forward outside the organization or hide mail.
 .DESCRIPTION
-    Suspicious, the usual signs of a compromised mailbox: forwarding or redirecting to an
-    address outside the accepted domains, deleting messages, moving them to RSS Feeds,
-    Conversation History or Archive, marking them as read, or a name of only punctuation.
+    Suspicious: the usual signs of a compromised mailbox (see Get-ActionRuleInfo).
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'JorContext', Justification = 'The Exchange cmdlets use the connection JorShell opened for this context.')]
 [CmdletBinding()]
@@ -30,7 +28,6 @@ else {
     @(Get-EXOMailbox -RecipientTypeDetails UserMailbox -ResultSize Unlimited -ErrorAction Stop)
 }
 Write-JorLog -Message "$($mailboxes.Count) mailbox(en) te controleren."
-$hiddenFolders = 'RSS Feeds|RSS-feeds|Conversation History|Gespreksgeschiedenis|Archive|Archief'
 
 $index = 0
 $suspiciousCount = 0
@@ -47,30 +44,17 @@ foreach ($box in $mailboxes) {
         continue
     }
     foreach ($rule in $rules) {
-        $targets = @(Get-ActionForwardTarget -Rule $rule | Where-Object { $_ })
-        $external = @($targets | Where-Object { $_ -match '@([^@]+)$' -and $domains -notcontains $Matches[1].ToLowerInvariant() })
-        $actions = [System.Collections.Generic.List[string]]::new()
-        $reasons = [System.Collections.Generic.List[string]]::new()
-        if ($targets) { $actions.Add("doorsturen naar $($targets -join ', ')") }
-        if ($external) { $reasons.Add('stuurt extern door') }
-        if ($rule.DeleteMessage) { $actions.Add('verwijderen'); $reasons.Add('verwijdert mail') }
-        if ($rule.MoveToFolder) {
-            $folder = ([string]$rule.MoveToFolder) -replace '^.*:\\', ''
-            $actions.Add("verplaatsen naar $folder")
-            if ($folder -match "^($hiddenFolders)$") { $reasons.Add("verbergt mail in $folder") }
-        }
-        if ($rule.MarkAsRead) { $actions.Add('markeren als gelezen'); if ($rule.MoveToFolder -or $rule.DeleteMessage) { $reasons.Add('markeert als gelezen') } }
-        if ([string]$rule.Name -match '^[\W_]*$') { $reasons.Add('naam zonder letters') }
-        if ($reasons.Count) { $suspiciousCount++ }
-        if ($SuspiciousOnly -and $reasons.Count -eq 0) { continue }
+        $info = Get-ActionRuleInfo -Rule $rule -Domains $domains
+        if ($info.Reasons.Count) { $suspiciousCount++ }
+        if ($SuspiciousOnly -and $info.Reasons.Count -eq 0) { continue }
         [pscustomobject]@{
             Mailbox     = $address
             Rule        = $rule.Name
             Enabled     = [bool]$rule.Enabled
-            Actions     = ($actions -join '; ')
-            ForwardsTo  = ($targets -join ', ')
-            External    = $external.Count -gt 0
-            Suspicious  = ($reasons -join '; ')
+            Actions     = ($info.Actions -join '; ')
+            ForwardsTo  = ($info.Targets -join ', ')
+            External    = $info.External.Count -gt 0
+            Suspicious  = ($info.Reasons -join '; ')
             Description = ([string]$rule.Description -replace '\s+', ' ').Trim()
         }
     }

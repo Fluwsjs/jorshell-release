@@ -228,7 +228,7 @@ export function CommandPalette({
   let index = -1;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-well/70 px-4 pt-[14vh] backdrop-blur-[2px]"
+      className="reveal fixed inset-0 z-50 flex items-start justify-center bg-well/70 px-4 pt-[14vh] backdrop-blur-[2px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -237,7 +237,7 @@ export function CommandPalette({
         role="dialog"
         aria-modal="true"
         aria-label="Opdrachtpalet"
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-line bg-canvas shadow-2xl shadow-black/50"
+        className="pop-in w-full max-w-xl overflow-hidden rounded-xl border border-line bg-canvas shadow-2xl shadow-black/50"
       >
         <div className="flex items-center gap-2.5 border-b border-line/70 px-4">
           <Search className="size-4 shrink-0 text-subtle" aria-hidden="true" />

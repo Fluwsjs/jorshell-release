@@ -53,9 +53,16 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
         }}
         className="relative grid size-10 place-items-center rounded-lg border border-line text-fg-3 transition hover:bg-raised hover:text-fg"
       >
-        <RotateCw className={cx('size-[18px]', !busy && 'opacity-50')} strokeWidth={1.75} aria-hidden="true" />
+        <RotateCw
+          className={cx('size-[18px]', busy ? 'motion-safe:animate-[spin_2.4s_linear_infinite]' : 'opacity-50')}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         {busy && (
-          <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-on-accent">
+          <span
+            key={runs.length}
+            className="pop absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-on-accent"
+          >
             {runs.length}
           </span>
         )}
@@ -65,7 +72,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
         <div
           role="dialog"
           aria-label="Lopende runs"
-          className="absolute top-full right-0 z-40 mt-1.5 w-[22rem] rounded-xl border border-line bg-card p-2 shadow-(--shadow-pop)"
+          className="pop-in absolute top-full right-0 z-40 mt-1.5 w-[22rem] origin-top-right rounded-xl border border-line bg-card p-2 shadow-(--shadow-pop)"
         >
           <p className="eyebrow px-2 pt-1.5 pb-1">Lopende runs</p>
           {!busy ? (

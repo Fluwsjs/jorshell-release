@@ -91,11 +91,17 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
             'group relative flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] transition',
             collapsed ? 'justify-center px-0' : 'px-2.5',
             active
-              ? 'bg-accent/12 font-medium text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
+              ? 'nav-active bg-accent/12 font-medium text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
               : 'text-fg-3 hover:bg-raised hover:text-fg',
           )}
         >
-          <Icon className={cx('size-4 shrink-0', active ? 'text-accent' : 'text-muted group-hover:text-fg-3')} aria-hidden="true" />
+          <Icon
+            className={cx(
+              'size-4 shrink-0 transition-transform duration-150 motion-safe:group-hover:scale-110',
+              active ? 'text-accent' : 'text-muted group-hover:text-fg-3',
+            )}
+            aria-hidden="true"
+          />
           {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
         </button>
       </li>
@@ -186,7 +192,7 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
       {collapsed && tip && (
         <span
           role="tooltip"
-          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line-strong bg-raised-2 px-2 py-1 text-xs whitespace-nowrap text-fg shadow-lg"
+          className="reveal pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line-strong bg-raised-2 px-2 py-1 text-xs whitespace-nowrap text-fg shadow-lg"
           style={{ top: tip.top, left: tip.left }}
         >
           {tip.label}

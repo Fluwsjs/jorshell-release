@@ -97,6 +97,11 @@ BeforeAll {
             DriveShares = [System.Collections.Generic.List[string]]::new()
             Writes      = [System.Collections.Generic.List[string]]::new()
             Passwords   = @{}
+            SignIns     = @()
+            SignInsFail = $false
+            Grants      = @{}
+            Apps        = @{}
+            BlockedSenders = [System.Collections.Generic.HashSet[string]]::new()
             NewId       = 0
             # Exchange Online
             Mailboxes   = [ordered]@{
@@ -123,9 +128,10 @@ BeforeAll {
         }
     }
 
-    function Invoke-TestWorkflow([string]$Id, [hashtable]$Parameters, [switch]$Preview, [switch]$Hybrid, [object[]]$Approved) {
+    function Invoke-TestWorkflow([string]$Id, [hashtable]$Parameters, [switch]$Preview, [switch]$Hybrid, [object[]]$Approved, [string]$Account) {
         $tenantProfile = Get-TestTenantProfile -Hybrid:$Hybrid
         $context = & $module { New-JorContextObject -TenantProfile $args[0] -Role Operator -AuthMode AppOnly } $tenantProfile
+        if ($Account) { $context.Account = $Account }
         $context.Services['Graph'] = [pscustomobject]@{ Connected = $true }
         $context.Services['Exchange'] = [pscustomobject]@{ Connected = $true }
         if ($Hybrid) { $context.Services['AD'] = [pscustomobject]@{ Connected = $true; Server = 'dc01.contoso.local'; Credential = $null } }
@@ -242,6 +248,9 @@ BeforeAll {
                 return @($s.Groups.Values)
             }
             '^deviceManagement/managedDevices/([^/]+)/(retire|wipe)$' { return }
+            '^auditLogs/signIns$' { if ($s.SignInsFail) { throw 'Graph-fout 403: Forbidden.' }; return @($s.SignIns) }
+            '^users/([^/]+)/oauth2PermissionGrants$' { return @($s.Grants[$Matches[1]] | Where-Object { $_ }) }
+            '^servicePrincipals/([^/]+)$' { return $s.Apps[$Matches[1]] }
             default { throw "Onverwachte Graph-aanroep: $Method $Uri" }
         }
     }
@@ -320,6 +329,8 @@ BeforeAll {
         $rule.Enabled = $false
         $global:JorWfState.Exchange.Add("RuleOff $Mailbox $($rule.Name)")
     }
+    function Get-BlockedSenderAddress { param($SenderAddress) if ($global:JorWfState.BlockedSenders.Contains($SenderAddress)) { [pscustomobject]@{ SenderAddress = $SenderAddress } } }
+    function Remove-BlockedSenderAddress { param($SenderAddress) $null = $global:JorWfState.BlockedSenders.Remove($SenderAddress); $global:JorWfState.Exchange.Add("Unblock $SenderAddress") }
     function Remove-CalendarEvents { param($Identity, [switch]$CancelOrganizedMeetings, $QueryWindowInDays) $global:JorWfState.Exchange.Add("Cancel $Identity $QueryWindowInDays") }
     function Get-MailboxAutoReplyConfiguration { param($Identity) [pscustomobject]@{ AutoReplyState = $(if ($global:JorWfState.AutoReply[$Identity]) { 'Enabled' } else { 'Disabled' }); ExternalMessage = $global:JorWfState.AutoReply[$Identity] } }
     function Set-MailboxAutoReplyConfiguration {
@@ -351,6 +362,7 @@ BeforeAll {
     function Add-ADGroupMember { param($Identity, $Members, $Server, $Credential) $global:JorWfState.Ad.Add("GroupAdd $Members -> $Identity") }
     function Remove-ADGroupMember { param($Identity, $Members, $Server, $Credential) $global:JorWfState.Ad.Add("GroupRemove $Members -> $Identity") }
     function Disable-ADAccount { param($Identity, $Server, $Credential) $global:JorWfState.Ad.Add("Disable $Identity") }
+    function Set-ADUser { param($Identity, $ChangePasswordAtLogon, $Server, $Credential) $global:JorWfState.Ad.Add("MustChange $Identity") }
     function Set-ADAccountPassword { param($Identity, [switch]$Reset, $NewPassword, $Server, $Credential) $global:JorWfState.Ad.Add("Reset $Identity") }
 
     $script:secrets = [System.Collections.Generic.List[object]]::new()
@@ -813,6 +825,132 @@ Describe 'On- and offboarding (phase 6)' {
             $state.Ad | Should -Contain 'Sync aadc01'
             $state.Ad | Should -Contain 'Exchange piet@contoso.example'
             $state.Users['u-piet'].accountEnabled | Should -BeTrue -Because 'a synced account is disabled in AD, not in Entra ID'
+            ($rows | Where-Object Onderdeel -EQ 'Synchroniseren met Entra ID').Status | Should -Be 'Gelukt'
+        }
+    }
+    Describe 'workflow.compromised' {
+        BeforeEach {
+            $state.Mailboxes['piet@contoso.example'].ForwardingSmtpAddress = 'smtp:piet.prive@gmail.example'
+            foreach ($rule in @(
+                    @{ Name = 'Naar prive'; RuleIdentity = '101'; Enabled = $true; ForwardTo = @('"Piet" [SMTP:piet.prive@gmail.example]') }
+                    @{ Name = '..'; RuleIdentity = '102'; Enabled = $true; MoveToFolder = 'piet@contoso.example:\RSS Feeds'; MarkAsRead = $true }
+                    @{ Name = 'Nieuwsbrieven'; RuleIdentity = '103'; Enabled = $true; MoveToFolder = 'Inbox\Nieuws' }
+                    @{ Name = 'Oud'; RuleIdentity = '104'; Enabled = $false; RedirectTo = @('oud@extern.example') }
+                )) {
+                $fields = @{ ForwardTo = $null; RedirectTo = $null; ForwardAsAttachmentTo = $null }
+                foreach ($key in $rule.Keys) { $fields[$key] = $rule[$key] }
+                $state.Rules['piet@contoso.example'].Add([pscustomobject]$fields)
+            }
+            $state.Methods['u-piet'].Add([pscustomobject]@{ '@odata.type' = '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod'; id = 'ma2'; displayName = 'Onbekende telefoon'; createdDateTime = [datetime]::UtcNow.AddDays(-2).ToString('o') })
+            $state.Grants['u-piet'] = @([pscustomobject]@{ clientId = 'sp-mail'; scope = ' Mail.Read offline_access ' })
+            $state.Apps['sp-mail'] = [pscustomobject]@{ displayName = 'Mail Sync Pro'; publisherName = 'Onbekend BV' }
+            $state.SignIns = @(
+                [pscustomobject]@{ createdDateTime = [datetime]::UtcNow.AddDays(-1).ToString('o'); appDisplayName = 'Office 365 Exchange Online'; clientAppUsed = 'Browser'; ipAddress = '203.0.113.7'; location = [pscustomobject]@{ city = 'Lagos'; countryOrRegion = 'NG' }; status = [pscustomobject]@{ errorCode = 0 } }
+                [pscustomobject]@{ createdDateTime = [datetime]::UtcNow.AddDays(-3).ToString('o'); appDisplayName = 'Outlook'; clientAppUsed = 'Mobile Apps and Desktop clients'; ipAddress = '198.51.100.1'; location = [pscustomobject]@{ city = 'Utrecht'; countryOrRegion = 'NL' }; status = [pscustomobject]@{ errorCode = 50126 } }
+            )
+            $null = $state.BlockedSenders.Add('piet@contoso.example')
+            $parameters = @{ User = 'piet@contoso.example'; Ticket = ' INC-9001 ' }
+        }
+
+        It 'collects the evidence and plans every step in the preview without writing anything' {
+            $rows = Invoke-TestWorkflow 'workflow.compromised' $parameters -Preview
+            $lastError | Should -BeNullOrEmpty
+            $rows.Count | Should -Be 11
+            $rows[0].Details | Should -Match '3 verdachte inboxregel\(s\): Naar prive, \.\., Oud'
+            $rows[0].Details | Should -Match 'extern adres piet\.prive@gmail\.example'
+            $rows[0].Details | Should -Match '1 MFA-methode\(s\) toegevoegd in de laatste 14 dagen: Microsoft Authenticator'
+            $rows[0].Details | Should -Match '2 aanmelding\(en\) in 14 dagen, gelukt vanuit NG'
+            $rows[0].Details | Should -Match 'Mail Sync Pro'
+            $rows[0].Details | Should -Match 'Geblokkeerd voor verzenden'
+            $planned = @((Get-TestChange 'planned').operation)
+            $planned | Should -Contain "Inboxregel 'Naar prive' uitzetten (stuurt extern door)"
+            $planned | Should -Contain "Inboxregel '..' uitzetten (verbergt mail in RSS Feeds, markeert als gelezen, naam zonder letters)"
+            @($planned | Where-Object { $_ -match 'Nieuwsbrieven|Oud' }) | Should -BeNullOrEmpty
+            $planned | Should -Contain 'Doorsturen naar piet.prive@gmail.example uitzetten'
+            $planned | Should -Contain 'Verzendblokkade opheffen'
+            ($rows | Where-Object Onderdeel -EQ 'Wachtwoord resetten').Details | Should -Match 'na het uitvoeren'
+            $state.Writes | Should -BeNullOrEmpty
+            $state.Exchange | Should -BeNullOrEmpty
+            $secrets | Should -BeNullOrEmpty
+            Get-ChildItem -LiteralPath $env:JORSHELL_DATA_PATH -Recurse -Filter 'snapshot.json' -ErrorAction SilentlyContinue | Where-Object FullName -Match 'incidents' | Should -BeNullOrEmpty
+        }
+
+        It 'secures the account, shows the new password once and keeps the evidence' {
+            $rows = Invoke-TestWorkflow 'workflow.compromised' $parameters
+            $lastError | Should -BeNullOrEmpty
+            @($rows.Status | Where-Object { $_ -notin 'Gelukt', 'Overgeslagen' }) | Should -BeNullOrEmpty
+            $state.Users['u-piet'].accountEnabled | Should -BeFalse
+            $state.Writes | Should -Contain 'POST users/u-piet/revokeSignInSessions'
+            $secrets.Count | Should -Be 1
+            $secrets[0].name | Should -Be 'Tijdelijk wachtwoord'
+            $secrets[0].value.Length | Should -Be 16
+            $password = [regex]::Escape($secrets[0].value)
+            @($lastLog | Where-Object { ($_ | ConvertTo-Json -Depth 8 -Compress) -match $password }) | Should -BeNullOrEmpty
+            ($rows | Where-Object Onderdeel -EQ 'Wachtwoord resetten').Details | Should -Match 'onder het resultaat'
+            @($state.Methods['u-piet'].id) | Should -Be @('pw')
+            $state.Mailboxes['piet@contoso.example'].ForwardingSmtpAddress | Should -BeNullOrEmpty
+            $state.Exchange | Should -Contain 'RuleOff piet@contoso.example Naar prive'
+            $state.Exchange | Should -Contain 'RuleOff piet@contoso.example ..'
+            $state.Exchange | Should -Not -Contain 'RuleOff piet@contoso.example Nieuwsbrieven'
+            $state.Exchange | Should -Contain 'Unblock piet@contoso.example'
+
+            @($files.name) | Should -Be @('incident-piet.html', 'incident-piet-bewijs.json')
+            $saved = Get-Content -LiteralPath $files[1].path -Raw | ConvertFrom-Json
+            $saved.ticket | Should -Be 'INC-9001'
+            @($saved.inboxRules).Count | Should -Be 4
+            $saved.forwarding.smtpAddress | Should -Be 'piet.prive@gmail.example'
+            $saved.appConsents[0].scope | Should -Be 'Mail.Read offline_access'
+            @($saved.signIns).Count | Should -Be 2
+            $html = Get-Content -LiteralPath $files[0].path -Raw
+            $html | Should -Match 'Gehackt account Piet &lt;Vertrek&gt;'
+            $html | Should -Match 'verdacht: stuurt extern door'
+            $html | Should -Match 'Lagos, NG'
+            $html | Should -Match 'Autoriteit Persoonsgegevens'
+            $html | Should -Not -Match '(src|href)="http'
+        }
+
+        It 'skips what is already safe on a second run' {
+            $null = Invoke-TestWorkflow 'workflow.compromised' $parameters
+            $state.Exchange.Clear()
+            $rows = Invoke-TestWorkflow 'workflow.compromised' $parameters
+            $lastError | Should -BeNullOrEmpty
+            foreach ($name in 'Aanmelden blokkeren', 'MFA-methodes verwijderen', 'Extern doorsturen uitzetten', 'Inboxregels uitzetten', 'Verzendblokkade opheffen') {
+                ($rows | Where-Object Onderdeel -EQ $name).Status | Should -Be 'Overgeslagen' -Because $name
+            }
+            $state.Exchange | Should -BeNullOrEmpty
+        }
+
+        It 'turns off every rule when asked, and goes on when the sign-ins cannot be read' {
+            $state.SignInsFail = $true
+            $rows = Invoke-TestWorkflow 'workflow.compromised' ($parameters + @{ DisableAllRules = $true; BlockSignIn = $false; RemoveMfa = $false })
+            $lastError | Should -BeNullOrEmpty
+            $rows[0].Details | Should -Match 'Aanmeldingen niet gelezen'
+            $state.Exchange | Should -Contain 'RuleOff piet@contoso.example Nieuwsbrieven'
+            ($rows | Where-Object Onderdeel -EQ 'Aanmelden blokkeren').Details | Should -Be 'Niet gekozen.'
+            $state.Users['u-piet'].accountEnabled | Should -BeTrue
+            @($state.Methods['u-piet']).Count | Should -Be 4
+        }
+
+        It 'refuses the account you are signed in with' {
+            $null = Invoke-TestWorkflow 'workflow.compromised' $parameters -Account 'piet@contoso.example'
+            $lastError | Should -Match 'waarmee je nu bent aangemeld'
+            $state.Writes | Should -BeNullOrEmpty
+            $state.Exchange | Should -BeNullOrEmpty
+        }
+
+        It 'blocks and resets a synced account in AD, then syncs' {
+            Mock Invoke-Command -ModuleName JorShell.Core -ParameterFilter { $ComputerName } { $global:JorWfState.Ad.Add("Sync $ComputerName") }
+            $state.Users['u-piet'].onPremisesSyncEnabled = $true
+            $state.Users['u-piet'] | Add-Member -NotePropertyName onPremisesSecurityIdentifier -NotePropertyValue 'S-1-5-21-77' -Force
+            $state.AdUsers['piet@contoso.example'] = [pscustomobject]@{ UserPrincipalName = 'piet@contoso.example'; SamAccountName = 'piet'; SID = 'S-1-5-21-77'; DistinguishedName = 'CN=Piet,OU=Medewerkers'; Enabled = $true; MemberOf = @() }
+            $rows = Invoke-TestWorkflow 'workflow.compromised' $parameters -Hybrid
+            $lastError | Should -BeNullOrEmpty
+            $state.Ad | Should -Contain 'Disable CN=Piet,OU=Medewerkers'
+            $state.Ad | Should -Contain 'Reset CN=Piet,OU=Medewerkers'
+            $state.Ad | Should -Contain 'MustChange CN=Piet,OU=Medewerkers'
+            $state.Ad | Should -Contain 'Sync aadc01'
+            $secrets.Count | Should -Be 1
+            $state.Users['u-piet'].accountEnabled | Should -BeTrue -Because 'a synced account is blocked in AD, not in Entra ID'
             ($rows | Where-Object Onderdeel -EQ 'Synchroniseren met Entra ID').Status | Should -Be 'Gelukt'
         }
     }

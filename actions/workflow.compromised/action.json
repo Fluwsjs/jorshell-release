@@ -1,0 +1,58 @@
+{
+  "id": "workflow.compromised",
+  "name": "Gehackt account herstellen",
+  "description": "Legt eerst het bewijs vast (inboxregels, doorsturen, MFA-methodes, gemachtigden, apps, aanmeldingen) en zet het account dan veilig: blokkeren, wachtwoord resetten, sessies intrekken, MFA weg, extern doorsturen en verdachte regels uit, verzendblokkade eraf. Met incidentrapport.",
+  "product": "Entra ID",
+  "category": "Beveiligingsincident",
+  "icon": "shield-alert",
+  "risk": "destructive",
+  "supportsWhatIf": true,
+  "services": ["Graph", "Exchange"],
+  "hybrid": true,
+  "graphScopes": [
+    "User.ReadWrite.All",
+    "User.EnableDisableAccount.All",
+    "User.RevokeSessions.All",
+    "User-PasswordProfile.ReadWrite.All",
+    "UserAuthenticationMethod.ReadWrite.All",
+    "AuditLog.Read.All",
+    "Directory.Read.All",
+    "Application.Read.All"
+  ],
+  "timeoutMinutes": 30,
+  "parameters": [
+    { "name": "User", "type": "user-picker", "label": "Gehackt account", "required": true, "placeholder": "Zoek op naam of e-mailadres" },
+    {
+      "name": "Ticket",
+      "type": "string",
+      "label": "Ticketnummer",
+      "placeholder": "Bijvoorbeeld INC-12345",
+      "help": "Komt in de run, het auditlog en het incidentrapport."
+    },
+    {
+      "name": "BlockSignIn",
+      "type": "bool",
+      "label": "Aanmelden blokkeren",
+      "default": true,
+      "help": "Houdt ook de medewerker buiten. Sta aanmelden weer toe zodra de medewerker het nieuwe wachtwoord heeft."
+    },
+    {
+      "name": "RemoveMfa",
+      "type": "bool",
+      "label": "MFA-methodes verwijderen",
+      "default": true,
+      "help": "Een aanvaller registreert vaak een eigen authenticator. De medewerker registreert opnieuw bij de volgende aanmelding."
+    },
+    {
+      "name": "DisableAllRules",
+      "type": "bool",
+      "label": "Alle inboxregels uitzetten",
+      "default": false,
+      "help": "Uit: alleen verdachte regels (extern doorsturen, mail verwijderen of verstoppen, een naam zonder letters). Uitgezette regels kun je later weer aanzetten."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["Stap", "Onderdeel", "Status", "Details"]
+  }
+}

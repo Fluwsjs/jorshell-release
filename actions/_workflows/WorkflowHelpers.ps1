@@ -5,12 +5,25 @@
     The folder starts with an underscore, so the action loader skips it. Every helper that
     changes something takes the -Cmdlet of the action and goes through Invoke-JorChange.
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'WorkflowMethodPaths', Justification = 'Used by the workflows that dot-source this file.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes go through Invoke-JorChange with the PSCmdlet of the calling action.')]
 param()
 
 $WorkflowGuidPattern = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
 $WorkflowUserFields = 'id,displayName,givenName,surname,userPrincipalName,mail,accountEnabled,department,jobTitle,mobilePhone,companyName,officeLocation,employeeId,usageLocation,employeeHireDate,createdDateTime,onPremisesSyncEnabled'
 $WorkflowGroupFields = 'id,displayName,mail,groupTypes,mailEnabled,securityEnabled,onPremisesSyncEnabled,resourceProvisioningOptions'
+# MFA methods a workflow can remove: Graph type -> path segment and Dutch name.
+$WorkflowMethodPaths = [ordered]@{
+    '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod'  = @('microsoftAuthenticatorMethods', 'Microsoft Authenticator')
+    '#microsoft.graph.fido2AuthenticationMethod'                    = @('fido2Methods', 'Passkey (FIDO2)')
+    '#microsoft.graph.windowsHelloForBusinessAuthenticationMethod'  = @('windowsHelloForBusinessMethods', 'Windows Hello for Business')
+    '#microsoft.graph.softwareOathAuthenticationMethod'             = @('softwareOathMethods', 'Authenticator-app (OATH)')
+    '#microsoft.graph.temporaryAccessPassAuthenticationMethod'      = @('temporaryAccessPassMethods', 'Tijdelijke toegangspas')
+    '#microsoft.graph.emailAuthenticationMethod'                    = @('emailMethods', 'E-mail')
+    '#microsoft.graph.platformCredentialAuthenticationMethod'       = @('platformCredentialMethods', 'Platformreferentie')
+    # Phone last: the default method can only go when it is the last one.
+    '#microsoft.graph.phoneAuthenticationMethod'                    = @('phoneMethods', 'Telefoon')
+}
 
 function ConvertTo-WorkflowNamePart {
     <#

@@ -1,4 +1,4 @@
-import { forwardRef, type KeyboardEvent } from 'react';
+import { forwardRef, useState, type KeyboardEvent } from 'react';
 import { Search, SearchX, Star, X, LayoutGrid } from 'lucide-react';
 import { Banner, PageHeader } from './ui';
 import { productInfo } from '../lib/products';
@@ -169,6 +169,8 @@ interface RowProps {
 }
 
 function ActionRow({ action, selected, favorite, disabled, onSelect, onToggleFavorite }: RowProps) {
+  // Counts clicks on the star, so only a click (not opening the list) makes it bounce.
+  const [starClicks, setStarClicks] = useState(0);
   return (
     <li
       className={cx(
@@ -180,7 +182,10 @@ function ActionRow({ action, selected, favorite, disabled, onSelect, onToggleFav
       {selected && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r bg-accent" aria-hidden="true" />}
       <button
         type="button"
-        onClick={onToggleFavorite}
+        onClick={() => {
+          setStarClicks((count) => count + 1);
+          onToggleFavorite();
+        }}
         aria-pressed={favorite}
         aria-label={favorite ? `${action.name} uit favorieten halen` : `${action.name} aan favorieten toevoegen`}
         className={cx(
@@ -188,7 +193,7 @@ function ActionRow({ action, selected, favorite, disabled, onSelect, onToggleFav
           favorite ? 'text-accent' : 'text-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-accent',
         )}
       >
-        <Star className={cx('size-4', favorite && 'fill-accent')} aria-hidden="true" />
+        <Star key={starClicks} className={cx('size-4', favorite && 'fill-accent', starClicks > 0 && 'pop')} aria-hidden="true" />
       </button>
       <button
         type="button"

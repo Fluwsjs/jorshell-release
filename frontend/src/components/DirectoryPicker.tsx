@@ -281,7 +281,7 @@ function DirectorySearchBox({
             }}
             // mousedown would blur the input and close the list before a click lands
             onMouseDown={(event) => event.preventDefault()}
-            className="z-50 flex flex-col overflow-hidden rounded-md border border-line-strong bg-panel shadow-xl shadow-black/40"
+            className="pop-in z-50 flex flex-col overflow-hidden rounded-md border border-line-strong bg-panel shadow-xl shadow-black/40"
           >
             <ul
               id={listId}

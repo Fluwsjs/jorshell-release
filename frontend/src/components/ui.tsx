@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowRight,
   Check,
   CircleAlert,
   CircleCheck,
@@ -91,8 +92,13 @@ export function Card({
 /** A link-like button in the corner of a card. */
 export function CardLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-md px-1.5 py-0.5 text-xs font-medium text-accent transition hover:bg-raised">
+    <button
+      type="button"
+      onClick={onClick}
+      className="group inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent transition hover:bg-raised"
+    >
       {children}
+      <ArrowRight className="size-3 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
     </button>
   );
 }
@@ -127,7 +133,9 @@ export function Stat({
         {Icon && <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />}
       </span>
       <span className="mt-2 flex items-baseline gap-1.5">
-        <span className={cx('text-[28px] leading-none font-semibold tracking-tight tabular-nums', toneClass)}>{value}</span>
+        <span className={cx('text-[28px] leading-none font-semibold tracking-tight tabular-nums', toneClass)}>
+          {typeof value === 'number' && Number.isInteger(value) ? <CountUp value={value} /> : value}
+        </span>
         {unit && <span className="text-xs text-muted">{unit}</span>}
       </span>
       {hint && <span className="mt-2 block text-xs leading-snug text-subtle">{hint}</span>}
@@ -139,7 +147,7 @@ export function Stat({
       type="button"
       onClick={onClick}
       title={title}
-      className={cx(className, 'w-full text-left transition hover:border-line-strong hover:bg-raised')}
+      className={cx(className, 'lift w-full text-left hover:border-line-strong hover:bg-raised')}
     >
       {body}
     </button>
@@ -148,6 +156,33 @@ export function Stat({
       {body}
     </div>
   );
+}
+
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A whole number that counts up to its value when it appears or changes. */
+export function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(() => (reduceMotion() ? value : 0));
+  const current = useRef(shown);
+  useEffect(() => {
+    const from = current.current;
+    if (from === value || reduceMotion()) {
+      current.current = value;
+      setShown(value);
+      return;
+    }
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 700);
+      current.current = Math.round(from + (value - from) * (1 - (1 - t) ** 3));
+      setShown(current.current);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return shown.toLocaleString('nl-NL');
 }
 
 const RUN_STATUS: Record<RunStatus, { label: string; icon: LucideIcon; className: string }> = {
@@ -254,7 +289,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       }}
       className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition hover:bg-raised hover:text-fg"
     >
-      {copied ? <Check className="size-3.5 text-risk-read" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+      {copied ? <Check className="pop size-3.5 text-risk-read" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
     </button>
   );
 }

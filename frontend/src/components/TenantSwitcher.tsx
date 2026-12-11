@@ -58,7 +58,7 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-40 mt-1.5 w-[22rem] overflow-hidden rounded-xl border border-line bg-card shadow-(--shadow-pop)">
+        <div className="pop-in absolute top-full left-0 z-40 mt-1.5 w-[22rem] origin-top-left overflow-hidden rounded-xl border border-line bg-card shadow-(--shadow-pop)">
           <div className="eyebrow px-3 pt-3 pb-1.5">Tenant kiezen</div>
           <ul role="listbox" aria-label="Tenants" className="max-h-[50vh] overflow-y-auto pb-1">
             {tenants.map((tenant) => {

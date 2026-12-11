@@ -3,6 +3,24 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.19.0
+
+- Nieuwe workflow "Gehackt account herstellen" (Entra ID, Beveiligingsincident). Eerst legt
+  JorShell het bewijs vast: inboxregels, doorsturen, MFA-methodes met de datum waarop ze zijn
+  toegevoegd, gemachtigden, apps met toestemming en de aanmeldingen van de laatste 14 dagen.
+  Daarna zet hij het account in één run veilig: aanmelden blokkeren, wachtwoord resetten,
+  sessies intrekken, MFA-methodes verwijderen, extern doorsturen en verdachte inboxregels
+  uitzetten en de verzendblokkade opheffen. Je krijgt een incidentrapport met vervolgstappen.
+- Inboxregels worden uitgezet, niet verwijderd: een regel die de medewerker nodig heeft, zet je
+  later weer aan. Gemachtigden en apps meldt JorShell alleen; die beoordeel je zelf.
+- In Gebruiker 360° staat een knop "Gehackt account herstellen". Staat een gebruiker op risico,
+  dan opent de melding deze workflow.
+- Nieuw laadscherm bij het starten, in de kleuren van JorShell en in licht of donker, zoals
+  Windows staat ingesteld. De balk loopt mee met de stappen van het opstarten.
+- Meer beweging in de app: menu's en vensters gaan zacht open, de cijfers op Start tellen op en
+  kaarten komen iets omhoog als je ze aanwijst. Staan animaties uit in Windows, dan blijft alles
+  stil.
+
 ## 0.18.0
 
 - Nieuw scherm "On- en offboarding" (in de zijbalk): per medewerker een dossier met de datum,

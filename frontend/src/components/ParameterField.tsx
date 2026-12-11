@@ -199,7 +199,7 @@ export function ParameterField({ tenantId, parameter, value, error, onChange }: 
         >
           <span
             className={cx(
-              'inline-block size-4 rounded-full bg-white shadow transition',
+              'inline-block size-4 rounded-full bg-white shadow transition duration-200 ease-[cubic-bezier(0.3,1.5,0.6,1)]',
               checked ? 'translate-x-[18px]' : 'translate-x-0.5',
             )}
           />

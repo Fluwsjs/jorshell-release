@@ -123,7 +123,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           </div>
         </header>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <div className="stagger grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
           <Stat
             label="Beveiligingsscore"
             value={loading ? '…' : (score ?? '–')}
@@ -264,7 +264,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           title={favorites.length ? 'Favorieten en veelgebruikt' : 'Veelgebruikte acties'}
           action={<CardLink onClick={() => onView({ kind: 'all' })}>Alle acties</CardLink>}
         >
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+          <ul className="stagger grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
             {quick.map((action) => (
               <li key={action.id}>
                 <QuickAction action={action} onSelect={() => onSelectAction(action)} />
@@ -320,7 +320,7 @@ function AssessmentBreakdown({ summary, onCategory }: { summary: AssessmentSumma
   return (
     <div>
       {total > 0 && (
-        <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={counts}>
+        <div className="grow-x flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={counts}>
           {Fail > 0 && <span className="bg-risk-destructive" style={{ width: `${(Fail / total) * 100}%` }} />}
           {Warning > 0 && <span className="bg-risk-change" style={{ width: `${(Warning / total) * 100}%` }} />}
           {Pass > 0 && <span className="bg-risk-read" style={{ width: `${(Pass / total) * 100}%` }} />}
@@ -349,7 +349,7 @@ function AssessmentBreakdown({ summary, onCategory }: { summary: AssessmentSumma
                 <span className="truncate text-fg-2">{category.name}</span>
                 <span className="h-1.5 overflow-hidden rounded-full bg-raised-2">
                   <span
-                    className={cx('block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
+                    className={cx('grow-x block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
                     style={{ width: `${category.score}%` }}
                   />
                 </span>
@@ -469,9 +469,9 @@ function QuickAction({ action, onSelect }: { action: ActionManifest; onSelect: (
     <button
       type="button"
       onClick={onSelect}
-      className="flex h-full w-full items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-left transition hover:border-line-strong hover:bg-raised"
+      className="group lift flex h-full w-full items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-left hover:border-line-strong hover:bg-raised"
     >
-      <span className={cx('grid size-9 shrink-0 place-items-center rounded-lg', tone.tile)}>
+      <span className={cx('grid size-9 shrink-0 place-items-center rounded-lg transition-transform motion-safe:group-hover:scale-105', tone.tile)}>
         <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

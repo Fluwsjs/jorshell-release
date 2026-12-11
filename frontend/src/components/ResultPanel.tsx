@@ -346,7 +346,7 @@ function RunStatusLine({ run, tenant }: { run: RunView; tenant: Tenant }) {
 
   return (
     <div className="ml-3 flex min-w-0 items-center gap-2 border-l border-line/60 pl-3 text-xs text-muted">
-      <RunStatusIcon status={record.status} />
+      <RunStatusIcon key={record.status} status={record.status} className={running ? undefined : 'pop'} />
       <span className="truncate text-fg-3">{record.actionName}</span>
       {record.whatIf && <WhatIfBadge />}
       <span className="shrink-0 tabular-nums">{label}</span>
@@ -409,7 +409,7 @@ function ColumnPicker({
         </span>
       </button>
       {open && (
-        <div className="absolute right-0 bottom-full z-30 mb-1 w-64 rounded-md border border-line bg-canvas py-1.5 shadow-xl shadow-black/40">
+        <div className="pop-in absolute right-0 bottom-full z-30 mb-1 w-64 origin-bottom-right rounded-md border border-line bg-canvas py-1.5 shadow-xl shadow-black/40 [--pop-y:4px]">
           <div className="flex gap-1 border-b border-line/60 px-2 pb-1.5">
             <button type="button" onClick={onReset} className="rounded px-2 py-1 text-xs text-fg-3 hover:bg-raised">
               Standaard

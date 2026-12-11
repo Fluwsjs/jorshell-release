@@ -57,6 +57,8 @@
 
   --shadow-card: none;
   --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
+  /* A clickable card under the pointer (.lift). */
+  --shadow-lift: 0 8px 20px -10px rgb(0 0 0 / 0.7);
 
   /* Fields and buttons 8-10 px, cards 12 px. */
   --radius-sm: 0.25rem;
@@ -87,6 +89,7 @@
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);
   --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.22), 0 0 0 1px rgb(16 24 40 / 0.06);
+  --shadow-lift: 0 8px 20px -8px rgb(16 24 40 / 0.18);
 
   --color-accent: #9c4a08;
   --color-accent-hover: #7c3a06;
@@ -245,13 +248,125 @@
   animation: row-flash 1.6s ease-out;
 }
 
+/*
+  Micro-interactions: small answers to what you just did (opened, copied, checked, finished),
+  so the app feels alive without getting in the way. All under 400 ms except the bars.
+*/
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--pop-y, -4px)) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Menus, popovers and dialogs open from where they hang; bottom-anchored ones set --pop-y: 4px. */
+.pop-in {
+  animation: pop-in 150ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* An icon that just changed state (copied, favorite, run finished) bounces once. */
+.pop {
+  animation: pop 320ms cubic-bezier(0.3, 1.4, 0.6, 1) both;
+}
+
+/* Bars fill from the left when they appear. */
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 700ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* Tiles and lists come in one after the other. */
+.stagger > * {
+  /* backwards, not both: a kept end state would override the hover lift of .lift. */
+  animation: enter-rise 260ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.stagger > :nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
+/* A card that is a button rises a little under the pointer. */
+.lift {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+.lift:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* The marker of the active sidebar item grows in. */
+.nav-active::before {
+  animation: grow-y 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* A checkbox you just ticked (it has focus then; ticked ones on a fresh screen stay still). */
+input[type='checkbox']:checked:focus {
+  animation: pop 280ms cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .enter-children > *,
   .fade-children > *,
   .panel-enter,
   .reveal,
   .field-error,
-  .row-flash > td {
+  .row-flash > td,
+  .pop-in,
+  .pop,
+  .grow-x,
+  .stagger > *,
+  .nav-active::before,
+  input[type='checkbox']:checked:focus {
     animation: none;
+  }
+  .lift:hover,
+  .lift:active {
+    transform: none;
   }
 }

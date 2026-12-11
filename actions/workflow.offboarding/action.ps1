@@ -77,17 +77,7 @@ param(
 $tenantProfile = $JorContext.Tenant
 $preview = [bool]$JorContext.WhatIf
 $workflow = New-JorWorkflow -JorContext $JorContext -Name 'Offboarding' -Subject $User
-$methodPaths = [ordered]@{
-    '#microsoft.graph.microsoftAuthenticatorAuthenticationMethod'  = @('microsoftAuthenticatorMethods', 'Microsoft Authenticator')
-    '#microsoft.graph.fido2AuthenticationMethod'                    = @('fido2Methods', 'Passkey (FIDO2)')
-    '#microsoft.graph.windowsHelloForBusinessAuthenticationMethod'  = @('windowsHelloForBusinessMethods', 'Windows Hello for Business')
-    '#microsoft.graph.softwareOathAuthenticationMethod'             = @('softwareOathMethods', 'Authenticator-app (OATH)')
-    '#microsoft.graph.temporaryAccessPassAuthenticationMethod'      = @('temporaryAccessPassMethods', 'Tijdelijke toegangspas')
-    '#microsoft.graph.emailAuthenticationMethod'                    = @('emailMethods', 'E-mail')
-    '#microsoft.graph.platformCredentialAuthenticationMethod'       = @('platformCredentialMethods', 'Platformreferentie')
-    # Phone last: the default method can only go when it is the last one.
-    '#microsoft.graph.phoneAuthenticationMethod'                    = @('phoneMethods', 'Telefoon')
-}
+$methodPaths = $WorkflowMethodPaths
 
 # Values the steps share (the steps are dot-sourced into this scope).
 $account = $null

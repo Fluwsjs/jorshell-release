@@ -105,7 +105,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
         {state === 'signing-in' ? (
           <LoaderCircle className="size-3.5 animate-spin text-accent" aria-hidden="true" />
         ) : (
-          <span className={cx('size-2 rounded-full', DOT[shown.tone])} aria-hidden="true" />
+          <span key={state} className={cx('pop size-2 rounded-full', DOT[shown.tone])} aria-hidden="true" />
         )}
         <span className="max-w-56 truncate">{shown.label}</span>
         <ChevronDown className={cx('size-3.5 opacity-70 transition', open && 'rotate-180')} aria-hidden="true" />
@@ -115,7 +115,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
         <div
           role="dialog"
           aria-label={`Verbinding met ${tenant.displayName}`}
-          className="absolute top-full right-0 z-40 mt-1.5 w-[22rem] rounded-xl border border-line bg-card p-4 shadow-(--shadow-pop)"
+          className="pop-in absolute top-full right-0 z-40 mt-1.5 w-[22rem] origin-top-right rounded-xl border border-line bg-card p-4 shadow-(--shadow-pop)"
         >
           <p className="text-sm font-semibold text-fg">{tenant.displayName}</p>
           {state === 'app' && <p className="mt-0.5 text-xs text-muted">Verbindt met de app-registraties JorShell-Reader en -Operator.</p>}

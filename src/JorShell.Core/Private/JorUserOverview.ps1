@@ -191,7 +191,7 @@ function Get-JorUserDiagnosis {
     if ($risk -and $risk.riskState -in 'atRisk', 'confirmedCompromised' -and $risk.riskLevel -in 'high', 'medium') {
         $severity = if ($risk.riskLevel -eq 'high' -or $risk.riskState -eq 'confirmedCompromised') { 'error' } else { 'warning' }
         $state = if ($risk.riskState -eq 'confirmedCompromised') { 'bevestigd gecompromitteerd' } else { 'risico' }
-        & $add $severity "Gebruiker staat op $state ($($risk.riskLevel))" "Entra ID Protection: $($risk.riskDetail)." 'Reset het wachtwoord en trek de sessies in; kijk in de aanmeldingen of er onbekende locaties tussen staan.' 'entra.users.password.reset' $null
+        & $add $severity "Gebruiker staat op $state ($($risk.riskLevel))" "Entra ID Protection: $($risk.riskDetail)." "Kijk in de aanmeldingen of er onbekende locaties tussen staan. Is het account gehackt, zet het dan veilig: wachtwoord, sessies, MFA, doorsturen en inboxregels in `u{00E9}`u{00E9}n keer." 'workflow.compromised' ([ordered]@{ User = $upn })
     }
 
     $sections = $Overview.sections

@@ -154,7 +154,7 @@ function UserMenu({ session }: { session: SessionInfo }) {
         <ChevronDown className={cx('size-3.5 text-muted transition', open && 'rotate-180')} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className="absolute top-12 right-0 z-40 w-64 rounded-xl border border-line bg-card p-1.5 shadow-(--shadow-pop)">
+        <div role="menu" className="pop-in absolute top-12 right-0 z-40 w-64 origin-top-right rounded-xl border border-line bg-card p-1.5 shadow-(--shadow-pop)">
           <div className="flex items-center gap-3 px-2.5 py-2">
             <Avatar name={name} className="size-9 text-xs" />
             <div className="min-w-0">

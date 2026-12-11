@@ -208,7 +208,7 @@ function DossierCard({
                 />
                 <label
                   htmlFor={`task-${dossier.id}-${task.id}`}
-                  className={cx('min-w-0 flex-1 text-[13px]', task.done ? 'text-muted line-through' : 'text-fg-2')}
+                  className={cx('min-w-0 flex-1 text-[13px] transition-colors duration-200', task.done ? 'text-muted line-through' : 'text-fg-2')}
                 >
                   {task.text}
                   {task.due && (

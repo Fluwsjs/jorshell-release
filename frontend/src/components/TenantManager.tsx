@@ -790,7 +790,7 @@ function RemoveDialog({ tenant, onClose, onRemoved }: { tenant: Tenant; onClose:
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-well/70 p-6"
+      className="reveal fixed inset-0 z-50 grid place-items-center bg-well/70 p-6"
       role="presentation"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -798,7 +798,7 @@ function RemoveDialog({ tenant, onClose, onRemoved }: { tenant: Tenant; onClose:
         role="dialog"
         aria-modal="true"
         aria-labelledby="remove-title"
-        className="w-full max-w-md rounded-xl border border-line bg-panel shadow-2xl shadow-black/50"
+        className="pop-in w-full max-w-md rounded-xl border border-line bg-panel shadow-2xl shadow-black/50"
       >
         <div className="flex items-start justify-between gap-3 border-b border-line/60 px-5 py-4">
           <h2 id="remove-title" className="text-[15px] font-semibold text-fg">

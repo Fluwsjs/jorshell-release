@@ -126,7 +126,7 @@ export function UpdateNotice() {
         <div
           role="dialog"
           aria-label="JorShell bijwerken"
-          className="absolute top-10 right-0 z-40 w-96 rounded-lg border border-line bg-panel p-4 text-[13px] shadow-xl"
+          className="pop-in absolute top-10 right-0 z-40 w-96 origin-top-right rounded-lg border border-line bg-panel p-4 text-[13px] shadow-xl"
         >
           <h2 className="font-semibold text-fg">JorShell {status.latestVersion}</h2>
           <p className="mt-0.5 text-xs text-muted">

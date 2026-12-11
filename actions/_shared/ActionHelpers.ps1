@@ -303,3 +303,43 @@ function Get-ActionForwardTarget {
         elseif ($text) { $text }
     }
 }
+
+function Get-ActionRuleInfo {
+    <#
+    .SYNOPSIS
+        What an inbox rule does, where it forwards to, and why it looks suspicious.
+    .DESCRIPTION
+        Suspicious, the usual signs of a compromised mailbox: forwarding or redirecting to an
+        address outside the accepted domains, deleting messages, moving them to RSS Feeds,
+        Conversation History or Archive, marking them as read while moving or deleting them, or
+        a name of only punctuation. Reasons is empty for a rule that looks normal.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        $Rule,
+
+        [AllowEmptyCollection()]
+        [string[]]
+        $Domains = @()
+    )
+
+    $targets = @(Get-ActionForwardTarget -Rule $Rule | Where-Object { $_ })
+    $external = @($targets | Where-Object { $_ -match '@([^@]+)$' -and $Domains -notcontains $Matches[1].ToLowerInvariant() })
+    $actions = [System.Collections.Generic.List[string]]::new()
+    $reasons = [System.Collections.Generic.List[string]]::new()
+    if ($targets) { $actions.Add("doorsturen naar $($targets -join ', ')") }
+    if ($external) { $reasons.Add('stuurt extern door') }
+    $delete = Get-ActionProperty -InputObject $Rule -Name DeleteMessage
+    $move = [string](Get-ActionProperty -InputObject $Rule -Name MoveToFolder)
+    if ($delete) { $actions.Add('verwijderen'); $reasons.Add('verwijdert mail') }
+    if ($move) {
+        $folder = $move -replace '^.*:\\', ''
+        $actions.Add("verplaatsen naar $folder")
+        if ($folder -match '^(RSS Feeds|RSS-feeds|Conversation History|Gespreksgeschiedenis|Archive|Archief)$') { $reasons.Add("verbergt mail in $folder") }
+    }
+    if (Get-ActionProperty -InputObject $Rule -Name MarkAsRead) { $actions.Add('markeren als gelezen'); if ($move -or $delete) { $reasons.Add('markeert als gelezen') } }
+    if ([string]$Rule.Name -match '^[\W_]*$') { $reasons.Add('naam zonder letters') }
+    [pscustomobject]@{ Actions = @($actions); Targets = $targets; External = $external; Reasons = @($reasons) }
+}

@@ -137,11 +137,15 @@ Describe 'Get-JorUserOverview' {
         $global:userOverviewGraph.Methods = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.passwordAuthenticationMethod' })
         $global:userOverviewGraph.SignIns = @(Get-SignIn 0 -Client 'IMAP4')
         $global:userOverviewGraph.Risk = [pscustomobject]@{ riskLevel = 'high'; riskState = 'atRisk'; riskDetail = 'none'; riskLastUpdatedDateTime = '2026-12-01T00:00:00Z' }
-        $titles = @((Get-JorUserOverview -Tenant contoso -User anna@contoso.example).diagnosis.title)
+        $diagnosis = @((Get-JorUserOverview -Tenant contoso -User anna@contoso.example).diagnosis)
+        $titles = @($diagnosis.title)
         $titles | Should -Contain 'Account is uitgeschakeld'
         $titles | Should -Contain 'Geen MFA-methode geregistreerd'
         $titles | Should -Contain 'Verouderde aanmeldprotocollen'
         $titles | Should -Contain 'Gebruiker staat op risico (high)'
+        $risk = $diagnosis | Where-Object title -EQ 'Gebruiker staat op risico (high)'
+        $risk.action.id | Should -Be 'workflow.compromised'
+        $risk.action.values.User | Should -Be 'anna@contoso.example'
     }
 
     It 'offers to sync the devices of the user for a non-compliant device' {

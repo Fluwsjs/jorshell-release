@@ -372,7 +372,7 @@ function AssessmentReport({
               {category.score === null ? '–' : `${category.score}%`}
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
-              <div className={cx('h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
+              <div className={cx('grow-x h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
             </div>
             <div className="mt-1.5 text-[11px] text-subtle">
               {category.counts.Fail} niet in orde · {category.counts.Warning} aandacht

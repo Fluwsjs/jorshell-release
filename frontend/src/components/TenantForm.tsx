@@ -569,7 +569,12 @@ function Toggle({ label, checked, onChange, error }: { label: string; checked: b
     <div>
       <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-3 text-left text-[13px] text-fg-2">
         <span className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition', checked ? 'bg-accent' : 'bg-line')}>
-          <span className={cx('inline-block size-4 rounded-full bg-fg shadow transition', checked ? 'translate-x-[18px]' : 'translate-x-0.5')} />
+          <span
+            className={cx(
+              'inline-block size-4 rounded-full bg-fg shadow transition duration-200 ease-[cubic-bezier(0.3,1.5,0.6,1)]',
+              checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            )}
+          />
         </span>
         {label}
       </button>
