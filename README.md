@@ -34,7 +34,8 @@ pwsh -NoProfile -File "$HOME\Downloads\Install-JorShell.ps1" -Start
 Het installatiescript controleert de handtekening en de SHA-256 van de release en installeert
 JorShell voor jouw account in `%LOCALAPPDATA%\JorShell`. Je hebt geen beheerdersrechten nodig.
 JorShell komt in het Startmenu en op het bureaublad en opent in een eigen venster. Sluit je het
-venster, dan stopt JorShell.
+venster, dan stopt JorShell. Tijdens het starten zie je een laadscherm met de stap waar JorShell
+mee bezig is.
 
 ### Bijwerken
 

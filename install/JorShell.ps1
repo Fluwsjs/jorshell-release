@@ -14,8 +14,8 @@
 .PARAMETER NoBrowser
     Do not open the JorShell window; the sign-in link is printed in the console.
 .PARAMETER Hidden
-    Started from the Start menu without a console window: a problem at the start is shown in
-    a message box. JorShell stops when its window is closed.
+    Started from the Start menu without a console window: a loading screen shows the start, a
+    problem at the start is shown in a message box. JorShell stops when its window is closed.
 .PARAMETER InstallShortcut
     Only create or update the shortcuts in the Start menu and on the desktop (Install-JorShell.ps1 uses this).
 .EXAMPLE
@@ -143,6 +143,25 @@ $env:JORSHELL_SESSION_TOKEN = [Convert]::ToBase64String([System.Security.Cryptog
 $restarted = $false
 # Without a console the error of a failed start goes to a file and then to a message box.
 $errorFile = Join-Path $installHome 'data' 'logs' 'start-error.txt'
+$splash = $null
+if ($Hidden) {
+    # A loading screen until the JorShell window shows; Start-JorShell.ps1 and the server write
+    # their steps to the status file.
+    $statusFile = Join-Path $installHome 'data' 'logs' 'start-status.txt'
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $statusFile) -Force
+    Remove-Item -LiteralPath $statusFile -ErrorAction SilentlyContinue
+    $env:JORSHELL_STARTUP_STATUS = $statusFile
+    $version = Get-VersionFromFile $currentFile
+    $splashScript = if ($version) { Join-Path $appPath $version 'install' 'JorShellSplash.ps1' }
+    if ($splashScript -and (Test-Path -LiteralPath $splashScript)) {
+        try {
+            $splash = & $splashScript -StatusFile $statusFile -Version $version -Icon (Join-Path $appPath $version 'install' 'JorShell.ico')
+        }
+        catch {
+            Write-Verbose "Geen laadscherm: $($_.Exception.Message)" # JorShell starts without it
+        }
+    }
+}
 try {
     while ($true) {
         $version = Get-VersionFromFile $currentFile
@@ -154,6 +173,7 @@ try {
         if ($Hidden) {
             $null = New-Item -ItemType Directory -Path (Split-Path -Parent $errorFile) -Force
             & $pwsh -NonInteractive @arguments 2> $errorFile
+            if ($splash) { $splash.Close = $true }
         }
         else {
             & $pwsh @arguments
@@ -176,11 +196,12 @@ catch {
     if (-not $Hidden) {
         throw
     }
+    if ($splash) { $splash.Close = $true }
     $message = $_.Exception.Message
     if ($message.Length -gt 1500) { $message = $message.Substring(0, 1500) + '...' }
     Show-StartError "JorShell kon niet starten.`n`n$message`n`nDetails: $errorFile"
     exit 1
 }
 finally {
-    Remove-Item -Path Env:JORSHELL_SESSION_TOKEN -ErrorAction SilentlyContinue
+    Remove-Item -Path Env:JORSHELL_SESSION_TOKEN, Env:JORSHELL_STARTUP_STATUS -ErrorAction SilentlyContinue
 }

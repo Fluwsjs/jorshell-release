@@ -32,6 +32,7 @@ BeforeAll {
             'setup/JorShell.Setup.psm1'          = '# setup'
             'install/JorShell.ps1'               = '# launcher'
             'install/JorShell.ico'               = 'icon'
+            'install/JorShellSplash.ps1'         = '# splash'
             'install/Install-JorShell.ps1'       = "param(`$Repository = '__JORSHELL_REPOSITORY__', `$PublicKey = '__JORSHELL_PUBLIC_KEY__')"
             'install/JorShell-Setup.cmd'         = "@echo off`nset `"REPO=__JORSHELL_REPOSITORY__`""
             'config/app-permissions.json'        = '{}'
@@ -100,6 +101,7 @@ Describe 'Release package' {
         Test-Path (Join-Path $unpacked 'frontend' 'dist' 'index.html') | Should -BeTrue
         Test-Path (Join-Path $unpacked 'install' 'JorShell.ps1') | Should -BeTrue
         Test-Path (Join-Path $unpacked 'install' 'JorShell.ico') | Should -BeTrue
+        Test-Path (Join-Path $unpacked 'install' 'JorShellSplash.ps1') | Should -BeTrue
         Test-Path (Join-Path $unpacked 'config' 'release-key.json') | Should -BeTrue
         foreach ($secret in 'config/tenants.json', 'config/jorshell.json', 'data', 'tests', 'frontend/src', 'install/Install-JorShell.ps1', 'install/JorShell-Setup.cmd') {
             Test-Path (Join-Path $unpacked $secret) | Should -BeFalse -Because "$secret hoort niet in een release"
@@ -339,5 +341,24 @@ Describe 'Launcher shortcuts' {
         $wsh.CreateShortcut($pinned).Arguments | Should -BeLike '*-Hidden'
         $wsh.CreateShortcut((Join-Path $launcherHome 'pinned' 'Kladblok.lnk')).TargetPath | Should -BeLike '*\notepad.exe'
         Test-Path -LiteralPath $desktop | Should -BeFalse
+    }
+}
+
+# Opens a real window for a moment; GitHub Actions (CI) has no desktop to show it on.
+Describe 'Loading screen' -Skip:([bool]$env:CI) {
+    It 'closes once JorShell is ready, and when the start stops' {
+        $statusFile = Join-Path $TestDrive 'start-status.txt'
+        $splashScript = Join-Path $repoRoot 'install' 'JorShellSplash.ps1'
+
+        $splash = & $splashScript -StatusFile $statusFile -Version '1.0.0'
+        Set-Content -LiteralPath $statusFile -Value 'Server starten...'
+        $splash.Handle.AsyncWaitHandle.WaitOne(1500) | Should -BeFalse
+        Set-Content -LiteralPath $statusFile -Value 'ready'
+        $splash.Handle.AsyncWaitHandle.WaitOne(5000) | Should -BeTrue
+        $splash.Shell.Streams.Error | Should -BeNullOrEmpty
+
+        $stopped = & $splashScript -StatusFile (Join-Path $TestDrive 'none.txt')
+        $stopped.Close = $true
+        $stopped.Handle.AsyncWaitHandle.WaitOne(5000) | Should -BeTrue
     }
 }

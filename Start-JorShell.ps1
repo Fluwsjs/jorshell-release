@@ -75,11 +75,19 @@ function Get-MissingModule {
     }
 }
 
+# The loading screen of JorShell.ps1 shows these steps; without it (a console) nothing is written.
+function Write-StartupStatus([string]$Text) {
+    if ($env:JORSHELL_STARTUP_STATUS) {
+        Set-Content -LiteralPath $env:JORSHELL_STARTUP_STATUS -Value $Text -Encoding utf8 -ErrorAction SilentlyContinue
+    }
+}
+
 Write-Host ''
 Write-Host '  JorShell' -ForegroundColor Yellow
 Write-Host ''
 
 # 1. Modules -------------------------------------------------------------------------------
+Write-StartupStatus 'Onderdelen controleren...'
 $missing = @(Get-MissingModule)
 if ($missing.Count -gt 0) {
     Write-Host '  Ontbrekende modules:' -ForegroundColor Cyan
@@ -124,6 +132,7 @@ if ($missing.Count -gt 0) {
     Write-Host ''
 }
 
+Write-StartupStatus 'JorShell laden...'
 Import-Module (Join-Path $PSScriptRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
 Import-Module (Join-Path $PSScriptRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1') -Force
 
@@ -196,6 +205,7 @@ Write-JorLog -Message "JorShell $($config.Version) gestart op $baseUrl." -Data @
 Write-Host ("  Versie    : {0}" -f $config.Version)
 Write-Host ("  Server    : {0}  (alleen bereikbaar vanaf deze computer)" -f $baseUrl)
 Write-Host ("  Data      : {0}" -f $config.DataPath)
+Write-StartupStatus 'Acties laden...'
 $actionLoad = @(Get-JorAction -IncludeInvalid -WarningAction SilentlyContinue)
 $invalidActions = @($actionLoad | Where-Object { -not $_.Valid })
 Write-Host ("  Acties    : {0} geladen uit {1}" -f ($actionLoad.Count - $invalidActions.Count), $config.ActionsPath)
@@ -228,6 +238,7 @@ Write-Host ''
 
 # JorShell.ps1 restarts after an update with -NoBrowser and the same session: keep its window.
 $keepWindow = $NoBrowser -and -not $Dev -and [bool]$env:JORSHELL_SESSION_TOKEN
+Write-StartupStatus 'Server starten...'
 Start-JorShellServer -Port $serverPort -Token $token -FrontendPath $distPath -OpenBrowser:(-not $NoBrowser -and -not $Dev) -KeepWindow:$keepWindow
 
 # Stopped to restart after an update: JorShell.ps1 starts the new version (exit code 75).

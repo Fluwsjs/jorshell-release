@@ -395,7 +395,12 @@ function Start-JorShellServer {
                 # Not a Start event: Pode raises that before it listens. Timers run once it does.
                 Add-PodeTimer -Name 'JorOpenWindow' -Interval 1 -Limit 1 -OnStart -ArgumentList $authUrl, $windowProfile -ScriptBlock {
                     param($Url, $ProfilePath)
-                    (Get-PodeState -Name 'JorWindow').Process = Open-JorAppWindow -Url $Url -ProfilePath $ProfilePath
+                    $process = Open-JorAppWindow -Url $Url -ProfilePath $ProfilePath
+                    (Get-PodeState -Name 'JorWindow').Process = $process
+                    # The loading screen of JorShell.ps1 closes once this window shows.
+                    if ($env:JORSHELL_STARTUP_STATUS) {
+                        Set-Content -LiteralPath $env:JORSHELL_STARTUP_STATUS -Value ("ready $(if ($process) { $process.Id })".Trim()) -Encoding utf8 -ErrorAction SilentlyContinue
+                    }
                 }
             }
             Add-PodeTimer -Name 'JorWindowWatch' -Interval 2 -ScriptBlock {

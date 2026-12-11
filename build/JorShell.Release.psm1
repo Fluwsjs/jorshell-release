@@ -12,6 +12,7 @@ $script:ReleaseIncludes = @(
     'setup'
     'install/JorShell.ps1'
     'install/JorShell.ico'
+    'install/JorShellSplash.ps1'
     'config/app-permissions.json'
     'config/modules.json'
     'config/release-key.json'

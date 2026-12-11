@@ -3,6 +3,11 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.15.2
+
+- Tijdens het starten zie je een laadscherm in JorShell-stijl met de stap waar JorShell mee
+  bezig is. Het sluit zodra het JorShell-venster er is.
+
 ## 0.15.1
 
 - De installatie zet JorShell ook op het bureaublad. Gooi je dat icoon weg, dan komt het bij
