@@ -3,6 +3,19 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.18.0
+
+- Nieuw scherm "On- en offboarding" (in de zijbalk): per medewerker een dossier met de datum,
+  het ticket, de runs en een checklist. Taken vink je af of voeg je zelf toe.
+- Plan een on- of offboarding vooruit met "Inplannen voor later" in het formulier. Op de dag zelf
+  klik je in het dossier op "Starten" en staat het formulier al ingevuld.
+- Na een onboarding komen er vanzelf vervolgtaken bij: de onboarding afronden als de mailbox nog
+  niet klaar was, en de dag na de start controleren of de medewerker MFA heeft ingesteld.
+- Offboarding heeft een veld "Laatste werkdag"; het komt in het dossier en het rapport.
+- Checklists stel je in bij de functieprofielen: een vaste lijst voor on- en offboarding en een
+  extra lijst per profiel.
+- Op Start zie je de lopende on- en offboardings en wat er deze week op de planning staat.
+
 ## 0.17.0
 
 - Offboarding wist nooit meer een privé-apparaat. Kies je "Wissen", dan gaan alleen
