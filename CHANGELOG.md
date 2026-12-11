@@ -6,7 +6,8 @@ collega's in JorShell voordat ze bijwerken.
 ## 0.15.0
 
 - JorShell opent in een eigen venster met eigen taakbalkknop, zonder tabbladen of adresbalk.
-  Sluit je het venster, dan stopt JorShell ook; het consolevenster is weg.
+  Sluit je het venster, dan stopt JorShell ook; het consolevenster is weg, ook bij een aan de
+  taakbalk vastgemaakte of bureaublad-snelkoppeling en direct na de installatie.
 - De snelkoppeling in het Startmenu heeft het JorShell-icoon. Lukt het starten niet, dan zie
   je een melding met de reden. Een bestaande snelkoppeling wordt bij de eerste start bijgewerkt.
 - Gewone taal in plaats van PowerShell-termen: de knop heet "Bekijk wat er verandert", runs

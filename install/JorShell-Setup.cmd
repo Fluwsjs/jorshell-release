@@ -34,7 +34,8 @@ goto failed
 "%PWSH%" -NoProfile -Command "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; $file = Join-Path ([IO.Path]::GetTempPath()) ('Install-JorShell-' + [guid]::NewGuid().ToString('n') + '.ps1'); Invoke-WebRequest -Uri 'https://github.com/%REPO%/releases/latest/download/Install-JorShell.ps1' -OutFile $file; try { & $file %ARGS% } finally { Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue }"
 if errorlevel 1 goto failed
 if defined ARGS goto done
-if exist "%LOCALAPPDATA%\JorShell\JorShell.ps1" start "JorShell" "%PWSH%" -NoProfile -File "%LOCALAPPDATA%\JorShell\JorShell.ps1"
+rem Started like the Start menu shortcut: no console window, only the JorShell window.
+if exist "%LOCALAPPDATA%\JorShell\JorShell.ps1" start "" /min "%SystemRoot%\System32\conhost.exe" "%PWSH%" -NoProfile -NonInteractive -WindowStyle Hidden -File "%LOCALAPPDATA%\JorShell\JorShell.ps1" -Hidden
 :done
 endlocal
 exit /b 0

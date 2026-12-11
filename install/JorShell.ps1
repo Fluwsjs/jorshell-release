@@ -7,6 +7,8 @@
     Install-JorShell.ps1; every update replaces it. It starts the version named in
     app\current.txt. When that version stops to restart after an update (exit code 75), the new
     version starts with the same session, so the open browser tab carries on.
+    Opened from an older shortcut (one with a console), it rewrites that shortcut and its copies
+    on the taskbar and desktop, and starts itself again without the console.
 .PARAMETER Rollback
     Go back to the previous version (app\previous.txt) and start it.
 .PARAMETER NoBrowser
@@ -53,6 +55,17 @@ function Get-VersionFromFile {
     $value
 }
 
+function Get-HiddenStart {
+    # PowerShell from the Store lives in a folder per version; its alias keeps working after updates.
+    $alias = Join-Path $env:LOCALAPPDATA 'Microsoft' 'WindowsApps' 'pwsh.exe'
+    $shell = if ($pwsh -like '*\WindowsApps\*' -and (Test-Path -LiteralPath $alias)) { $alias } else { $pwsh }
+    # conhost: a classic console that -WindowStyle Hidden can hide, also when Windows Terminal is the default terminal.
+    @{
+        FilePath     = Join-Path $env:SystemRoot 'System32' 'conhost.exe'
+        ArgumentList = "`"$shell`" -NoProfile -NonInteractive -WindowStyle Hidden -File `"$PSCommandPath`" -Hidden"
+    }
+}
+
 function Install-StartMenuShortcut {
     # The icon lives next to this launcher: app\<version> is removed after later updates.
     $version = Get-VersionFromFile $currentFile
@@ -60,20 +73,23 @@ function Install-StartMenuShortcut {
     if ($version -and (Test-Path -LiteralPath (Join-Path $appPath $version 'install' 'JorShell.ico'))) {
         Copy-Item -LiteralPath (Join-Path $appPath $version 'install' 'JorShell.ico') -Destination $icon -Force
     }
-    # PowerShell from the Store lives in a folder per version; its alias keeps working after updates.
-    $alias = Join-Path $env:LOCALAPPDATA 'Microsoft' 'WindowsApps' 'pwsh.exe'
-    $shell = if ($pwsh -like '*\WindowsApps\*' -and (Test-Path -LiteralPath $alias)) { $alias } else { $pwsh }
-    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
-    # conhost: a classic console that -WindowStyle Hidden can hide, also when Windows Terminal is the default terminal.
-    $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32' 'conhost.exe'
-    $shortcut.Arguments = "`"$shell`" -NoProfile -NonInteractive -WindowStyle Hidden -File `"$PSCommandPath`" -Hidden"
-    $shortcut.WindowStyle = 7
-    $shortcut.WorkingDirectory = $installHome
-    $shortcut.Description = 'JorShell: beheer van Microsoft 365-tenants'
-    if (Test-Path -LiteralPath $icon) {
-        $shortcut.IconLocation = "$icon,0"
+    $start = Get-HiddenStart
+    $wsh = New-Object -ComObject WScript.Shell
+    # Copies pinned to the taskbar or put on the desktop keep their old console start unless rewritten too.
+    $copies = @(Get-ChildItem -LiteralPath $shortcutCopyFolders -Filter '*.lnk' -File -ErrorAction SilentlyContinue |
+            Where-Object { $wsh.CreateShortcut($_.FullName).Arguments.Contains($PSCommandPath, [StringComparison]::OrdinalIgnoreCase) })
+    foreach ($path in @($shortcutPath) + @($copies.FullName)) {
+        $shortcut = $wsh.CreateShortcut($path)
+        $shortcut.TargetPath = $start.FilePath
+        $shortcut.Arguments = $start.ArgumentList
+        $shortcut.WindowStyle = 7
+        $shortcut.WorkingDirectory = $installHome
+        $shortcut.Description = 'JorShell: beheer van Microsoft 365-tenants'
+        if (Test-Path -LiteralPath $icon) {
+            $shortcut.IconLocation = "$icon,0"
+        }
+        $shortcut.Save()
     }
-    $shortcut.Save()
 }
 
 function Show-StartError {
@@ -84,6 +100,7 @@ function Show-StartError {
 
 $pwsh = (Get-Process -Id $PID).Path
 $shortcutPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)) 'JorShell.lnk'
+$shortcutCopyFolders = @((Join-Path $env:APPDATA 'Microsoft' 'Internet Explorer' 'Quick Launch' 'User Pinned' 'TaskBar'), [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory))
 if ($InstallShortcut) {
     Install-StartMenuShortcut
     return
@@ -102,6 +119,15 @@ if ($Rollback) {
     Set-Content -LiteralPath $currentFile -Value $previous -Encoding ascii
     if ($current) { Set-Content -LiteralPath $previousFile -Value $current -Encoding ascii }
     Write-Host "Teruggezet naar JorShell $previous." -ForegroundColor Yellow
+}
+
+# Opened from an older shortcut (Windows started this console, not a terminal of yours):
+# carry on without the console window.
+$parent = (Get-Process -Id $PID).Parent
+if (-not $Hidden -and -not $NoBrowser -and $parent -and $parent.ProcessName -eq 'explorer') {
+    $start = Get-HiddenStart
+    Start-Process @start -WindowStyle Minimized
+    exit
 }
 
 # One session for every restart, so the browser tab stays signed in after an update.
