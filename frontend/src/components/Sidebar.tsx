@@ -1,4 +1,16 @@
-import { Building2, ClipboardCheck, History, House, LayoutGrid, Package, ScrollText, Star, UserCog, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  ClipboardCheck,
+  History,
+  House,
+  LayoutGrid,
+  Package,
+  ScrollText,
+  Star,
+  UserCog,
+  UserSearch,
+  type LucideIcon,
+} from 'lucide-react';
 import type { View } from '../types';
 import { PRODUCTS } from '../lib/products';
 import { cx } from '../lib/util';
@@ -50,6 +62,7 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
     <nav aria-label="Navigatie" className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel px-2.5 py-3">
       <ul className="space-y-px">
         {item({ kind: 'home' }, 'Start', House)}
+        {item({ kind: 'user' }, 'Gebruiker 360°', UserSearch)}
         {item({ kind: 'all' }, 'Alle acties', LayoutGrid, totalCount)}
         {item({ kind: 'favorites' }, 'Favorieten', Star, favoriteCount)}
       </ul>

@@ -16,6 +16,8 @@ function Invoke-JorApiHandler {
         Route parameter :assessmentId.
     .PARAMETER FileName
         Route parameter :name of a run file.
+    .PARAMETER UserId
+        Route parameter :user (UPN or object id) of the user overview.
     .PARAMETER PackageId
         Route parameter :packageId of a library package.
     .PARAMETER Format
@@ -35,7 +37,7 @@ function Invoke-JorApiHandler {
         [Parameter(Mandatory)]
         [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
             'ActionList', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
-            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove')]
+            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'UserOverview', 'UpdateStatus', 'UpdateInstall', 'Restart')]
         [string]
         $Name,
 
@@ -55,6 +57,9 @@ function Invoke-JorApiHandler {
         $PackageId,
 
         [string]
+        $UserId,
+
+        [string]
         $Format,
 
         [System.Collections.IDictionary]
@@ -64,7 +69,7 @@ function Invoke-JorApiHandler {
     )
 
     if ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
-        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove' -and
+        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview' -and
         $Id -notmatch '^[a-zA-Z0-9-]{1,40}$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig tenant-id.' }
     }
@@ -104,6 +109,10 @@ function Invoke-JorApiHandler {
             'RoleTemplateList' { Invoke-JorRoleTemplateListHandler -Id $Id }
             'RoleTemplateSave' { Invoke-JorRoleTemplateSaveHandler -Id $Id -Body $Body }
             'PackageList' { Invoke-JorPackageListHandler }
+            'UpdateStatus' { Invoke-JorUpdateStatusHandler -Query $Query }
+            'UpdateInstall' { Invoke-JorUpdateInstallHandler }
+            'Restart' { Invoke-JorRestartHandler }
+            'UserOverview' { Invoke-JorUserOverviewHandler -Id $Id -UserId $UserId -Query $Query }
             'PackageRemove' { Invoke-JorPackageRemoveHandler -Id $Id -PackageId $PackageId }
         }
     }

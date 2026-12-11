@@ -291,7 +291,28 @@ function Start-JorShellServer {
                 $result = Invoke-JorApiHandler -Name RoleTemplateSave -Id $WebEvent.Parameters['id'] -Body $WebEvent.Data
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
+            # User 360: one user with sign-ins and diagnosis (read only, audited as jorshell.users.view).
+            Add-PodeRoute -Method Get -Path '/api/tenants/:id/users/:user/overview' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name UserOverview -Id $WebEvent.Parameters['id'] -UserId ([string]$WebEvent.Parameters['user']) -Query $WebEvent.Query
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
             # Package library (shared by all tenants); removal is audited under the active tenant.
+            Add-PodeRoute -Method Get -Path '/api/update' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name UpdateStatus -Query $WebEvent.Query
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 6
+            }
+            Add-PodeRoute -Method Post -Path '/api/update' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name UpdateInstall
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 6
+            }
+            Add-PodeRoute -Method Post -Path '/api/restart' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name Restart
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 6
+                if ($result.StatusCode -eq 202) {
+                    # Start-JorShell.ps1 sees restart.flag and exits with 75; JorShell.ps1 starts the new version.
+                    Close-PodeServer
+                }
+            }
             Add-PodeRoute -Method Get -Path '/api/packages' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name PackageList
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12

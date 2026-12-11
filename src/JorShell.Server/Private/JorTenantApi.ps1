@@ -460,3 +460,62 @@ function Invoke-JorDirectorySearchHandler {
     }
     New-JorApiResult -Body ([ordered]@{ items = $items })
 }
+function Invoke-JorUserOverviewHandler {
+    <#
+    .SYNOPSIS
+        GET /api/tenants/:id/users/:user/overview?days=14: the 360 view of one user (Get-JorUserOverview).
+    .DESCRIPTION
+        Reads with the tenant's read access, like the directory search. code 'sign-in' tells
+        the web app that a sign-in is missing.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Id,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]
+        $UserId,
+
+        [System.Collections.IDictionary]
+        $Query = @{}
+    )
+
+    $tenantProfile = Find-JorTenantProfile -Id $Id
+    if (-not $tenantProfile) {
+        return New-JorApiResult -StatusCode 404 -Body @{ error = "Tenant '$Id' bestaat niet." }
+    }
+    $user = $UserId.Trim()
+    if ($user -notmatch '^([^\s@''"/\\?#%]+@[^\s@''"/\\?#%]+|[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})$') {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Geef een UPN of object-ID van een gebruiker.' }
+    }
+    $days = 14
+    if ($Query['days'] -and -not ([int]::TryParse([string]$Query['days'], [ref]$days) -and $days -ge 1 -and $days -le 30)) {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'days moet 1 tot en met 30 zijn.' }
+    }
+
+    $delegated = $tenantProfile.authMode -eq 'delegated'
+    $signInMissing = {
+        $session = Get-JorTenantSession -Tenant $tenantProfile.id
+        -not $session -or $session.state -ne 'signed-in'
+    }
+    if ($delegated -and (& $signInMissing)) {
+        return New-JorApiResult -StatusCode 409 -Body @{ code = 'sign-in'; error = "Meld je aan bij $($tenantProfile.displayName) om gebruikers te bekijken." }
+    }
+    if (-not $delegated -and -not $tenantProfile.apps.reader) {
+        return New-JorApiResult -StatusCode 409 -Body @{ code = 'reader-missing'; error = "Voor $($tenantProfile.displayName) is geen JorShell-Reader-app ingesteld." }
+    }
+    try {
+        $overview = Get-JorUserOverview -Tenant $tenantProfile.id -User $user -Days $days
+    }
+    catch {
+        if ($delegated -and (& $signInMissing)) {
+            return New-JorApiResult -StatusCode 409 -Body @{ code = 'sign-in'; error = $_.Exception.Message }
+        }
+        $status = if ($_.Exception.Message -match 'bestaat niet') { 404 } else { 502 }
+        return New-JorApiResult -StatusCode $status -Body @{ error = $_.Exception.Message }
+    }
+    New-JorApiResult -Body $overview
+}

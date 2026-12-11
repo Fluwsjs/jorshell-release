@@ -10,6 +10,7 @@ import {
   Search,
   Star,
   UserCog,
+  UserSearch,
   Package,
   type LucideIcon,
 } from 'lucide-react';
@@ -87,6 +88,7 @@ export function CommandPalette({ open, onClose, actions, tenants, activeTenantId
     }
     const views: { view: View; label: string; icon: LucideIcon }[] = [
       { view: { kind: 'home' }, label: 'Start', icon: House },
+      { view: { kind: 'user' }, label: 'Gebruiker 360°', icon: UserSearch },
       { view: { kind: 'all' }, label: 'Alle acties', icon: LayoutGrid },
       { view: { kind: 'favorites' }, label: 'Favorieten', icon: Star },
       ...PRODUCTS.map((p) => ({ view: { kind: 'product', product: p.name } as View, label: p.name, icon: p.icon })),

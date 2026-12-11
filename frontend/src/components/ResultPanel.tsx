@@ -42,6 +42,8 @@ interface Props {
   collapsed: boolean;
   onToggleCollapsed: () => void;
   onCancel: () => void;
+  /** Opens a user from the result table in Gebruiker 360°. */
+  onOpenUser?: (upn: string) => void;
 }
 
 const EXPORTS: { format: ExportFormat; label: string }[] = [
@@ -56,7 +58,7 @@ const isColumnChoice = (value: unknown): value is Record<string, string[]> =>
   !Array.isArray(value) &&
   Object.values(value).every((list) => Array.isArray(list) && list.every((item) => typeof item === 'string'));
 
-export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, onToggleCollapsed, onCancel }: Props) {
+export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, onToggleCollapsed, onCancel, onOpenUser }: Props) {
   const [filter, setFilter] = useState('');
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -229,7 +231,7 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
           {tab === 'result' ? (
             <>
               {record && <RunOutputs key={record.runId} record={record} />}
-              <ResultView run={run} columns={visibleColumns} filter={filter} />
+              <ResultView run={run} columns={visibleColumns} filter={filter} onOpenUser={onOpenUser} />
             </>
           ) : tab === 'changes' && showChanges && run ? (
             <ChangesView run={run} changes={changes} />
@@ -389,12 +391,7 @@ function ColumnPicker({
             {columns.map((column) => (
               <li key={column}>
                 <label className="flex cursor-pointer items-center gap-2 px-3 py-1 text-xs text-fg-2 hover:bg-raised">
-                  <input
-                    type="checkbox"
-                    checked={visible.includes(column)}
-                    onChange={() => toggle(column)}
-                    className="accent-accent"
-                  />
+                  <input type="checkbox" checked={visible.includes(column)} onChange={() => toggle(column)} className="accent-accent" />
                   <span className="truncate">{column}</span>
                 </label>
               </li>
@@ -406,7 +403,17 @@ function ColumnPicker({
   );
 }
 
-function ResultView({ run, columns, filter }: { run: RunView | null; columns: string[]; filter: string }) {
+function ResultView({
+  run,
+  columns,
+  filter,
+  onOpenUser,
+}: {
+  run: RunView | null;
+  columns: string[];
+  filter: string;
+  onOpenUser?: (upn: string) => void;
+}) {
   if (!run) {
     return (
       <EmptyState icon={Table2} title="Nog geen resultaat">
@@ -473,7 +480,7 @@ function ResultView({ run, columns, filter }: { run: RunView | null; columns: st
           beeld.
         </p>
       )}
-      <DataTable columns={columns} rows={run.result.rows} filter={filter} />
+      <DataTable columns={columns} rows={run.result.rows} filter={filter} onOpenUser={onOpenUser} />
     </>
   );
 }

@@ -14,18 +14,115 @@ Microsoft 365, Entra ID, Intune, Exchange Online en on-prem AD over meerdere ten
   (`New-JorAction` maakt hem voor je aan). De logica zit in PowerShell-modules die ook zonder
   webapp werken.
 
-Versie 0.10, met 35 acties. Alles draait op je eigen computer: de server luistert alleen op `127.0.0.1`, er is
-geen telemetrie en JorShell praat alleen met Microsoft-API's.
+Versie 0.12, met 35 acties. Alles draait op je eigen computer: de server luistert alleen op `127.0.0.1`, er is
+geen telemetrie en JorShell praat alleen met Microsoft-API's, en met GitHub om updates op te halen.
 
-**Inhoud:** [Installatie](#installatie-en-starten) ·
+**Inhoud:** [Installeren voor collega's](#installeren-en-bijwerken) · [Vanuit de repository](#installatie-en-starten) ·
+[Een release uitbrengen](#een-release-uitbrengen) ·
 [Eerste tenant](#eerste-tenant-toevoegen) · [Acties](#acties-uitvoeren) ·
 [Een actie toevoegen](#een-actie-toevoegen) · [Assessment](#tenant-assessment) ·
 [On- en offboarding](#on--en-offboarding) · [Onderhoud](#onderhoud) ·
 [Architectuur](#architectuur) · [Beveiliging](#beveiliging-van-de-lokale-server)
 
+## Installeren en bijwerken
+
+Voor wie JorShell gebruikt, niet ontwikkelt. Nodig: Windows en PowerShell 7.4 of nieuwer
+(`winget install Microsoft.PowerShell`). Node.js en Git zijn niet nodig.
+
+1. Download `Install-JorShell.ps1` van de nieuwste release:
+   `https://github.com/<eigenaar>/<repo>/releases/latest`.
+2. Voer het uit in PowerShell 7:
+
+   ```powershell
+   pwsh -NoProfile -File "$HOME\Downloads\Install-JorShell.ps1" -Start
+   ```
+
+Het script controleert de handtekening van de release en de SHA-256 van het pakket. Daarna
+installeert het JorShell voor jouw account in `%LOCALAPPDATA%\JorShell`, met de geteste
+versies van de modules uit `config/modules.json`. JorShell komt in het Startmenu. Je hebt geen
+beheerdersrechten nodig.
+
+| Map in `%LOCALAPPDATA%\JorShell` | Inhoud |
+|---|---|
+| `app\<versie>` | het programma; de huidige en de vorige versie |
+| `config` | jouw instellingen, tenants en functieprofielen |
+| `data` | auditlog, runs, rapporten en pakketten |
+
+**Bijwerken.** JorShell kijkt bij het starten, en daarna elke drie uur, of er een nieuwe release
+is. Is die er, dan staat rechtsboven *Versie x beschikbaar*, met wat er nieuw is.
+
+1. Klik op **Bijwerken**. JorShell downloadt de nieuwe versie en controleert handtekening en
+   SHA-256. De nieuwe versie komt naast de huidige; `config` en `data` blijven staan.
+2. Klik op **Nu herstarten**. De open tab gaat daarna gewoon verder; je meldt je alleen opnieuw
+   aan bij je tenants.
+
+Bijwerken kan niet zolang er een run loopt. Elke update komt in het auditlog
+(`jorshell.update.install`).
+
+**Terug naar de vorige versie:**
+
+```powershell
+& "$env:LOCALAPPDATA\JorShell\JorShell.ps1" -Rollback
+```
+
+**Verwijderen:** sluit JorShell, verwijder `%LOCALAPPDATA%\JorShell` en de snelkoppeling in het
+Startmenu.
+
+## Een release uitbrengen
+
+Collega's krijgen alleen versies die GitHub Actions heeft getest, gebouwd en ondertekend.
+
+**Eenmalig instellen**
+
+1. Maak een repository op GitHub en push deze branch naar `main`.
+2. Maak de ondertekeningssleutel:
+
+   ```powershell
+   .\build\New-JorReleaseKey.ps1
+   ```
+
+   - De publieke sleutel komt in `config/release-key.json`. Commit en push dat bestand.
+   - De privésleutel komt alleen op het klembord. Zet hem in GitHub onder *Settings > Secrets and
+     variables > Actions* als secret `JORSHELL_RELEASE_KEY`.
+   - Met de GitHub CLI en `-Repository eigenaar/repo` zet het script de secret zelf.
+   - Is SecretManagement ingesteld, dan komt er een reservekopie in je vault.
+
+   Bewaar de privésleutel goed. Met een nieuwe sleutel accepteren bestaande installaties
+   geen updates meer en moeten collega's opnieuw installeren.
+
+**Elke release**
+
+1. Verhoog `ModuleVersion` in `src/JorShell.Core/JorShell.Core.psd1`, bijvoorbeeld naar 0.12.1.
+2. Zet onder `## 0.12.1` in `CHANGELOG.md` wat er nieuw is. Collega's zien die tekst voordat ze
+   bijwerken.
+3. Commit en push naar `main`.
+
+De workflow `.github/workflows/release.yml` doet dan het volgende:
+
+1. Hij draait alle tests en PSScriptAnalyzer, en bouwt de frontend.
+2. Bestaat er nog geen release `v0.12.1`, dan maakt hij de zip met `build/New-JorShellRelease.ps1`,
+   ondertekent het manifest en publiceert de release.
+
+Faalt een test, dan komt er geen release. Een push zonder nieuwe versie test alleen.
+
+In een release zit alleen wat in `build/JorShell.Release.psm1` staat. Tenants, `config/jorshell.json`,
+`data` en de tests gaan nooit mee; een test controleert dat. Om lokaal te bekijken wat erin zou
+zitten:
+
+```powershell
+.\build\New-JorShellRelease.ps1 -OutputPath .\out -Repository eigenaar/repo -Unsigned
+```
+
+Een release zonder handtekening installeert JorShell niet.
+
+**Veiligheid.** De repository is openbaar: er staan geen tenants, geheimen of certificaten in.
+Iedereen met schrijfrechten op `main` kan code bij je collega's laten landen, en die code draait
+met hun beheerrechten. Zet daarom op `main` een branchbeveiliging aan (pull request verplicht,
+de testjob moet slagen). Geef alleen jezelf schrijfrechten.
+
 ## Installatie en starten
 
-Nodig:
+Voor wie JorShell ontwikkelt, vanuit de repository. Nodig:
 
 | Onderdeel | Waarvoor |
 |---|---|
@@ -58,8 +155,9 @@ browser met een eenmalige aanmeldlink. Stoppen met `Ctrl+C`.
 **Thema.** Licht, donker of volgend op Windows: de knop rechtsboven wisselt. De gekleurde rand bovenaan heeft de kleur van de actieve tenant, zodat je altijd ziet bij welke klant je werkt. Na het starten opent **Start**: verbinding, laatste assessment, recente runs en veelgebruikte acties van de tenant.
 
 Instellingen staan in `config/jorshell.json`: de poort en hoe lang runs bewaard blijven (zie
-[Onderhoud](#onderhoud)). Een nieuwe versie: vervang de map (bewaar `config/` en `data/`) en
-start met `-Build`.
+[Onderhoud](#onderhoud)). Een repository-versie werk je bij met `git pull` en daarna
+`.\Start-JorShell.ps1 -Build`. Die gebruikt de eigen mappen `config/` en `data/`, los van een
+installatie in `%LOCALAPPDATA%\JorShell`.
 
 ## Eerste tenant toevoegen
 
@@ -439,6 +537,43 @@ Een fout in het scriptblok wordt een bevinding met *Fout*; het assessment gaat d
 `Get-JorAssessmentData` voor gegevens die meer controles nodig hebben. SPF en DMARC worden via
 DNS opgevraagd met de resolver van deze computer (`Resolve-DnsName`); verder praat het
 assessment alleen met Microsoft Graph en Exchange Online.
+
+## Gebruiker 360° en aanmeldproblemen
+
+*Gebruiker 360°* in de zijbalk toont alles over één gebruiker op één scherm:
+
+- profiel, manager, account, wachtwoord en synchronisatie met on-prem AD;
+- MFA-methodes, licenties, beheerdersrollen en groepen;
+- Intune-apparaten met compliance, en het risico volgens Entra ID Protection;
+- de interactieve aanmeldingen van de laatste 1 tot 30 dagen, met app, client, locatie, IP-adres
+  en apparaat.
+
+Bovenaan staat de **diagnose**. JorShell legt elke mislukte aanmelding uit in gewone taal, met
+advies: verkeerd wachtwoord, vergrendeld, verlopen wachtwoord, geblokkeerd door Conditional Access
+(met de naam van het beleid), apparaat niet compliant, MFA geweigerd, gast niet aanwezig, en meer.
+Normale onderbrekingen, zoals een MFA-vraag, telt het niet als probleem. Het waarschuwt ook voor:
+
+- een uitgeschakeld account;
+- geen MFA-methode;
+- verouderde protocollen zoals IMAP of ActiveSync;
+- een gebruiker op risico;
+- veel foute wachtwoorden vanaf veel IP-adressen of landen, wat op een wachtwoordaanval lijkt;
+- veel geweigerde MFA-meldingen.
+
+Waar een actie helpt, opent een knop die actie met de gebruiker al ingevuld, zoals Wachtwoord
+resetten of Apparaat synchroniseren. Daarnaast staan knoppen voor de acties die je het vaakst
+nodig hebt, ook die voor de mailbox.
+
+In elke resultaattabel open je een gebruiker met een klik op zijn UPN.
+
+Het overzicht leest alleen, met de leesrechten van de tenant, in twee Graph-batchaanvragen.
+Omdat het iemands aanmeldgeschiedenis toont, komt elk bekeken overzicht in het auditlog
+(`jorshell.users.view`). Mag een onderdeel niet, bijvoorbeeld aanmeldlogboeken zonder Entra ID
+P1, dan meldt het scherm dat en toont het de rest wel. In de console:
+
+```powershell
+(Get-JorUserOverview -Tenant contoso -User anna@contoso.nl).diagnosis | Format-Table severity, title
+```
 
 ## Intune-pakketten
 

@@ -55,13 +55,13 @@ param(
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
+# The tested module versions (config/modules.json); a newer version is accepted too.
 $moduleSpecs = @(
-    [pscustomobject]@{ Name = 'Pode'; MinimumVersion = '2.14.0'; Required = $true; Purpose = 'webserver' }
-    [pscustomobject]@{ Name = 'Microsoft.Graph.Authentication'; MinimumVersion = '2.25.0'; Required = $false; Purpose = 'Graph-verbinding en verbindingstest' }
-    [pscustomobject]@{ Name = 'ExchangeOnlineManagement'; MinimumVersion = '3.5.0'; Required = $false; Purpose = 'Exchange Online' }
-    [pscustomobject]@{ Name = 'ImportExcel'; MinimumVersion = '7.8.0'; Required = $false; Purpose = 'Excel-export' }
-    [pscustomobject]@{ Name = 'Microsoft.PowerShell.SecretManagement'; MinimumVersion = '1.1.2'; Required = $false; Purpose = 'on-prem AD-credentials (hybride tenants)' }
+    (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'config' 'modules.json') -Raw | ConvertFrom-Json).modules |
+        ForEach-Object { [pscustomobject]@{ Name = $_.name; MinimumVersion = $_.version; Required = [bool]$_.required; Purpose = $_.purpose } }
 )
+# An installed release (Install-JorShell.ps1) ships a built frontend and has no sources.
+$installed = Test-Path -LiteralPath (Join-Path $PSScriptRoot 'release.json')
 
 function Get-MissingModule {
     foreach ($spec in $moduleSpecs) {
@@ -138,7 +138,7 @@ $frontendRoot = Join-Path $PSScriptRoot 'frontend'
 $distPath = Join-Path $frontendRoot 'dist'
 $distIndex = Join-Path $distPath 'index.html'
 
-if (-not $Dev -and -not $SkipBuild) {
+if (-not $Dev -and -not $SkipBuild -and -not $installed) {
     $needsBuild = $Build -or -not (Test-Path -LiteralPath $distIndex)
     if (-not $needsBuild) {
         $builtAt = (Get-Item -LiteralPath $distIndex).LastWriteTimeUtc
@@ -185,7 +185,8 @@ if (-not $Dev -and -not $SkipBuild) {
 # 3. Server --------------------------------------------------------------------------------
 $preferredPort = if ($PSBoundParameters.ContainsKey('Port')) { $Port } else { $config.Server.Port }
 $serverPort = Find-JorFreePort -PreferredPort $preferredPort
-$token = New-JorSessionToken
+# JorShell.ps1 of an installation keeps one session over restarts after an update.
+$token = if ($env:JORSHELL_SESSION_TOKEN) { $env:JORSHELL_SESSION_TOKEN } else { New-JorSessionToken }
 $baseUrl = "http://127.0.0.1:$serverPort"
 
 Register-JorLogHandler -Name 'AppLog' -Path (Join-Path $config.LogPath ('jorshell-{0}.jsonl' -f (Get-Date -Format 'yyyy-MM-dd')))
@@ -225,3 +226,12 @@ Write-Host '  Stoppen   : Ctrl+C'
 Write-Host ''
 
 Start-JorShellServer -Port $serverPort -Token $token -FrontendPath $distPath -OpenBrowser:(-not $NoBrowser -and -not $Dev)
+
+# Stopped to restart after an update: JorShell.ps1 starts the new version (exit code 75).
+if ($config.InstallHome) {
+    $restartFlag = Join-Path $config.InstallHome 'restart.flag'
+    if (Test-Path -LiteralPath $restartFlag) {
+        Remove-Item -LiteralPath $restartFlag -Force
+        exit 75
+    }
+}

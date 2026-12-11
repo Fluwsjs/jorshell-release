@@ -574,6 +574,24 @@ Start-JorShellServer -Port $port -Token '$token'
         (Invoke-Api GET '/api/tenants/onbekend/directory?kind=user&q=sales').Status | Should -Be 404
     }
 
+    It 'shows a user overview only with a sign-in, and checks the user' {
+        $response = Invoke-Api GET "/api/tenants/contoso-test/users/$([uri]::EscapeDataString('anna@contoso.example'))/overview"
+        $response.Status | Should -Be 409
+        $response.Json.code | Should -Be 'sign-in'
+        (Invoke-Api GET '/api/tenants/contoso-test/users/anna/overview').Status | Should -Be 400
+        (Invoke-Api GET "/api/tenants/contoso-test/users/$([uri]::EscapeDataString('a@b.example?x=1'))/overview").Status | Should -Be 400
+        (Invoke-Api GET "/api/tenants/contoso-test/users/$([uri]::EscapeDataString('anna@contoso.example'))/overview?days=90").Status | Should -Be 400
+        (Invoke-Api GET "/api/tenants/onbekend/users/$([uri]::EscapeDataString('anna@contoso.example'))/overview").Status | Should -Be 404
+    }
+
+    It 'lists the package library and refuses to remove an unknown package' {
+        $list = Invoke-Api GET '/api/packages'
+        $list.Status | Should -Be 200
+        @($list.Json.packages).Count | Should -Be 0
+        (Invoke-Api DELETE '/api/tenants/contoso-test/packages/bestaat-niet-1.0').Status | Should -Be 404
+        (Invoke-Api DELETE '/api/tenants/onbekend/packages/x-1.0').Status | Should -Be 404
+    }
+
     It 'tests an app-registration tenant in a child process' {
         $appTenant = $tenantBody.Clone()
         $appTenant.id = 'contoso-app'

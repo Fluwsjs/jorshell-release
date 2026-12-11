@@ -1,0 +1,10 @@
+{
+  "comment": "PowerShell modules of JorShell. 'version' is the tested version: the installer installs exactly this one; Start-JorShell.ps1 accepts it or newer.",
+  "modules": [
+    { "name": "Pode", "version": "2.14.2", "required": true, "purpose": "webserver" },
+    { "name": "Microsoft.Graph.Authentication", "version": "2.41.2", "required": false, "purpose": "Graph-verbinding en verbindingstest" },
+    { "name": "ExchangeOnlineManagement", "version": "3.10.1", "required": false, "purpose": "Exchange Online" },
+    { "name": "ImportExcel", "version": "7.8.10", "required": false, "purpose": "Excel-export" },
+    { "name": "Microsoft.PowerShell.SecretManagement", "version": "1.1.2", "required": false, "purpose": "on-prem AD-credentials (hybride tenants)" }
+  ]
+}

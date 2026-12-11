@@ -1,6 +1,6 @@
 @{
     RootModule           = 'JorShell.Core.psm1'
-    ModuleVersion        = '0.10.0'
+    ModuleVersion        = '0.12.0'
     GUID                 = '9ca50ca5-86bc-4166-b010-01d528527e5b'
     Author               = 'Jordy'
     CompanyName          = 'JorShell'
@@ -68,6 +68,9 @@
         'Remove-JorIntunePackage'
         'Publish-JorIntunePackage'
         'Set-JorIntuneAppAssignment'
+        'Get-JorUserOverview'
+        'Get-JorUpdateStatus'
+        'Install-JorUpdate'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()

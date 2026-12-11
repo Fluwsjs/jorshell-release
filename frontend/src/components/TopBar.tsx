@@ -6,6 +6,7 @@ import { AuthModeBadge, StatusDot } from './Badges';
 import { Logo, Wordmark } from './Logo';
 import { TenantSwitcher } from './TenantSwitcher';
 import { THEME_LABEL, useTheme } from '../lib/theme';
+import { UpdateNotice } from './UpdateNotice';
 
 interface Props {
   session: SessionInfo;
@@ -83,6 +84,8 @@ export function TopBar({ session, tenants, tenant, testing, signIn, onSelectTena
           <kbd className="rounded border border-line bg-raised px-1.5 font-sans text-[11px] text-muted">Ctrl K</kbd>
         </button>
       )}
+
+      <UpdateNotice />
 
       <button
         type="button"

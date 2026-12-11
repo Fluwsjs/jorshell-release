@@ -28,6 +28,8 @@ import type {
   Tenant,
   TenantProfile,
   PackageList,
+  UserOverview,
+  UpdateStatus,
 } from './types';
 
 export class ApiError extends Error {
@@ -153,6 +155,17 @@ export interface TenantList {
 export const api = {
   session: () => request<SessionInfo>('GET', '/api/session'),
   tenants: () => request<TenantList>('GET', '/api/tenants'),
+  /** Everything about one user, with sign-ins and a diagnosis; audited as jorshell.users.view. */
+  userOverview: (tenantId: string, user: string, days = 14) =>
+    request<UserOverview>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(user)}/overview?days=${days}`),
+  /** Is a newer signed release available on GitHub (force asks GitHub now). */
+  updateStatus: (force = false) => request<UpdateStatus>('GET', `/api/update${force ? '?force=1' : ''}`),
+  /** Installs the newest release next to the current one; active after a restart. */
+  installUpdate: () => request<{ version: string; previousVersion: string }>('POST', '/api/update'),
+  /** Stops the server so the launcher starts the installed new version. */
+  restart: () => request<{ version: string }>('POST', '/api/restart'),
+  /** Version of the running server. */
+  health: () => request<{ status: string; version: string; startedAt: string }>('GET', '/api/health'),
   /** The package library, shared by all tenants. */
   packages: () => request<PackageList>('GET', '/api/packages'),
   /** Removes a package from the library; audited under the given tenant. */

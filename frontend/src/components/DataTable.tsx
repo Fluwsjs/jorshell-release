@@ -9,6 +9,8 @@ interface Props {
   filter: string;
   /** Rows rendered at most; the rest stays available for filtering, sorting and export. */
   maxRows?: number;
+  /** Makes user principal names clickable: opens Gebruiker 360°. */
+  onOpenUser?: (upn: string) => void;
 }
 
 type Sort = { column: string; direction: 'asc' | 'desc' } | null;
@@ -19,6 +21,9 @@ const dateFormat = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'short', timeSt
 const numberFormat = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 2 });
 const collator = new Intl.Collator('nl-NL', { numeric: true, sensitivity: 'base' });
 /** Addresses, UPNs and object ids read better in a monospace font. */
+/** Columns whose e-mail-like values are users (UPN, User, Gebruiker, Owner, Manager...). */
+const USER_COLUMN = /user|upn|gebruiker|owner|manager|member/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MONO = /^([^\s@]+@[^\s@]+\.[^\s@]+|[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12})$/i;
 
 export function displayValue(value: unknown): string {
@@ -56,7 +61,7 @@ function compareValues(a: unknown, b: unknown): number {
   return collator.compare(typeof a === 'string' ? a : JSON.stringify(a), typeof b === 'string' ? b : JSON.stringify(b));
 }
 
-export function DataTable({ columns, rows, filter, maxRows = 1000 }: Props) {
+export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }: Props) {
   const [sort, setSort] = useState<Sort>(null);
 
   const matching = useMemo(() => {
@@ -137,6 +142,15 @@ export function DataTable({ columns, rows, filter, maxRows = 1000 }: Props) {
                       </span>
                     ) : text === '' ? (
                       <span className="text-subtle">–</span>
+                    ) : onOpenUser && typeof value === 'string' && USER_COLUMN.test(column) && EMAIL.test(value) ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenUser(value)}
+                        title="Openen in Gebruiker 360°"
+                        className="text-left underline decoration-line-strong underline-offset-2 transition hover:text-accent hover:decoration-accent"
+                      >
+                        {text}
+                      </button>
                     ) : (
                       text
                     )}

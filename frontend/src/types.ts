@@ -410,6 +410,7 @@ export type ExportFormat = 'csv' | 'xlsx' | 'json';
 export type View =
   | { kind: 'home' }
   | { kind: 'packages' }
+  | { kind: 'user'; user?: string }
   | { kind: 'all' }
   | { kind: 'favorites' }
   | { kind: 'product'; product: string }
@@ -535,4 +536,98 @@ export interface IntunePackage {
 export interface PackageList {
   packages: IntunePackage[];
   problems: string[];
+}
+
+export type FindingSeverity360 = 'error' | 'warning' | 'info' | 'ok';
+
+/** One finding of the sign-in diagnosis, with the action that usually helps. */
+export interface UserFinding {
+  severity: FindingSeverity360;
+  title: string;
+  detail: string;
+  advice: string;
+  action: { id: string; values: Record<string, unknown> } | null;
+}
+
+export interface UserSignIn {
+  time: string;
+  app: string | null;
+  client: string | null;
+  legacy: boolean;
+  ipAddress: string | null;
+  city: string | null;
+  country: string | null;
+  device: string;
+  status: 'success' | 'interrupt' | 'failure';
+  errorCode: number;
+  title: string;
+  failureReason: string | null;
+  mfa: string | null;
+  conditionalAccess: string | null;
+  blockedBy: string[];
+}
+
+/** GET /api/tenants/:id/users/:user/overview (Get-JorUserOverview). */
+export interface UserOverview {
+  tenant: string;
+  readAt: string;
+  days: number;
+  user: {
+    id: string;
+    displayName: string;
+    userPrincipalName: string;
+    mail: string | null;
+    accountEnabled: boolean;
+    userType: string | null;
+    createdDateTime: string | null;
+    jobTitle: string | null;
+    department: string | null;
+    officeLocation: string | null;
+    companyName: string | null;
+    employeeId: string | null;
+    mobilePhone: string | null;
+    businessPhones: string[];
+    usageLocation: string | null;
+    synced: boolean;
+    onPremisesLastSync: string | null;
+    samAccountName: string | null;
+    lastPasswordChange: string | null;
+    passwordNeverExpires: boolean;
+    aliases: string[];
+    manager: { displayName: string; userPrincipalName: string } | null;
+    lastSignIn: string | null;
+    lastNonInteractiveSignIn: string | null;
+    lastSuccessfulSignIn: string | null;
+  };
+  roles: { name: string; scope: string }[];
+  groups: { id: string; displayName: string; kind: string; dynamic: boolean; synced: boolean }[];
+  authMethods: { type: string; label: string; detail: string | null; created: string | null }[];
+  licenses: { sku: string; name: string }[];
+  devices: {
+    id: string;
+    deviceName: string;
+    operatingSystem: string;
+    model: string | null;
+    compliance: string | null;
+    lastSync: string | null;
+    ownership: string | null;
+    encrypted: boolean | null;
+  }[];
+  risk: { riskLevel: string; riskState: string; riskDetail: string; lastUpdated: string } | null;
+  signIns: UserSignIn[];
+  sections: Record<string, { available: boolean; message: string | null }>;
+  diagnosis: UserFinding[];
+}
+
+/** GET /api/update (Get-JorUpdateStatus). */
+export interface UpdateStatus {
+  installed: boolean;
+  currentVersion: string;
+  repository: string | null;
+  latestVersion: string | null;
+  available: boolean;
+  notes: string | null;
+  publishedAt: string | null;
+  checkedAt: string | null;
+  message: string | null;
 }

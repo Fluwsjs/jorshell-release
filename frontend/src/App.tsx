@@ -24,6 +24,7 @@ import { AuditLog } from './components/AuditLog';
 import { CommandPalette } from './components/CommandPalette';
 import { Home } from './components/Home';
 import { PackageLibrary } from './components/PackageLibrary';
+import { UserOverview } from './components/UserOverview';
 import { ResultPanel, type ResultTab } from './components/ResultPanel';
 import { RoleTemplateEditor } from './components/RoleTemplateEditor';
 import { RunHistory } from './components/RunHistory';
@@ -418,6 +419,26 @@ function Workspace({
               }}
             />
           </main>
+        ) : view.kind === 'user' ? (
+          <main className="flex min-w-0 flex-1">
+            <UserOverview
+              key={tenant.id}
+              tenant={tenant}
+              actions={actions}
+              user={view.user}
+              onUserChange={(user) => setView({ kind: 'user', user })}
+              onOpenAction={(actionId, values) => {
+                const action = actions.find((a) => a.id === actionId);
+                if (!action) return;
+                showAction(action);
+                setPrefill({ actionId: action.id, values, nonce: Date.now() });
+              }}
+              onSignIn={() => {
+                setView({ kind: 'tenants' });
+                signIn.signIn(tenant.id);
+              }}
+            />
+          </main>
         ) : view.kind === 'packages' ? (
           <main className="flex min-w-0 flex-1">
             <PackageLibrary
@@ -544,6 +565,7 @@ function Workspace({
                 collapsed={resultCollapsed}
                 onToggleCollapsed={() => setResultCollapsed((value) => !value)}
                 onCancel={runs.cancel}
+                onOpenUser={(upn) => setView({ kind: 'user', user: upn })}
               />
             )}
           </main>

@@ -7,8 +7,13 @@ function Get-JorConfig {
         The config, data and actions folders can be redirected with the JORSHELL_CONFIG_PATH,
         JORSHELL_DATA_PATH, JORSHELL_ACTIONS_PATH and JORSHELL_COLLECTORS_PATH environment variables, for tests or headless hosts such as a
         scheduled task. No secrets are ever read from or written to these files.
+
+        An installed release (a release.json next to Start-JorShell.ps1) keeps its configuration
+        and data outside the program folder, so an update never touches them: in JORSHELL_HOME,
+        or else %LOCALAPPDATA%\JorShell (config and data subfolders). A repository checkout
+        keeps using its own config and data folders.
     .OUTPUTS
-        PSCustomObject with Version, RootPath, ConfigPath, DataPath, ActionsPath, CollectorsPath, AuditPath, ActiveRunsPath, RoleTemplatesFile,
+        PSCustomObject with Version, RootPath, Release, InstallHome, ConfigPath, DataPath, ActionsPath, CollectorsPath, AuditPath, ActiveRunsPath, RoleTemplatesFile,
         LogPath, TempPath, TenantsFile, AppPermissionsFile, Server settings and Retention (RunDays, OffboardingDays).
     .EXAMPLE
         (Get-JorConfig).AuditPath
@@ -20,8 +25,12 @@ function Get-JorConfig {
     param()
 
     $root = $script:JorRepoRoot
-    $configPath = if ($env:JORSHELL_CONFIG_PATH) { $env:JORSHELL_CONFIG_PATH } else { Join-Path $root 'config' }
-    $dataPath = if ($env:JORSHELL_DATA_PATH) { $env:JORSHELL_DATA_PATH } else { Join-Path $root 'data' }
+    $release = Get-JorReleaseInfo
+    $installHome = if ($release) { Get-JorInstallHome } else { $null }
+    $defaultConfig = if ($installHome) { Join-Path $installHome 'config' } else { Join-Path $root 'config' }
+    $defaultData = if ($installHome) { Join-Path $installHome 'data' } else { Join-Path $root 'data' }
+    $configPath = if ($env:JORSHELL_CONFIG_PATH) { $env:JORSHELL_CONFIG_PATH } else { $defaultConfig }
+    $dataPath = if ($env:JORSHELL_DATA_PATH) { $env:JORSHELL_DATA_PATH } else { $defaultData }
     $actionsPath = if ($env:JORSHELL_ACTIONS_PATH) { $env:JORSHELL_ACTIONS_PATH } else { Join-Path $root 'actions' }
     $collectorsPath = if ($env:JORSHELL_COLLECTORS_PATH) { $env:JORSHELL_COLLECTORS_PATH } else { Join-Path $root 'assessment' 'collectors' }
 
@@ -66,6 +75,9 @@ function Get-JorConfig {
     [pscustomobject]@{
         Version     = $MyInvocation.MyCommand.Module.Version.ToString()
         RootPath    = $root
+        # Installed release: where it came from (release.json); $null for a repository checkout.
+        Release     = $release
+        InstallHome = $installHome
         ConfigPath  = $configPath
         DataPath    = $dataPath
         ActionsPath = $actionsPath

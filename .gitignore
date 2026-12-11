@@ -28,3 +28,6 @@
 # OS / editor noise
 Thumbs.db
 .DS_Store
+
+# Local release builds (build/New-JorShellRelease.ps1)
+/out/
