@@ -21,6 +21,7 @@ interface DraftProfile {
   department: string;
   jobTitle: string;
   groups: string;
+  licenses: string;
   adGroups: string;
   distributionLists: string;
   teams: string;
@@ -33,6 +34,7 @@ interface DraftDefaults {
   companyName: string;
   mailboxWaitMinutes: string;
   passwordLength: string;
+  tapLifetimeHours: string;
   ou: string;
   syncServer: string;
   remoteRoutingDomain: string;
@@ -57,6 +59,7 @@ const toDraft = (p: RoleTemplate): DraftProfile => ({
   department: p.department ?? '',
   jobTitle: p.jobTitle ?? '',
   groups: p.groups.join('\n'),
+  licenses: p.licenses.join('\n'),
   adGroups: p.adGroups.join('\n'),
   distributionLists: p.distributionLists.join('\n'),
   teams: p.teams.join('\n'),
@@ -69,6 +72,7 @@ const toDraftDefaults = (d: RoleTemplateDefaults | null): DraftDefaults => ({
   companyName: d?.companyName ?? '',
   mailboxWaitMinutes: String(d?.mailboxWaitMinutes ?? 15),
   passwordLength: String(d?.passwordLength ?? 16),
+  tapLifetimeHours: String(d?.tapLifetimeHours ?? 8),
   ou: d?.onPrem.ou ?? '',
   syncServer: d?.onPrem.syncServer ?? '',
   remoteRoutingDomain: d?.onPrem.remoteRoutingDomain ?? '',
@@ -83,6 +87,7 @@ const fromDraft = (p: DraftProfile): RoleTemplate => ({
   department: orNull(p.department),
   jobTitle: orNull(p.jobTitle),
   groups: lines(p.groups),
+  licenses: lines(p.licenses),
   adGroups: lines(p.adGroups),
   distributionLists: lines(p.distributionLists),
   teams: lines(p.teams),
@@ -95,6 +100,7 @@ const fromDraftDefaults = (d: DraftDefaults): RoleTemplateDefaults => ({
   companyName: orNull(d.companyName),
   mailboxWaitMinutes: Number(d.mailboxWaitMinutes),
   passwordLength: Number(d.passwordLength),
+  tapLifetimeHours: Number(d.tapLifetimeHours),
   onPrem: { ou: orNull(d.ou), syncServer: orNull(d.syncServer), remoteRoutingDomain: orNull(d.remoteRoutingDomain) },
 });
 
@@ -124,6 +130,8 @@ function localProblems(defaults: DraftDefaults, profiles: DraftProfile[]): strin
   if (!Number.isInteger(wait) || wait < 0 || wait > 30) problems.push('Wachten op mailbox: 0 tot en met 30 minuten.');
   const length = Number(defaults.passwordLength);
   if (!Number.isInteger(length) || length < 12 || length > 64) problems.push('Wachtwoordlengte: 12 tot en met 64 tekens.');
+  const tap = Number(defaults.tapLifetimeHours);
+  if (!Number.isInteger(tap) || tap < 1 || tap > 24) problems.push('Geldigheid toegangspas: 1 tot en met 24 uur.');
   return problems;
 }
 
@@ -181,6 +189,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
       department: '',
       jobTitle: '',
       groups: '',
+      licenses: '',
       adGroups: '',
       distributionLists: '',
       teams: '',
@@ -367,6 +376,9 @@ export function RoleTemplateEditor({ tenant }: Props) {
               {field('Wachtwoordlengte', defaults.passwordLength, (v) => setDefaults({ ...defaults, passwordLength: v }), {
                 help: '12 tot en met 64 tekens.',
               })}
+              {field('Geldigheid toegangspas (uren)', defaults.tapLifetimeHours, (v) => setDefaults({ ...defaults, tapLifetimeHours: v }), {
+                help: '1 tot en met 24, vanaf de startdatum; het TAP-beleid van de tenant kan korter zijn.',
+              })}
               {tenant.isHybrid && (
                 <>
                   {field('OU voor nieuwe accounts', defaults.ou, (v) => setDefaults({ ...defaults, ou: v }), {
@@ -449,6 +461,12 @@ export function RoleTemplateEditor({ tenant }: Props) {
                       selected.groups,
                       (v) => updateSelected({ groups: v }),
                       'Cloudgroepen, ook voor licenties via groepen. Naam, e-mailadres of object-ID.',
+                    )}
+                    {listField(
+                      'Licenties (direct)',
+                      selected.licenses,
+                      (v) => updateSelected({ licenses: v }),
+                      'Alleen zonder licenties via groepen (Entra ID P1). SKU, zoals SPB of O365_BUSINESS_PREMIUM.',
                     )}
                     {listField('Teams', selected.teams, (v) => updateSelected({ teams: v }), 'Naam of object-ID van het team.')}
                     {listField(

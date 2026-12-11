@@ -3,6 +3,29 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.17.0
+
+- Offboarding wist nooit meer een privé-apparaat. Kies je "Wissen", dan gaan alleen
+  bedrijfsapparaten terug naar de fabrieksinstellingen; privé-apparaten worden buiten gebruik
+  gesteld (de bedrijfsgegevens gaan eraf).
+- Offboarding zet extern doorsturen uit: doorsturen naar een adres buiten de organisatie en
+  inboxregels die naar buiten doorsturen. Intern doorsturen blijft staan en wordt gemeld.
+- Offboarding maakt de overnemer eigenaar van groepen en Teams waarvan de medewerker de enige
+  eigenaar was (staat standaard aan), en meldt voor wie de medewerker manager was.
+- Nieuwe keuzes bij offboarding: vergaderingen annuleren die de medewerker organiseert, en de
+  mailbox verbergen in de adreslijst.
+- Bij on- en offboarding vul je een ticketnummer en de aanvrager in. Ze komen in de run, het
+  auditlog en het offboardingrapport.
+- Onboarding kan een tijdelijke toegangspas (TAP) geven in plaats van een wachtwoord. Die werkt
+  vanaf 07:00 op de startdatum en de medewerker stelt op dag 1 MFA in. Het TAP-beleid moet aan
+  staan in de tenant; hoe lang de pas werkt, stel je in bij de functieprofielen.
+- Functieprofielen kunnen licenties ook direct toewijzen, voor tenants zonder licenties via
+  groepen. JorShell controleert in de preview of er een licentie vrij is.
+- Onboarding maakt een printbare welkomstbrief voor de manager of de nieuwe medewerker, zonder
+  inloggegevens. Nieuwe velden: kantoorlocatie en personeelsnummer.
+- Was de mailbox na een onboarding nog niet klaar, dan staat in het resultaat een knop
+  "Onboarding afronden" met alles al ingevuld.
+
 ## 0.16.0
 
 - Nieuw Start-scherm: de beveiligingsscore met trend, wat niet in orde is, en de runs en

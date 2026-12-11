@@ -32,14 +32,6 @@ else {
 Write-JorLog -Message "$($mailboxes.Count) mailbox(en) te controleren."
 $hiddenFolders = 'RSS Feeds|RSS-feeds|Conversation History|Gespreksgeschiedenis|Archive|Archief'
 
-function Get-RuleAddress($Value) {
-    foreach ($entry in @($Value)) {
-        $text = [string]$entry
-        if ($text -match '\[SMTP:([^\]]+)\]') { $Matches[1] }
-        elseif ($text) { $text }
-    }
-}
-
 $index = 0
 $suspiciousCount = 0
 foreach ($box in $mailboxes) {
@@ -55,7 +47,7 @@ foreach ($box in $mailboxes) {
         continue
     }
     foreach ($rule in $rules) {
-        $targets = @(Get-RuleAddress $rule.ForwardTo) + @(Get-RuleAddress $rule.ForwardAsAttachmentTo) + @(Get-RuleAddress $rule.RedirectTo) | Where-Object { $_ }
+        $targets = @(Get-ActionForwardTarget -Rule $rule | Where-Object { $_ })
         $external = @($targets | Where-Object { $_ -match '@([^@]+)$' -and $domains -notcontains $Matches[1].ToLowerInvariant() })
         $actions = [System.Collections.Generic.List[string]]::new()
         $reasons = [System.Collections.Generic.List[string]]::new()

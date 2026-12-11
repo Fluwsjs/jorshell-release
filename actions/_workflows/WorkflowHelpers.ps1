@@ -9,7 +9,7 @@
 param()
 
 $WorkflowGuidPattern = '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
-$WorkflowUserFields = 'id,displayName,givenName,surname,userPrincipalName,mail,accountEnabled,department,jobTitle,mobilePhone,companyName,usageLocation,employeeHireDate,createdDateTime,onPremisesSyncEnabled'
+$WorkflowUserFields = 'id,displayName,givenName,surname,userPrincipalName,mail,accountEnabled,department,jobTitle,mobilePhone,companyName,officeLocation,employeeId,usageLocation,employeeHireDate,createdDateTime,onPremisesSyncEnabled'
 $WorkflowGroupFields = 'id,displayName,mail,groupTypes,mailEnabled,securityEnabled,onPremisesSyncEnabled,resourceProvisioningOptions'
 
 function ConvertTo-WorkflowNamePart {
@@ -175,8 +175,8 @@ function Resolve-WorkflowGroup {
 function Resolve-WorkflowProfileObject {
     <#
     .SYNOPSIS
-        Resolves the groups, teams, distribution lists and shared mailboxes of a job profile.
-        Collects every problem and throws once with all of them.
+        Resolves the groups, directly assigned licences, teams, distribution lists and shared
+        mailboxes of a job profile. Collects every problem and throws once with all of them.
     #>
     [CmdletBinding()]
     param(
@@ -188,7 +188,19 @@ function Resolve-WorkflowProfileObject {
     )
 
     $problems = [System.Collections.Generic.List[string]]::new()
-    $result = [ordered]@{ Groups = @(); Teams = @(); DistributionLists = @(); SharedMailboxes = @() }
+    $result = [ordered]@{ Groups = @(); Licenses = @(); Teams = @(); DistributionLists = @(); SharedMailboxes = @() }
+
+    if (@($Template.licenses).Count -gt 0) {
+        $skus = @(Invoke-JorGraph -JorContext $JorContext -Uri 'subscribedSkus?$select=skuId,skuPartNumber,prepaidUnits,consumedUnits' -All)
+        $result.Licenses = @(foreach ($name in @($Template.licenses)) {
+                $sku = @($skus | Where-Object { [string]$_.skuPartNumber -eq $name -or [string]$_.skuId -eq $name }) | Select-Object -First 1
+                if (-not $sku) {
+                    $problems.Add("Licentie '$name' heeft de tenant niet. Wel: $((@($skus.skuPartNumber) | Sort-Object) -join ', ').")
+                    continue
+                }
+                [pscustomobject]@{ SkuId = [string]$sku.skuId; Name = [string]$sku.skuPartNumber; Free = [int]$sku.prepaidUnits.enabled - [int]$sku.consumedUnits }
+            })
+    }
 
     $groups = foreach ($name in @($Template.groups)) {
         try {

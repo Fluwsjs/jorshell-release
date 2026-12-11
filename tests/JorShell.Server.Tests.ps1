@@ -287,7 +287,7 @@ Describe 'Workflow API handlers (phase 6)' {
         Mock -ModuleName JorShell.Server Find-JorTenantProfile { if ($Id -eq 'contoso') { [pscustomobject]@{ id = 'contoso' } } }
         Mock -ModuleName JorShell.Server Get-JorRoleTemplate {
             [pscustomobject]@{
-                Profiles = @([pscustomobject]@{ id = 'verkoop'; name = 'Verkoop'; description = $null; department = 'Verkoop'; jobTitle = $null; groups = @('SG'); adGroups = @(); distributionLists = @(); sharedMailboxes = @([pscustomobject]@{ mailbox = 'info@x'; sendAs = $false }); teams = @() })
+                Profiles = @([pscustomobject]@{ id = 'verkoop'; name = 'Verkoop'; description = $null; department = 'Verkoop'; jobTitle = $null; groups = @('SG'); licenses = @('SPB'); adGroups = @(); distributionLists = @(); sharedMailboxes = @([pscustomobject]@{ mailbox = 'info@x'; sendAs = $false }); teams = @() })
                 Defaults = [ordered]@{ usageLocation = 'NL' }
                 Problems = @('Profiel 2: id ontbreekt')
             }
@@ -296,6 +296,7 @@ Describe 'Workflow API handlers (phase 6)' {
         $result.StatusCode | Should -Be 200
         $result.Body.profiles[0].id | Should -Be 'verkoop'
         $result.Body.profiles[0].sharedMailboxes[0].mailbox | Should -Be 'info@x'
+        @($result.Body.profiles[0].licenses) | Should -Be @('SPB')
         $result.Body.defaults.usageLocation | Should -Be 'NL'
         @($result.Body.problems) | Should -Be @('Profiel 2: id ontbreekt')
         (Invoke-JorApiHandler -Name RoleTemplateList -Id 'fabrikam').StatusCode | Should -Be 404

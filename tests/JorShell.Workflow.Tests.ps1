@@ -32,6 +32,7 @@ BeforeAll {
                     }
                     [ordered]@{ id = 'kapot'; name = 'Kapot'; groups = @('Bestaat-Niet', 'Dynamisch') }
                     [ordered]@{ id = 'basis'; name = 'Basis'; groups = @('LIC-E3') }
+                    [ordered]@{ id = 'direct'; name = 'Direct'; licenses = @('SPE_E3'); teams = @('Team Verkoop') }
                 )
             }
         }
@@ -75,6 +76,16 @@ BeforeAll {
             Groups      = $groups
             Members     = $members
             Managers    = @{ 'u-piet' = 'u-maria' }
+            # Piet is the only owner of the team; the security group has a second owner.
+            Owners      = @{ 'g-team' = [System.Collections.Generic.HashSet[string]]@('u-piet'); 'g-sales' = [System.Collections.Generic.HashSet[string]]@('u-piet', 'u-jan-old') }
+            Reports     = @{ 'u-piet' = @('u-jan-old') }
+            Skus        = @(
+                [pscustomobject]@{ skuId = 'sku-e3'; skuPartNumber = 'SPE_E3'; prepaidUnits = [pscustomobject]@{ enabled = 10 }; consumedUnits = 3 }
+                [pscustomobject]@{ skuId = 'sku-visio'; skuPartNumber = 'VISIOCLIENT'; prepaidUnits = [pscustomobject]@{ enabled = 2 }; consumedUnits = 2 }
+            )
+            TapPolicy   = [pscustomobject]@{ state = 'enabled'; minimumLifetimeInMinutes = 60; maximumLifetimeInMinutes = 480; isUsableOnce = $false; includeTargets = @([pscustomobject]@{ id = 'all_users' }) }
+            Taps        = @{}
+            Rules       = @{ 'piet@contoso.example' = [System.Collections.Generic.List[object]]::new() }
             Methods     = @{ 'u-piet' = [System.Collections.Generic.List[object]]@(
                     [pscustomobject]@{ '@odata.type' = '#microsoft.graph.passwordAuthenticationMethod'; id = 'pw' }
                     [pscustomobject]@{ '@odata.type' = '#microsoft.graph.phoneAuthenticationMethod'; id = 'ph1' }
@@ -90,7 +101,7 @@ BeforeAll {
             # Exchange Online
             Mailboxes   = [ordered]@{
                 'info@contoso.example' = [pscustomobject]@{ PrimarySmtpAddress = 'info@contoso.example'; DisplayName = 'Info'; RecipientTypeDetails = 'SharedMailbox' }
-                'piet@contoso.example' = [pscustomobject]@{ PrimarySmtpAddress = 'piet@contoso.example'; DisplayName = 'Piet'; RecipientTypeDetails = 'UserMailbox'; ArchiveStatus = 'None'; LitigationHoldEnabled = $false; ForwardingAddress = $null; ForwardingSmtpAddress = $null }
+                'piet@contoso.example' = [pscustomobject]@{ PrimarySmtpAddress = 'piet@contoso.example'; DisplayName = 'Piet'; RecipientTypeDetails = 'UserMailbox'; ArchiveStatus = 'None'; LitigationHoldEnabled = $false; ForwardingAddress = $null; ForwardingSmtpAddress = $null; HiddenFromAddressListsEnabled = $false }
             }
             MailboxBytes = 2GB
             Permissions = [System.Collections.Generic.List[object]]::new()
@@ -163,7 +174,16 @@ BeforeAll {
         $findUser = { param($Key) @($s.Users.Values | Where-Object { $_.id -eq $Key -or $_.userPrincipalName -eq $Key }) | Select-Object -First 1 }
         switch -Regex ($path) {
             '^domains$' { return @([pscustomobject]@{ id = 'contoso.example'; isVerified = $true }, [pscustomobject]@{ id = 'contoso.onmicrosoft.com'; isVerified = $true }) }
-            '^subscribedSkus$' { return @([pscustomobject]@{ skuId = 'sku-e3'; skuPartNumber = 'SPE_E3' }, [pscustomobject]@{ skuId = 'sku-visio'; skuPartNumber = 'VISIOCLIENT' }) }
+            '^subscribedSkus$' { return @($s.Skus) }
+            '^policies/authenticationMethodsPolicy/authenticationMethodConfigurations/TemporaryAccessPass$' { return $s.TapPolicy }
+            '^users/([^/]+)/authentication/temporaryAccessPassMethods$' {
+                $id = $Matches[1]
+                if ($Method -eq 'POST') {
+                    $s.Taps[$id] = [pscustomobject]@{ id = 'tap1'; temporaryAccessPass = 'TAP-GEHEIM-1'; startDateTime = $Body['startDateTime']; lifetimeInMinutes = $Body['lifetimeInMinutes']; methodUsabilityReason = 'NotYetValid' }
+                    return $s.Taps[$id]
+                }
+                return @($s.Taps[$id] | Where-Object { $_ })
+            }
             '^users$' {
                 $id = "u-new-$(++$s.NewId)"
                 $s.Passwords[$Body.userPrincipalName] = $Body.passwordProfile.password
@@ -190,9 +210,14 @@ BeforeAll {
             '^users/([^/]+)/revokeSignInSessions$' { return [pscustomobject]@{ value = $true } }
             '^users/([^/]+)/assignLicense$' {
                 $user = $s.Users[$Matches[1]]
-                $user.assignedLicenses = @($user.assignedLicenses | Where-Object { $_.skuId -notin $Body.removeLicenses })
+                $user.assignedLicenses = @($user.assignedLicenses | Where-Object { $_.skuId -notin $Body.removeLicenses }) + @($Body.addLicenses | ForEach-Object { [pscustomobject]@{ skuId = $_.skuId } })
                 return $user
             }
+            '^users/([^/]+)/ownedObjects$' {
+                $id = $Matches[1]
+                return @($s.Groups.Values | Where-Object { $s.Owners[$_.id] -and $s.Owners[$_.id].Contains($id) } | Select-Object *, @{ n = '@odata.type'; e = { '#microsoft.graph.group' } })
+            }
+            '^users/([^/]+)/directReports$' { $id = $Matches[1]; return @($s.Reports[$id] | Where-Object { $_ } | ForEach-Object { $s.Users[$_] }) }
             '^users/([^/]+)/drive$' { $d = $s.Drive[$Matches[1]]; if (-not $d) { & $notFound }; return $d }
             '^users/([^/]+)$' {
                 $user = & $findUser $Matches[1]
@@ -204,6 +229,8 @@ BeforeAll {
             }
             '^drives/([^/]+)/root/permissions$' { return @($s.DriveShares | ForEach-Object { [pscustomobject]@{ grantedToV2 = [pscustomobject]@{ user = [pscustomobject]@{ id = $_ } } } }) }
             '^drives/([^/]+)/root/invite$' { $s.DriveShares.Add(($s.Users.Values | Where-Object { $_.userPrincipalName -eq $Body.recipients[0].email -or $_.mail -eq $Body.recipients[0].email }).id); return }
+            '^groups/([^/]+)/owners$' { return @($s.Owners[$Matches[1]] | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ id = $_ } }) }
+            '^groups/([^/]+)/owners/\$ref$' { $null = $s.Owners[$Matches[1]].Add((($Body.'@odata.id') -split '/')[-1]); return }
             '^groups/([^/]+)/members/\$ref$' { $null = $s.Members[$Matches[1]].Add((($Body.'@odata.id') -split '/')[-1]); return }
             '^groups/([^/]+)/members/([^/]+)/\$ref$' { $null = $s.Members[$Matches[1]].Remove($Matches[2]); return }
             '^groups/([^/]+)$' { $g = $s.Groups[$Matches[1]]; if (-not $g) { & $notFound }; return $g }
@@ -278,11 +305,22 @@ BeforeAll {
         $null = $s.Members[$group.id].Remove((@($s.Users.Values | Where-Object { $_.userPrincipalName -eq $Member })[0]).id)
     }
     function Set-Mailbox {
-        param($Identity, $Type, $ForwardingAddress, $DeliverToMailboxAndForward)
+        param($Identity, $Type, $ForwardingAddress, $DeliverToMailboxAndForward, $ForwardingSmtpAddress, $HiddenFromAddressListsEnabled)
         $mailbox = $global:JorWfState.Mailboxes[$Identity]
         if ($Type) { $mailbox.RecipientTypeDetails = "$($Type)Mailbox"; $global:JorWfState.Exchange.Add("Type $Identity $Type") }
         if ($ForwardingAddress) { $mailbox.ForwardingAddress = $ForwardingAddress; $global:JorWfState.Exchange.Add("Forward $Identity $ForwardingAddress") }
+        if ($PSBoundParameters.ContainsKey('ForwardingSmtpAddress')) { $mailbox.ForwardingSmtpAddress = $ForwardingSmtpAddress; $global:JorWfState.Exchange.Add("ForwardSmtp $Identity '$ForwardingSmtpAddress'") }
+        if ($HiddenFromAddressListsEnabled) { $mailbox.HiddenFromAddressListsEnabled = $true; $global:JorWfState.Exchange.Add("Hidden $Identity") }
     }
+    function Get-AcceptedDomain { @([pscustomobject]@{ DomainName = 'contoso.example' }) }
+    function Get-InboxRule { param($Mailbox) @($global:JorWfState.Rules[$Mailbox]) }
+    function Disable-InboxRule {
+        param($Identity, $Mailbox, [switch]$Force)
+        $rule = @($global:JorWfState.Rules[$Mailbox] | Where-Object { $_.RuleIdentity -eq $Identity })[0]
+        $rule.Enabled = $false
+        $global:JorWfState.Exchange.Add("RuleOff $Mailbox $($rule.Name)")
+    }
+    function Remove-CalendarEvents { param($Identity, [switch]$CancelOrganizedMeetings, $QueryWindowInDays) $global:JorWfState.Exchange.Add("Cancel $Identity $QueryWindowInDays") }
     function Get-MailboxAutoReplyConfiguration { param($Identity) [pscustomobject]@{ AutoReplyState = $(if ($global:JorWfState.AutoReply[$Identity]) { 'Enabled' } else { 'Disabled' }); ExternalMessage = $global:JorWfState.AutoReply[$Identity] } }
     function Set-MailboxAutoReplyConfiguration {
         param($Identity, $AutoReplyState, $InternalMessage, $ExternalMessage, $ExternalAudience)
@@ -300,7 +338,7 @@ BeforeAll {
     }
     function New-ADUser {
         param($Name, $DisplayName, $GivenName, $Surname, $UserPrincipalName, $SamAccountName, $EmailAddress, $Path, $AccountPassword, $Enabled, $ChangePasswordAtLogon,
-            $Department, $Title, $Company, $MobilePhone, $Manager, $Server, $Credential)
+            $Department, $Title, $Company, $MobilePhone, $Office, $EmployeeID, $Manager, $Server, $Credential)
         $s = $global:JorWfState
         $s.Ad.Add("New $UserPrincipalName in $Path manager=$Manager")
         $s.AdUsers[$UserPrincipalName] = [pscustomobject]@{
@@ -341,7 +379,9 @@ Describe 'On- and offboarding (phase 6)' {
     Describe 'Get-JorRoleTemplate' {
         It 'reads the profiles of a tenant with defaults' {
             $all = Get-JorRoleTemplate -Tenant 'contoso-test'
-            @($all.Profiles.id) | Should -Be @('verkoop', 'kapot', 'basis')
+            @($all.Profiles.id) | Should -Be @('verkoop', 'kapot', 'basis', 'direct')
+            @(($all.Profiles | Where-Object id -EQ 'direct').licenses) | Should -Be @('SPE_E3')
+            $all.Defaults.tapLifetimeHours | Should -Be 8
             $all.Defaults.usageLocation | Should -Be 'NL'
             $all.Defaults.upnFormat | Should -Be '{voornaam}.{achternaam}'
             $all.Defaults.passwordLength | Should -Be 16
@@ -428,8 +468,8 @@ Describe 'On- and offboarding (phase 6)' {
         It 'plans every step in the preview without changing anything' {
             $rows = Invoke-TestWorkflow 'workflow.onboarding' $parameters -Preview
             $lastError | Should -BeNullOrEmpty
-            @($rows.Onderdeel) | Should -Be @('Gegevens en UPN controleren', 'Account aanmaken', 'Attributen', 'Manager', 'Groepslidmaatschappen (licenties via groepen)', 'Teams', 'Wachten op mailbox', 'Distributielijsten', 'Gedeelde mailboxen', 'Samenvatting en inloggegevens')
-            @($rows.Status) | Should -Be @('Gelukt', 'Gepland', 'Overgeslagen', 'Gepland', 'Gepland', 'Gepland', 'Gepland', 'Gepland', 'Gepland', 'Gepland')
+            @($rows.Onderdeel) | Should -Be @('Gegevens en UPN controleren', 'Account aanmaken', 'Attributen', 'Manager', 'Licenties (direct)', 'Groepslidmaatschappen (licenties via groepen)', 'Teams', 'Tijdelijke toegangspas', 'Wachten op mailbox', 'Distributielijsten', 'Gedeelde mailboxen', 'Samenvatting, inloggegevens en welkomstbrief')
+            @($rows.Status) | Should -Be @('Gelukt', 'Gepland', 'Overgeslagen', 'Gepland', 'Overgeslagen', 'Gepland', 'Gepland', 'Overgeslagen', 'Gepland', 'Gepland', 'Gepland', 'Gepland')
             $rows[0].Details | Should -Match 'UPN jan\.jansen2@contoso\.example'
             $rows[0].Details | Should -Match 'jan\.jansen@contoso\.example is al in gebruik'
             $state.Writes | Should -BeNullOrEmpty
@@ -460,6 +500,15 @@ Describe 'On- and offboarding (phase 6)' {
             $secrets[0].value.Length | Should -Be 16
             ($lastLog.message -join "`n") | Should -Not -Match ([regex]::Escape($secrets[0].value))
             ($rows | ConvertTo-Json) | Should -Not -Match ([regex]::Escape($secrets[0].value))
+
+            @($files.name) | Should -Be @('welkom-janjansen2.html')
+            $letter = Get-Content -LiteralPath $files[0].path -Raw
+            $letter | Should -Match 'Welkom bij Contoso, Jan'
+            $letter | Should -Match 'jan\.jansen2@contoso\.example'
+            $letter | Should -Match 'Teams:</strong> Team Verkoop'
+            $letter | Should -Match 'tijdelijke wachtwoord'
+            $letter | Should -Not -Match ([regex]::Escape($secrets[0].value))
+            $letter | Should -Not -Match '(src|href)="http'
         }
 
         It 'skips everything on a second run and shows no new password' {
@@ -468,8 +517,8 @@ Describe 'On- and offboarding (phase 6)' {
             $rows = Invoke-TestWorkflow 'workflow.onboarding' $parameters
             $lastError | Should -BeNullOrEmpty
             $rows[0].Details | Should -Match 'Bestaande account .* wordt gebruikt'
-            @($rows[1..8].Status | Select-Object -Unique) | Should -Be @('Overgeslagen')
-            $rows[9].Details | Should -Match 'bestond al: geen nieuw wachtwoord'
+            @($rows[1..10].Status | Select-Object -Unique) | Should -Be @('Overgeslagen')
+            $rows[11].Details | Should -Match 'Bestond al: geen nieuw wachtwoord'
             $state.Writes | Should -BeNullOrEmpty
             $state.Exchange | Should -BeNullOrEmpty
             $secrets | Should -BeNullOrEmpty
@@ -499,6 +548,48 @@ Describe 'On- and offboarding (phase 6)' {
             $lastError | Should -BeNullOrEmpty
             @($done.Status) | Should -Be @('Gelukt', 'Overgeslagen', 'Overgeslagen', 'Gelukt', 'Gelukt', 'Gelukt')
             $state.Exchange | Should -Contain 'DL+ jan.jansen2@contoso.example -> verkoop@contoso.example'
+        }
+
+        It 'gives a Temporary Access Pass from the start date and assigns licences directly' {
+            $run = @{ FirstName = 'Zoë'; LastName = 'de Vries'; RoleTemplate = 'direct'; StartDate = '2099-01-05'; SignInMethod = 'tap'; OfficeLocation = 'Utrecht'; EmployeeId = 'P-1234'; Ticket = 'INC-1' }
+            $preview = Invoke-TestWorkflow 'workflow.onboarding' $run -Preview
+            $lastError | Should -BeNullOrEmpty
+            @(Get-TestChange planned).operation | Should -Contain 'Licenties toewijzen: SPE_E3'
+            @(Get-TestChange planned).operation | Should -Contain 'Tijdelijke toegangspas maken (geldig vanaf 5 januari 2099 07:00, 8 uur)'
+
+            $rows = Invoke-TestWorkflow 'workflow.onboarding' $run
+            $lastError | Should -BeNullOrEmpty
+            $preview.Count | Should -Be $rows.Count
+            $user = @($state.Users.Values | Where-Object { $_.userPrincipalName -eq 'zoe.devries@contoso.example' })[0]
+            @($user.assignedLicenses.skuId) | Should -Be @('sku-e3')
+            $user.officeLocation | Should -Be 'Utrecht'
+            $user.employeeId | Should -Be 'P-1234'
+            $state.Taps[$user.id].lifetimeInMinutes | Should -Be 480
+            $state.Taps[$user.id].startDateTime | Should -Match '^2099-01-0[45]T\d\d:00:00Z$'
+            @($secrets.name) | Should -Be @('Tijdelijke toegangspas') -Because 'the random password of a TAP onboarding is never shown'
+            $secrets[0].value | Should -Be 'TAP-GEHEIM-1'
+            $rows[-1].Details | Should -Match 'Ticket INC-1'
+            $letter = Get-Content -LiteralPath $files[0].path -Raw
+            $letter | Should -Match 'tijdelijke toegangspas'
+            $letter | Should -Not -Match 'TAP-GEHEIM-1'
+
+            $secrets.Clear(); $state.Writes.Clear()
+            $again = Invoke-TestWorkflow 'workflow.onboarding' $run
+            $lastError | Should -BeNullOrEmpty
+            ($again | Where-Object Onderdeel -EQ 'Tijdelijke toegangspas').Details | Should -Match 'Heeft al een tijdelijke toegangspas'
+            ($again | Where-Object Onderdeel -EQ 'Licenties (direct)').Status | Should -Be 'Overgeslagen'
+            $secrets | Should -BeNullOrEmpty
+            $state.Writes | Should -BeNullOrEmpty
+        }
+
+        It 'stops in the preview when the TAP policy is off or no licence is free' {
+            $state.TapPolicy.state = 'disabled'
+            $null = Invoke-TestWorkflow 'workflow.onboarding' @{ FirstName = 'Zoë'; LastName = 'de Vries'; RoleTemplate = 'basis'; SignInMethod = 'tap' } -Preview
+            $lastError | Should -Match 'Tijdelijke toegangspassen staan uit'
+            $state.Skus[0].consumedUnits = 10
+            $null = Invoke-TestWorkflow 'workflow.onboarding' @{ FirstName = 'Zoë'; LastName = 'de Vries'; RoleTemplate = 'direct' } -Preview
+            $lastError | Should -Match 'Geen vrije licentie SPE_E3'
+            $state.Writes | Should -BeNullOrEmpty
         }
 
         It 'stops before changing anything when the profile does not match the tenant' {
@@ -576,8 +667,11 @@ Describe 'On- and offboarding (phase 6)' {
         It 'plans the offboarding in the preview without writing anything' {
             $rows = Invoke-TestWorkflow 'workflow.offboarding' $parameters -Preview
             $lastError | Should -BeNullOrEmpty
-            $rows.Count | Should -Be 15
+            $rows.Count | Should -Be 19
             $rows[0].Details | Should -Match 'Overnemer: de manager, Maria Manager'
+            $rows[0].Details | Should -Match 'Enige eigenaar van 1 groep\(en\): Team Verkoop'
+            $rows[0].Details | Should -Match 'manager van 1 medewerker'
+            ($rows | Where-Object Onderdeel -EQ 'Eigenaarschap naar overnemer').Status | Should -Be 'Gepland'
             ($rows | Where-Object Onderdeel -EQ 'Offboardingrapport').Status | Should -Be 'Gepland'
             $state.Writes | Should -BeNullOrEmpty
             $state.Exchange | Should -BeNullOrEmpty
@@ -603,6 +697,9 @@ Describe 'On- and offboarding (phase 6)' {
             @($piet.assignedLicenses.skuId) | Should -Be @('sku-e3') -Because 'only the direct licence is removed; E3 comes from the group'
             $state.Writes | Should -Contain 'POST deviceManagement/managedDevices/d1/retire'
             ($rows | Where-Object Onderdeel -EQ 'Uit groepen halen').Details | Should -Match 'Dynamisch: dynamisch'
+            $state.Owners['g-team'].Contains('u-maria') | Should -BeTrue
+            $state.Members['g-team'].Contains('u-maria') | Should -BeTrue -Because 'a team owner must also be a member'
+            $state.Owners['g-sales'].Contains('u-maria') | Should -BeFalse -Because 'the group has another owner'
 
             $snapshot = Get-ChildItem -LiteralPath $env:JORSHELL_DATA_PATH -Recurse -Filter 'snapshot.json' | Select-Object -First 1
             $saved = Get-Content -LiteralPath $snapshot.FullName -Raw | ConvertFrom-Json
@@ -614,6 +711,8 @@ Describe 'On- and offboarding (phase 6)' {
             $html | Should -Match 'Piet &lt;Vertrek&gt;'
             $html | Should -Not -Match '<Vertrek>'
             $html | Should -Match 'Sessies intrekken'
+            $html | Should -Match 'Team Verkoop \(enige eigenaar\)'
+            $html | Should -Match 'Jan Jansen \(jan.jansen@contoso.example\)'
             $html | Should -Not -Match '(src|href)="http'
         }
 
@@ -622,10 +721,63 @@ Describe 'On- and offboarding (phase 6)' {
             $state.Writes.Clear(); $state.Exchange.Clear()
             $rows = Invoke-TestWorkflow 'workflow.offboarding' $parameters
             $lastError | Should -BeNullOrEmpty
-            foreach ($name in 'Aanmelden blokkeren', 'MFA-methodes verwijderen', 'Automatisch antwoord', 'Mail doorsturen naar overnemer', 'OneDrive-toegang voor overnemer', 'Licenties verwijderen') {
+            foreach ($name in 'Aanmelden blokkeren', 'MFA-methodes verwijderen', 'Extern doorsturen uitzetten', 'Automatisch antwoord', 'Mail doorsturen naar overnemer', 'OneDrive-toegang voor overnemer', 'Eigenaarschap naar overnemer', 'Licenties verwijderen') {
                 ($rows | Where-Object Onderdeel -EQ $name).Status | Should -Be 'Overgeslagen' -Because $name
             }
             $state.Exchange | Should -BeNullOrEmpty
+            @($state.Writes | Where-Object { $_ -match '/owners/' }) | Should -BeNullOrEmpty
+        }
+
+        It 'switches off external forwarding, keeps internal forwarding and never wipes a private device' {
+            $state.Mailboxes['piet@contoso.example'].ForwardingSmtpAddress = 'smtp:piet.prive@gmail.example'
+            foreach ($rule in @(
+                    @{ Name = 'Naar prive'; RuleIdentity = '101'; Enabled = $true; ForwardTo = @('"Piet" [SMTP:piet.prive@gmail.example]') }
+                    @{ Name = 'Naar Maria'; RuleIdentity = '102'; Enabled = $true; RedirectTo = @('maria@contoso.example') }
+                    @{ Name = 'Oud'; RuleIdentity = '103'; Enabled = $false; ForwardAsAttachmentTo = @('[SMTP:oud@extern.example]') }
+                    @{ Name = 'Map'; RuleIdentity = '104'; Enabled = $true; MoveToFolder = 'Inbox\Nieuws' }
+                )) {
+                $fields = @{ ForwardTo = $null; RedirectTo = $null; ForwardAsAttachmentTo = $null }
+                foreach ($key in $rule.Keys) { $fields[$key] = $rule[$key] }
+                $state.Rules['piet@contoso.example'].Add([pscustomobject]$fields)
+            }
+            $state.Devices['u-piet'] += [pscustomobject]@{ id = 'd2'; deviceName = 'IPHONE-PIET'; operatingSystem = 'iOS'; managedDeviceOwnerType = 'personal'; managementState = 'managed' }
+            $run = @{ User = 'piet@contoso.example'; DeviceAction = 'wipe'; CancelMeetings = $true; HideFromAddressList = $true; Ticket = ' INC-4711 '; RequestedBy = 'HR' }
+
+            $preview = Invoke-TestWorkflow 'workflow.offboarding' $run -Preview
+            $lastError | Should -BeNullOrEmpty
+            $state.Exchange | Should -BeNullOrEmpty
+            (Get-TestChange 'planned').operation | Should -Contain 'Wissen (fabrieksinstellingen): LAPTOP-PIET (Windows, bedrijf)'
+            (Get-TestChange 'planned').operation | Should -Contain 'Buiten gebruik stellen: IPHONE-PIET (iOS, privé)'
+
+            $rows = Invoke-TestWorkflow 'workflow.offboarding' $run
+            $lastError | Should -BeNullOrEmpty
+            $preview.Count | Should -Be $rows.Count
+            $mailbox = $state.Mailboxes['piet@contoso.example']
+            $mailbox.ForwardingSmtpAddress | Should -BeNullOrEmpty
+            $mailbox.HiddenFromAddressListsEnabled | Should -BeTrue
+            $state.Exchange | Should -Contain 'RuleOff piet@contoso.example Naar prive'
+            $state.Exchange | Should -Not -Contain 'RuleOff piet@contoso.example Naar Maria'
+            $state.Exchange | Should -Not -Contain 'RuleOff piet@contoso.example Oud'
+            $state.Exchange | Should -Contain 'Cancel piet@contoso.example 1825'
+            ($rows | Where-Object Onderdeel -EQ 'Extern doorsturen uitzetten').Details | Should -Match "'Naar Maria' stuurt intern door"
+            $state.Writes | Should -Contain 'POST deviceManagement/managedDevices/d1/wipe'
+            $state.Writes | Should -Contain 'POST deviceManagement/managedDevices/d2/retire'
+            $state.Writes | Should -Not -Contain 'POST deviceManagement/managedDevices/d2/wipe'
+            ($rows | Where-Object Onderdeel -EQ 'Intune-apparaten').Details | Should -Match '1 privé-apparaat'
+
+            $snapshot = Get-ChildItem -LiteralPath $env:JORSHELL_DATA_PATH -Recurse -Filter 'snapshot.json' | Sort-Object FullName | Select-Object -Last 1
+            $saved = Get-Content -LiteralPath $snapshot.FullName -Raw | ConvertFrom-Json
+            $saved.request.ticket | Should -Be 'INC-4711'
+            @($saved.forwardingRules.name) | Should -Be @('Naar prive', 'Naar Maria', 'Oud')
+            $html = Get-Content -LiteralPath $files[0].path -Raw
+            $html | Should -Match 'ticket INC-4711'
+            $html | Should -Match 'aangevraagd door HR'
+            $html | Should -Match 'Naar prive: naar piet.prive@gmail.example \(extern\)'
+
+            $state.Exchange.Clear()
+            $null = Invoke-TestWorkflow 'workflow.offboarding' $run
+            $lastError | Should -BeNullOrEmpty
+            @($state.Exchange | Where-Object { $_ -notlike 'Cancel *' }) | Should -BeNullOrEmpty -Because 'forwarding and the address list are already done'
         }
 
         It 'keeps licences when the shared mailbox needs one' {
@@ -651,9 +803,11 @@ Describe 'On- and offboarding (phase 6)' {
             $state.Users['u-piet'] | Add-Member -NotePropertyName onPremisesSecurityIdentifier -NotePropertyValue 'S-1-5-21-77' -Force
             $state.AdUsers['piet@contoso.example'] = [pscustomobject]@{ UserPrincipalName = 'piet@contoso.example'; SamAccountName = 'piet'; SID = 'S-1-5-21-77'; DistinguishedName = 'CN=Piet,OU=Medewerkers'; Enabled = $true; MemberOf = @() }
             $null = $state.Members['g-synced'].Add('u-piet')
-            $rows = Invoke-TestWorkflow 'workflow.offboarding' @{ User = 'piet@contoso.example' } -Hybrid
+            $rows = Invoke-TestWorkflow 'workflow.offboarding' @{ User = 'piet@contoso.example'; HideFromAddressList = $true } -Hybrid
             $lastError | Should -BeNullOrEmpty
             $state.Ad | Should -Contain 'Disable CN=Piet,OU=Medewerkers'
+            @($state.Ad | Where-Object { $_ -eq 'Exchange piet@contoso.example' }).Count | Should -Be 2 -Because 'the remote mailbox is made shared and hidden on-premises'
+            $state.Exchange | Should -Not -Contain 'Hidden piet@contoso.example'
             $state.Ad | Should -Contain 'Reset CN=Piet,OU=Medewerkers'
             $state.Ad | Should -Contain 'GroupRemove CN=Piet,OU=Medewerkers -> S-1-5-21-9'
             $state.Ad | Should -Contain 'Sync aadc01'

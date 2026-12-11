@@ -612,6 +612,7 @@ function Workspace({
                     onToggleCollapsed={() => setResultCollapsed((value) => !value)}
                     onCancel={runs.cancel}
                     onOpenUser={(upn) => setView({ kind: 'user', user: upn })}
+                    onOpenAction={openActionWith}
                   />
                 )}
               </main>

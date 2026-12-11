@@ -284,3 +284,22 @@ function Get-ActionProperty {
     $property = $InputObject.PSObject.Properties[$Name]
     if ($property) { $property.Value } else { $null }
 }
+
+function Get-ActionForwardTarget {
+    <#
+    .SYNOPSIS
+        The addresses an inbox rule forwards or redirects to (ForwardTo, ForwardAsAttachmentTo, RedirectTo).
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]
+        $Rule
+    )
+
+    foreach ($entry in @($Rule.ForwardTo) + @($Rule.ForwardAsAttachmentTo) + @($Rule.RedirectTo)) {
+        $text = [string]$entry
+        if ($text -match '\[SMTP:([^\]]+)\]') { $Matches[1] }
+        elseif ($text) { $text }
+    }
+}

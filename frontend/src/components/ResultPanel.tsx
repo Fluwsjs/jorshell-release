@@ -23,7 +23,18 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../api';
-import type { ChangeStatus, ChangeSummary, ExportFormat, LogEntry, RunChange, RunRecord, RunSecret, RunStatus, Tenant } from '../types';
+import type {
+  ChangeStatus,
+  ChangeSummary,
+  ExportFormat,
+  LogEntry,
+  Row,
+  RunChange,
+  RunRecord,
+  RunSecret,
+  RunStatus,
+  Tenant,
+} from '../types';
 import type { RunView } from '../lib/useRun';
 import { useLocalStorage } from '../lib/useLocalStorage';
 import { cx, formatDuration, formatTime } from '../lib/util';
@@ -31,6 +42,7 @@ import { ChangeStatusBadge, TenantChip, WhatIfBadge } from './Badges';
 import { DataTable } from './DataTable';
 import { EmptyState } from './EmptyState';
 import { TableSkeleton } from './Table';
+import { Banner, buttonClass } from './ui';
 
 export type ResultTab = 'result' | 'changes' | 'log';
 
@@ -45,6 +57,8 @@ interface Props {
   onCancel: () => void;
   /** Opens a user from the result table in Gebruiker 360°. */
   onOpenUser?: (upn: string) => void;
+  /** Opens an action with values filled in, for the next step a workflow left open. */
+  onOpenAction?: (actionId: string, values: Record<string, unknown>) => void;
 }
 
 const EXPORTS: { format: ExportFormat; label: string }[] = [
@@ -59,7 +73,18 @@ const isColumnChoice = (value: unknown): value is Record<string, string[]> =>
   !Array.isArray(value) &&
   Object.values(value).every((list) => Array.isArray(list) && list.every((item) => typeof item === 'string'));
 
-export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, onToggleCollapsed, onCancel, onOpenUser }: Props) {
+export function ResultPanel({
+  run,
+  tenant,
+  tab,
+  onTabChange,
+  height,
+  collapsed,
+  onToggleCollapsed,
+  onCancel,
+  onOpenUser,
+  onOpenAction,
+}: Props) {
   const [filter, setFilter] = useState('');
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -235,6 +260,7 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
           {tab === 'result' ? (
             <>
               {record && <RunOutputs key={record.runId} record={record} />}
+              {record && onOpenAction && <FollowUp record={record} rows={rows} onOpenAction={onOpenAction} />}
               <ResultView run={run} columns={visibleColumns} filter={filter} onOpenUser={onOpenUser} />
             </>
           ) : tab === 'changes' && showChanges && run ? (
@@ -615,6 +641,41 @@ function RunOutputs({ record }: { record: RunRecord }) {
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** An onboarding whose mailbox was not there yet: a button that opens 'Onboarding afronden' for that account. */
+function FollowUp({
+  record,
+  rows,
+  onOpenAction,
+}: {
+  record: RunRecord;
+  rows: Row[];
+  onOpenAction: (actionId: string, values: Record<string, unknown>) => void;
+}) {
+  if (record.action !== 'workflow.onboarding' || record.whatIf || record.status !== 'success') return null;
+  const waiting = rows.some((row) => row.Onderdeel === 'Wachten op mailbox' && String(row.Details ?? '').includes('Onboarding afronden'));
+  // The first step of the onboarding names the account: "UPN jan@contoso.nl, profiel ...".
+  const upn = /^UPN (\S+?),/.exec(String(rows[0]?.Details ?? ''))?.[1];
+  if (!waiting || !upn) return null;
+  return (
+    <div className="border-b border-raised px-3 py-2.5">
+      <Banner
+        tone="info"
+        action={
+          <button
+            type="button"
+            onClick={() => onOpenAction('workflow.onboarding.complete', { User: upn, RoleTemplate: record.parameters.RoleTemplate })}
+            className={buttonClass.secondary}
+          >
+            Onboarding afronden
+          </button>
+        }
+      >
+        De mailbox van {upn} was er nog niet. Distributielijsten en gedeelde mailboxen volgen met Onboarding afronden.
+      </Banner>
     </div>
   );
 }

@@ -66,6 +66,7 @@ function Set-JorRoleTemplate {
         upnFormat          = $checked.Defaults.upnFormat
         mailboxWaitMinutes = $checked.Defaults.mailboxWaitMinutes
         passwordLength     = $checked.Defaults.passwordLength
+        tapLifetimeHours   = $checked.Defaults.tapLifetimeHours
     }
     if ($checked.Defaults.companyName) { $defaultsOut['companyName'] = $checked.Defaults.companyName }
     if ($onPrem.Count -gt 0) { $defaultsOut['onPrem'] = $onPrem }
@@ -74,7 +75,7 @@ function Set-JorRoleTemplate {
             foreach ($key in 'description', 'department', 'jobTitle') {
                 if ($item[$key]) { $entry[$key] = $item[$key] }
             }
-            foreach ($key in 'groups', 'adGroups', 'distributionLists', 'teams') {
+            foreach ($key in 'groups', 'licenses', 'adGroups', 'distributionLists', 'teams') {
                 if (@($item[$key]).Count -gt 0) { $entry[$key] = @($item[$key]) }
             }
             if (@($item.sharedMailboxes).Count -gt 0) {

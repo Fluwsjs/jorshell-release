@@ -10,9 +10,16 @@
     on-premises AD, enable the remote mailbox when the tenant has Exchange hybrid, start a
     delta synchronization and wait until the account is in Entra ID.
 
-    The temporary password is shown once in JorShell (Write-JorSecret) and never logged.
-    When the mailbox is not there after the waiting time (licence via a group), the Exchange
-    steps are skipped: run 'Onboarding afronden' later.
+    Sign-in: a temporary password, or a Temporary Access Pass (TAP) that works from 07:00 on the
+    start date, so nobody knows a password before day 1 and the employee registers MFA at the
+    first sign-in. Either is shown once in JorShell (Write-JorSecret) and never logged. With a
+    TAP the account still gets a random password that nobody sees.
+
+    Licences come from groups of the profile, or are assigned directly (profile 'licenses') in
+    tenants without licences via groups. When the mailbox is not there after the waiting time,
+    the Exchange steps are skipped: run 'Onboarding afronden' later.
+
+    The run ends with a printable welcome letter (without the password or pass) for the manager.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Parameters are used inside the workflow step script blocks, which run in this scope.')]
 [CmdletBinding(SupportsShouldProcess)]
@@ -52,10 +59,27 @@ param(
     $MobilePhone,
 
     [string]
+    $OfficeLocation,
+
+    [string]
+    $EmployeeId,
+
+    [ValidateSet('password', 'tap')]
+    [string]
+    $SignInMethod = 'password',
+
+    [string]
+    $Ticket,
+
+    [string]
+    $RequestedBy,
+
+    [string]
     $UserPrincipalName
 )
 
 . (Join-Path $PSScriptRoot '..' '_workflows' 'WorkflowHelpers.ps1')
+. (Join-Path $PSScriptRoot '..' '_workflows' 'WelcomeLetter.ps1')
 
 $tenantProfile = $JorContext.Tenant
 $preview = [bool]$JorContext.WhatIf
@@ -78,6 +102,7 @@ $adUser = $null
 $password = $null
 $mailbox = $null
 $mailboxMissing = $false
+$tapFrom = $null
 
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Gegevens en UPN controleren' -ScriptBlock {
     $domains = @(Invoke-JorGraph -JorContext $JorContext -Uri 'domains?$select=id,isVerified' -All | Where-Object { $_.isVerified })
@@ -156,8 +181,8 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Gegevens en UPN controleren' -
 $wantedDepartment = if ($Department) { $Department.Trim() } else { $template.department }
 $wantedJobTitle = if ($JobTitle) { $JobTitle.Trim() } else { $template.jobTitle }
 $attributes = [ordered]@{}
-foreach ($pair in @(@('department', $wantedDepartment), @('jobTitle', $wantedJobTitle), @('companyName', $defaults.companyName), @('mobilePhone', $MobilePhone))) {
-    if ($pair[1]) { $attributes[$pair[0]] = [string]$pair[1] }
+foreach ($pair in @(@('department', $wantedDepartment), @('jobTitle', $wantedJobTitle), @('companyName', $defaults.companyName), @('mobilePhone', $MobilePhone), @('officeLocation', $OfficeLocation), @('employeeId', $EmployeeId))) {
+    if ($pair[1]) { $attributes[$pair[0]] = ([string]$pair[1]).Trim() }
 }
 if ($StartDate) {
     $attributes['employeeHireDate'] = "$($StartDate)T00:00:00Z"
@@ -200,6 +225,8 @@ if ($hybrid) {
             if ($attributes['jobTitle']) { $new['Title'] = $attributes['jobTitle'] }
             if ($attributes['companyName']) { $new['Company'] = $attributes['companyName'] }
             if ($attributes['mobilePhone']) { $new['MobilePhone'] = $attributes['mobilePhone'] }
+            if ($attributes['officeLocation']) { $new['Office'] = $attributes['officeLocation'] }
+            if ($attributes['employeeId']) { $new['EmployeeID'] = $attributes['employeeId'] }
             if ($managerDn) { $new['Manager'] = $managerDn }
             New-ADUser @new @ad -ErrorAction Stop
         }
@@ -352,12 +379,66 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Manager' -SkipReason $managerS
     }
 }
 
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Licenties (direct)' -SkipReason $(if (@($template.licenses).Count -eq 0) { 'Geen in het functieprofiel.' }) -ScriptBlock {
+    $current = @()
+    if ($user) {
+        $current = @((Invoke-JorGraph -JorContext $JorContext -Uri "users/$($user.id)?`$select=assignedLicenses").assignedLicenses | ForEach-Object { [string]$_.skuId })
+    }
+    $missing = @($objects.Licenses | Where-Object { $current -notcontains $_.SkuId })
+    if ($missing.Count -eq 0) {
+        return @{ Status = 'Skipped'; Detail = 'Heeft ze al.' }
+    }
+    $full = @($missing | Where-Object { $_.Free -lt 1 })
+    if ($full.Count -gt 0) {
+        throw "Geen vrije licentie $(($full.Name) -join ', '). Koop er een bij of maak er een vrij en start de workflow opnieuw."
+    }
+    $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "Licenties toewijzen: $(($missing.Name | Sort-Object) -join ', ')" -ScriptBlock {
+        $id = if ($user) { $user.id } else { (Get-WorkflowUser -JorContext $JorContext -Identity $upn -Select 'id').id }
+        Invoke-JorGraph -JorContext $JorContext -Method POST -Uri "users/$id/assignLicense" -Body @{ addLicenses = @($missing | ForEach-Object { @{ skuId = $_.SkuId; disabledPlans = @() } }); removeLicenses = @() }
+    }
+}
+
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Groepslidmaatschappen (licenties via groepen)' -ScriptBlock {
     Add-WorkflowGroupMember -JorContext $JorContext -Cmdlet $PSCmdlet -User $user -Upn $upn -Groups $objects.Groups -Kind groep
 }
 
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Teams' -ScriptBlock {
     Add-WorkflowGroupMember -JorContext $JorContext -Cmdlet $PSCmdlet -User $user -Upn $upn -Groups $objects.Teams -Kind team
+}
+
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Tijdelijke toegangspas' -SkipReason $(if ($SignInMethod -ne 'tap') { 'Niet gekozen: tijdelijk wachtwoord.' }) -ScriptBlock {
+    $policy = Invoke-JorGraph -JorContext $JorContext -Uri 'policies/authenticationMethodsPolicy/authenticationMethodConfigurations/TemporaryAccessPass'
+    if ([string]$policy.state -ne 'enabled') {
+        throw 'Tijdelijke toegangspassen staan uit in deze tenant. Zet ze aan in Entra (Beveiliging > Verificatiemethoden > Tijdelijke toegangspas) of kies een tijdelijk wachtwoord.'
+    }
+    if ($user) {
+        $existing = @(Invoke-JorGraph -JorContext $JorContext -Uri "users/$($user.id)/authentication/temporaryAccessPassMethods" -All)
+        if ($existing.Count -gt 0) {
+            return @{ Status = 'Skipped'; Detail = "Heeft al een tijdelijke toegangspas ($($existing[0].methodUsabilityReason)): geen nieuwe gemaakt." }
+        }
+    }
+    # The pass works from 07:00 on the start date (local time), for the hours of the defaults within the limits of the tenant policy.
+    $minutes = [Math]::Max([int]$policy.minimumLifetimeInMinutes, [Math]::Min($defaults.tapLifetimeHours * 60, [int]$policy.maximumLifetimeInMinutes))
+    $body = [ordered]@{ lifetimeInMinutes = $minutes; isUsableOnce = [bool]$policy.isUsableOnce }
+    $script:tapFrom = 'direct'
+    if ($StartDate) {
+        $start = [datetime]::ParseExact($StartDate, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture).AddHours(7)
+        if ($start -gt (Get-Date)) {
+            $body['startDateTime'] = $start.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            $script:tapFrom = $start.ToString('d MMMM yyyy HH:mm', [cultureinfo]'nl-NL')
+        }
+    }
+    $hours = [Math]::Round($minutes / 60, 1).ToString([cultureinfo]'nl-NL')
+    $change = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "Tijdelijke toegangspas maken (geldig vanaf $tapFrom, $hours uur$(if ($body.isUsableOnce) { ', eenmalig' }))" -PassThru -ScriptBlock {
+        $id = if ($user) { $user.id } else { (Get-WorkflowUser -JorContext $JorContext -Identity $upn -Select 'id').id }
+        Invoke-JorGraph -JorContext $JorContext -Method POST -Uri "users/$id/authentication/temporaryAccessPassMethods" -Body $body
+    }
+    if ($change.Status -eq 'done') {
+        Write-JorSecret -Target $upn -Name 'Tijdelijke toegangspas' -Value ([string]$change.Output.temporaryAccessPass)
+    }
+    if (@($policy.includeTargets | Where-Object { [string]$_.id -ne 'all_users' }).Count -gt 0) {
+        'Het TAP-beleid geldt voor bepaalde groepen: lukt aanmelden niet, controleer of de medewerker erin zit.'
+    }
 }
 
 $needsMailbox = @($template.distributionLists).Count + @($template.sharedMailboxes).Count -gt 0
@@ -389,16 +470,41 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Gedeelde mailboxen' -SkipReaso
     Add-WorkflowSharedMailboxAccess -JorContext $JorContext -Cmdlet $PSCmdlet -Upn $upn -Exists ([bool]$mailbox) -Mailboxes $objects.SharedMailboxes
 }
 
-Invoke-JorWorkflowStep -Workflow $workflow -Name 'Samenvatting en inloggegevens' -ScriptBlock {
+$request = @(
+    $(if ($Ticket.Trim()) { "Ticket $($Ticket.Trim())." })
+    $(if ($RequestedBy.Trim()) { "Aangevraagd door $($RequestedBy.Trim())." })
+) -join ' '
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Samenvatting, inloggegevens en welkomstbrief' -ScriptBlock {
+    $secretName = if ($SignInMethod -eq 'tap') { 'de tijdelijke toegangspas' } else { 'het tijdelijke wachtwoord' }
     if ($preview) {
-        return @{ Status = 'Planned'; Detail = "Account $upn. Na het uitvoeren toont JorShell het tijdelijke wachtwoord eenmalig." }
+        return @{ Status = 'Planned'; Detail = "Account $upn. Na het uitvoeren toont JorShell $secretName eenmalig en maakt een welkomstbrief." }
     }
-    if ($password) {
+    $detail = "Account $upn ($displayName)."
+    if ($SignInMethod -eq 'tap') {
+        # The random password of a TAP onboarding is never shown.
+        $detail += if ($tapFrom) { " De tijdelijke toegangspas (geldig vanaf $tapFrom) is eenmalig getoond." } else { ' Geen nieuwe tijdelijke toegangspas.' }
+    }
+    elseif ($password) {
         Write-JorSecret -Target $upn -Name 'Tijdelijk wachtwoord' -Value $password
-        $script:password = $null
-        return @{ Status = 'Done'; Detail = "Account $upn ($displayName). Het tijdelijke wachtwoord is eenmalig getoond; de medewerker kiest bij de eerste aanmelding een eigen wachtwoord." }
+        $detail += ' Het tijdelijke wachtwoord is eenmalig getoond; de medewerker kiest bij de eerste aanmelding een eigen wachtwoord.'
     }
-    @{ Status = 'Done'; Detail = "Account $upn ($displayName) bestond al: geen nieuw wachtwoord." }
+    else {
+        $detail += ' Bestond al: geen nieuw wachtwoord.'
+    }
+    $script:password = $null
+
+    $folder = Join-Path (Get-JorTenantDataPath -Tenant $tenantProfile.id -ChildPath 'onboarding') "$(Get-Date -Format 'yyyy-MM-dd_HHmmss')-$(ConvertTo-WorkflowNamePart -Text $upn.Split('@')[0])"
+    $null = New-Item -ItemType Directory -Path $folder -Force
+    $path = Join-Path $folder 'welkom.html'
+    $letter = [ordered]@{
+        displayName = $displayName; firstName = $FirstName; upn = $upn; mail = $(if ($user -and $user.mail) { [string]$user.mail } else { $upn })
+        company = $defaults.companyName; startDate = $StartDate; manager = $(if ($managerUser) { [string]$managerUser.displayName })
+        jobTitle = $wantedJobTitle; department = $wantedDepartment; signInMethod = $SignInMethod
+        teams = @($objects.Teams.displayName); sharedMailboxes = @($objects.SharedMailboxes.Address); distributionLists = @($objects.DistributionLists.mail)
+    }
+    [System.IO.File]::WriteAllText($path, (ConvertTo-WelcomeHtml -Letter $letter), [System.Text.UTF8Encoding]::new($false))
+    Publish-JorRunFile -Path $path -Name "welkom-$(ConvertTo-WorkflowNamePart -Text $upn.Split('@')[0]).html"
+    @{ Status = 'Done'; Detail = "$detail Welkomstbrief (zonder inloggegevens) bij deze run. $request".TrimEnd() }
 }
 
 Complete-JorWorkflow -Workflow $workflow

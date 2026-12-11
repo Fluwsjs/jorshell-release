@@ -64,7 +64,11 @@ footer { margin-top: 32px; font-size: 11px; color: #5B6B85; }
 '@)
     $null = $html.Append('<header><div><h1>Offboarding ').Append((& $e $Header.displayName)).Append('</h1><div class="muted">').
     Append((& $e $Header.user)).Append(' &middot; ').Append((& $e $Header.tenant)).Append('</div></div><div class="meta">').
-    Append((& $e $Header.date)).Append('<br>uitgevoerd door ').Append((& $e $Header.by)).Append('<br>JorShell ').Append((& $e $Header.version)).Append('</div></header>')
+    Append((& $e $Header.date)).Append('<br>uitgevoerd door ').Append((& $e $Header.by))
+    $request = $Snapshot.request
+    if ($request -and $request.ticket) { $null = $html.Append('<br>ticket ').Append((& $e $request.ticket)) }
+    if ($request -and $request.requestedBy) { $null = $html.Append('<br>aangevraagd door ').Append((& $e $request.requestedBy)) }
+    $null = $html.Append('<br>JorShell ').Append((& $e $Header.version)).Append('</div></header>')
 
     $null = $html.Append('<h2>Stappen</h2><table><thead><tr><th>Stap</th><th>Onderdeel</th><th>Status</th><th>Details</th></tr></thead><tbody>')
     foreach ($step in $Steps) {
@@ -97,8 +101,11 @@ footer { margin-top: 32px; font-size: 11px; color: #5B6B85; }
     & $list 'Groepen' @($Snapshot.groups | ForEach-Object { "$($_.displayName)$(if ($_.kind) { " ($($_.kind))" })" })
     & $list 'Licenties' @($Snapshot.licenses | ForEach-Object { "$($_.sku)$(if ($_.viaGroup) { ' (via groep)' })" })
     & $list 'Beheerrollen' @($Snapshot.roles | ForEach-Object { $_.displayName })
+    & $list 'Eigenaar van groepen' @($Snapshot.ownedGroups | ForEach-Object { "$($_.displayName)$(if ($_.soleOwner) { ' (enige eigenaar)' })" })
+    & $list 'Directe medewerkers (geef ze een nieuwe manager)' @($Snapshot.directReports | ForEach-Object { "$($_.displayName) ($($_.userPrincipalName))" })
     & $list 'Rechten op de mailbox' @($Snapshot.mailboxPermissions | ForEach-Object { "$($_.user): $($_.rights)" })
     & $list 'Rechten op gedeelde mailboxen' @($Snapshot.sharedMailboxAccess | ForEach-Object { "$($_.mailbox): $($_.rights)" })
+    & $list 'Inboxregels die doorsturen' @($Snapshot.forwardingRules | ForEach-Object { "$($_.name): naar $($_.targets -join ', ')$(if ($_.external) { ' (extern)' })$(if (-not $_.enabled) { ', stond al uit' })" })
     & $list 'Apparaten' @($Snapshot.devices | ForEach-Object { "$($_.deviceName) ($($_.operatingSystem), $($_.ownerType))" })
     & $list 'MFA-methodes' @($Snapshot.authenticationMethods | ForEach-Object { $_.type })
     if ($Snapshot.mailbox) {

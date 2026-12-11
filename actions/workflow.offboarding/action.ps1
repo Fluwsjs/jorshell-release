@@ -13,6 +13,10 @@
     When the mailbox needs its licence as a shared mailbox (larger than 50 GB, an active
     archive or a litigation hold), licences and groups that assign licences are kept and the
     step says so.
+
+    Forwarding outside the organization (the mailbox setting and inbox rules) is always
+    switched off; internal forwarding is only reported. Wiping only resets company devices:
+    personal devices are retired, so a private phone is never reset.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'Parameters are used inside the workflow step script blocks, which run in this scope.')]
 [CmdletBinding(SupportsShouldProcess)]
@@ -28,8 +32,17 @@ param(
     [string]
     $Successor,
 
+    [string]
+    $Ticket,
+
+    [string]
+    $RequestedBy,
+
     [bool]
     $ConvertMailbox = $true,
+
+    [bool]
+    $HideFromAddressList = $false,
 
     [bool]
     $RemoveMfa = $false,
@@ -41,13 +54,20 @@ param(
     $ForwardMail = $false,
 
     [bool]
+    $CancelMeetings = $false,
+
+    [bool]
     $ShareOneDrive = $true,
+
+    [bool]
+    $TransferOwnership = $true,
 
     [ValidateSet('none', 'retire', 'wipe')]
     [string]
     $DeviceAction = 'none'
 )
 
+. (Join-Path $PSScriptRoot '..' '_shared' 'ActionHelpers.ps1')
 . (Join-Path $PSScriptRoot '..' '_workflows' 'WorkflowHelpers.ps1')
 . (Join-Path $PSScriptRoot '..' '_workflows' 'OffboardingReport.ps1')
 
@@ -83,9 +103,16 @@ $keepReason = $null
 $devices = $null
 $devicesNote = $null
 $methods = @()
+$domains = @()
+$forwardRules = @()
+$rulesNote = $null
+$ownedGroups = @()
+$reports = @()
 $snapshot = $null
 $folder = $null
 $adChanged = $false
+# An address outside the accepted domains of the tenant.
+$isExternal = { param($Address) ([string]$Address) -match '@([^@\s>\]]+)$' -and $domains -notcontains $Matches[1].ToLowerInvariant() }
 
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Gegevens controleren' -ScriptBlock {
     $script:account = Get-WorkflowUser -JorContext $JorContext -Identity $User -Select "$WorkflowUserFields,assignedLicenses,licenseAssignmentStates,onPremisesSecurityIdentifier"
@@ -102,6 +129,15 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Gegevens controleren' -ScriptB
         $script:ad = Get-JorAdParameter -JorContext $JorContext
         $script:adAccount = Get-ADUser -Identity ([string]$account.onPremisesSecurityIdentifier) -Properties Enabled, MemberOf @ad -ErrorAction Stop
         $notes.Add("Gesynchroniseerd vanuit AD ($($adAccount.SamAccountName)).")
+        if ($HideFromAddressList -and -not $tenantProfile.exchangeHybrid) {
+            # Without Exchange hybrid the address list setting comes from this AD attribute; check it exists before anything changes.
+            try {
+                $null = Get-ADUser -Identity $adAccount.DistinguishedName -Properties msExchHideFromAddressLists @ad -ErrorAction Stop
+            }
+            catch {
+                throw "Verbergen in de adreslijst kan niet: on-prem AD kent het attribuut msExchHideFromAddressLists niet (geen Exchange-schema). Zet die optie uit. ($($_.Exception.Message))"
+            }
+        }
     }
 
     if ($Successor) {
@@ -139,8 +175,42 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Gegevens controleren' -ScriptB
         $notes.Add("Let op: heeft beheerrol(len) $(($roles.displayName) -join ', '). Die haalt deze workflow niet weg.")
     }
 
-    $script:mailbox = @(Get-EXOMailbox -Identity $upn -Properties RecipientTypeDetails, ArchiveStatus, LitigationHoldEnabled, ForwardingAddress, ForwardingSmtpAddress, DeliverToMailboxAndForward -ErrorAction SilentlyContinue) | Select-Object -First 1
+    # Groups the employee owns, and whether someone else owns them too.
+    $script:ownedGroups = @(Invoke-JorGraph -JorContext $JorContext -Uri "users/$($account.id)/ownedObjects" -All | Where-Object { [string]$_.'@odata.type' -eq '#microsoft.graph.group' } | ForEach-Object {
+            $group = $_
+            $others = @(Invoke-JorGraph -JorContext $JorContext -Uri "groups/$($group.id)/owners?`$select=id" -All | Where-Object { [string]$_.id -ne [string]$account.id })
+            [pscustomobject]@{
+                id = [string]$group.id; displayName = [string]$group.displayName; groupTypes = @($group.groupTypes); mailEnabled = [bool]$group.mailEnabled
+                onPremisesSyncEnabled = [bool]$group.onPremisesSyncEnabled; soleOwner = $others.Count -eq 0
+            }
+        })
+    $sole = @($ownedGroups | Where-Object { $_.soleOwner })
+    if ($sole.Count -gt 0) {
+        $notes.Add("Enige eigenaar van $($sole.Count) groep(en): $(($sole.displayName) -join ', ').")
+    }
+    $script:reports = @(Invoke-JorGraph -JorContext $JorContext -Uri "users/$($account.id)/directReports?`$select=id,displayName,userPrincipalName" -All)
+    if ($reports.Count -gt 0) {
+        $notes.Add("Is manager van $($reports.Count) medewerker(s): geef ze een nieuwe manager (zie het rapport).")
+    }
+
+    $script:mailbox = @(Get-EXOMailbox -Identity $upn -Properties RecipientTypeDetails, ArchiveStatus, LitigationHoldEnabled, ForwardingAddress, ForwardingSmtpAddress, DeliverToMailboxAndForward, HiddenFromAddressListsEnabled -ErrorAction SilentlyContinue) | Select-Object -First 1
     if ($mailbox) {
+        try {
+            $script:domains = @(Get-AcceptedDomain -ErrorAction Stop | ForEach-Object { ([string]$_.DomainName).ToLowerInvariant() })
+            $script:forwardRules = @(Get-InboxRule -Mailbox $upn -ErrorAction Stop | ForEach-Object {
+                    $rule = $_
+                    $targets = @(Get-ActionForwardTarget -Rule $rule | Where-Object { $_ })
+                    if ($targets.Count -gt 0) {
+                        [pscustomobject]@{
+                            id = $(if ($rule.RuleIdentity) { [string]$rule.RuleIdentity } else { [string]$rule.Name }); name = [string]$rule.Name; enabled = [bool]$rule.Enabled
+                            targets = $targets; external = @($targets | Where-Object { & $isExternal $_ }).Count -gt 0
+                        }
+                    }
+                })
+        }
+        catch {
+            $script:rulesNote = "Doorsturen niet gecontroleerd: inboxregels of domeinen niet gelezen ($($_.Exception.Message))."
+        }
         $statistics = @(Get-EXOMailboxStatistics -Identity $upn -ErrorAction SilentlyContinue) | Select-Object -First 1
         if ($statistics -and [string]$statistics.TotalItemSize -match '\(([\d,.]+) bytes\)') {
             $script:mailboxBytes = [long]($Matches[1] -replace '[,.]', '')
@@ -208,19 +278,24 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Snapshot opslaan' -ScriptBlock
             accountEnabled = $account.accountEnabled; synced = $synced
         }
         successor             = if ($successorUser) { [ordered]@{ id = $successorUser.id; userPrincipalName = $successorUser.userPrincipalName; displayName = $successorUser.displayName } } else { $null }
+        request               = [ordered]@{ ticket = $Ticket.Trim(); requestedBy = $RequestedBy.Trim() }
         groups                = @($groups | ForEach-Object { [ordered]@{ id = $_.id; displayName = $_.displayName; mail = $_.mail; kind = (& $kind $_); assignsLicenses = @($_.assignedLicenses | Where-Object { $_ }).Count -gt 0 } })
         licenses              = @($licenses | ForEach-Object { [ordered]@{ skuId = $_.skuId; sku = $_.sku; direct = $_.direct; viaGroup = $_.viaGroup; groupIds = @($_.groupIds) } })
         roles                 = @($roles | ForEach-Object { [ordered]@{ id = $_.id; displayName = $_.displayName } })
+        ownedGroups           = @($ownedGroups | ForEach-Object { [ordered]@{ id = $_.id; displayName = $_.displayName; soleOwner = $_.soleOwner } })
+        directReports         = @($reports | ForEach-Object { [ordered]@{ id = $_.id; userPrincipalName = $_.userPrincipalName; displayName = $_.displayName } })
         mailbox               = if ($mailbox) {
             [ordered]@{
                 type = [string]$mailbox.RecipientTypeDetails; size = $(if ($null -ne $mailboxBytes) { '{0:N1} GB' -f ($mailboxBytes / 1GB) } else { 'onbekend' })
                 archive = [string]$mailbox.ArchiveStatus; litigationHold = [bool]$mailbox.LitigationHoldEnabled
                 forwarding = (@($mailbox.ForwardingAddress, $mailbox.ForwardingSmtpAddress) | Where-Object { $_ }) -join ', '
+                hiddenFromAddressLists = [bool]$mailbox.HiddenFromAddressListsEnabled
             }
         }
         else { $null }
         mailboxPermissions    = $permissions + $sendAs
         sharedMailboxAccess   = $sharedAccess
+        forwardingRules       = @($forwardRules | ForEach-Object { [ordered]@{ name = $_.name; enabled = $_.enabled; targets = @($_.targets); external = $_.external } })
         devices               = @(@($devices) | Where-Object { $_ } | ForEach-Object { [ordered]@{ id = $_.id; deviceName = $_.deviceName; operatingSystem = $_.operatingSystem; ownerType = $_.managedDeviceOwnerType } })
         authenticationMethods = @($methods | ForEach-Object { [ordered]@{ id = $_.id; type = $methodPaths[[string]$_.'@odata.type'][1] } })
     }
@@ -322,6 +397,36 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Mailbox naar gedeeld en toegan
     if ($notes.Count -gt 0) { $notes -join ' ' }
 }
 
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Extern doorsturen uitzetten' -SkipReason $(if (-not $mailbox) { 'Geen mailbox.' }) -ScriptBlock {
+    if ($rulesNote) {
+        throw $rulesNote
+    }
+    $notes = [System.Collections.Generic.List[string]]::new()
+    $smtp = [string]$mailbox.ForwardingSmtpAddress -replace '^smtp:', ''
+    if ($smtp -and (& $isExternal $smtp)) {
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "Doorsturen naar $smtp uitzetten" -ScriptBlock {
+            Set-Mailbox -Identity $upn -ForwardingSmtpAddress $null -Confirm:$false -ErrorAction Stop
+        }
+    }
+    elseif ($smtp) {
+        $notes.Add("Stuurt intern door naar $smtp; blijft staan.")
+    }
+    if ($mailbox.ForwardingAddress -and -not $ForwardMail) {
+        $notes.Add("Stuurt door naar $($mailbox.ForwardingAddress); controleer of dat nog moet.")
+    }
+    foreach ($rule in @($forwardRules | Where-Object { $_.enabled })) {
+        if (-not $rule.external) {
+            $notes.Add("Inboxregel '$($rule.name)' stuurt intern door naar $($rule.targets -join ', '); blijft staan.")
+            continue
+        }
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "Inboxregel '$($rule.name)' uitzetten (stuurt door naar $($rule.targets -join ', '))" -ScriptBlock {
+            # -Force: the rule is changed outside Outlook, which drops client-only Outlook rules of this mailbox without asking.
+            Disable-InboxRule -Identity $rule.id -Mailbox $upn -Force -Confirm:$false -ErrorAction Stop
+        }
+    }
+    if ($notes.Count -gt 0) { $notes -join ' ' }
+}
+
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Automatisch antwoord' -SkipReason $(if (-not $AutoReply) { 'Niet gekozen.' } elseif (-not $mailbox) { 'Geen mailbox.' }) -ScriptBlock {
     $message = $AutoReply.Trim()
     $current = Get-MailboxAutoReplyConfiguration -Identity $upn -ErrorAction Stop
@@ -343,6 +448,38 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Mail doorsturen naar overnemer
     }
     $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "Mail doorsturen naar $target (en bewaren)" -ScriptBlock {
         Set-Mailbox -Identity $upn -ForwardingAddress $target -DeliverToMailboxAndForward $true -Confirm:$false -ErrorAction Stop
+    }
+}
+
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Vergaderingen annuleren' -SkipReason $(if (-not $CancelMeetings) { 'Niet gekozen.' } elseif (-not $mailbox) { 'Geen mailbox.' }) -ScriptBlock {
+    # Exchange cancels only meetings this mailbox organizes; a second run finds none left.
+    $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation 'Vergaderingen annuleren die de medewerker organiseert (komende 5 jaar)' -ScriptBlock {
+        Remove-CalendarEvents -Identity $upn -CancelOrganizedMeetings -QueryWindowInDays 1825 -Confirm:$false -ErrorAction Stop
+    }
+    'De deelnemers krijgen een annulering.'
+}
+
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Verbergen in adreslijst' -SkipReason $(if (-not $HideFromAddressList) { 'Niet gekozen.' } elseif (-not $mailbox) { 'Geen mailbox.' }) -ScriptBlock {
+    if ($mailbox.HiddenFromAddressListsEnabled) {
+        return @{ Status = 'Skipped'; Detail = 'Al verborgen.' }
+    }
+    # A synchronized account takes this setting from on-premises: the remote mailbox, or the AD attribute without Exchange hybrid.
+    if ($synced -and $tenantProfile.exchangeHybrid) {
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation 'Verbergen in de adreslijst (Exchange on-prem)' -ScriptBlock {
+            Invoke-JorExchangeOnPrem -JorContext $JorContext -ArgumentList $upn -ScriptBlock { param($Identity) Set-RemoteMailbox -Identity $Identity -HiddenFromAddressListsEnabled $true }
+        }
+        $script:adChanged = $true
+    }
+    elseif ($synced) {
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation 'Verbergen in de adreslijst (msExchHideFromAddressLists in AD)' -ScriptBlock {
+            Set-ADUser -Identity $adAccount.DistinguishedName -Replace @{ msExchHideFromAddressLists = $true } @ad -ErrorAction Stop
+        }
+        $script:adChanged = $true
+    }
+    else {
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation 'Verbergen in de adreslijst' -ScriptBlock {
+            Set-Mailbox -Identity $upn -HiddenFromAddressListsEnabled $true -Confirm:$false -ErrorAction Stop
+        }
     }
 }
 
@@ -379,6 +516,38 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'OneDrive-toegang voor overneme
         }
     }
     if ($drive.webUrl) { "OneDrive: $($drive.webUrl)" }
+}
+
+Invoke-JorWorkflowStep -Workflow $workflow -Name 'Eigenaarschap naar overnemer' -SkipReason $(if (-not $TransferOwnership) { 'Niet gekozen.' } elseif (-not $successorUser) { 'Geen overnemer.' }) -ScriptBlock {
+    $sole = @($ownedGroups | Where-Object { $_.soleOwner })
+    if ($sole.Count -eq 0) {
+        return @{ Status = 'Skipped'; Detail = $(if ($ownedGroups.Count -gt 0) { "Elke groep van de $($ownedGroups.Count) heeft nog een andere eigenaar." } else { 'Is van geen groep eigenaar.' }) }
+    }
+    $notes = [System.Collections.Generic.List[string]]::new()
+    $memberOf = Get-WorkflowMemberOf -JorContext $JorContext -User $successorUser
+    $successorRef = @{ '@odata.id' = "https://graph.microsoft.com/v1.0/directoryObjects/$($successorUser.id)" }
+    foreach ($group in $sole) {
+        $unified = $group.groupTypes -contains 'Unified'
+        # Graph only manages owners of Microsoft 365 and cloud security groups.
+        if ($group.onPremisesSyncEnabled) {
+            $notes.Add("$($group.displayName): komt uit on-prem AD, regel de eigenaar daar.")
+            continue
+        }
+        if ($group.mailEnabled -and -not $unified) {
+            $notes.Add("$($group.displayName): distributielijst of beveiligingsgroep met e-mail, regel de eigenaar in Exchange.")
+            continue
+        }
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "$($successorUser.userPrincipalName) eigenaar maken van '$($group.displayName)'" -ScriptBlock {
+            Invoke-JorGraph -JorContext $JorContext -Method POST -Uri "groups/$($group.id)/owners/`$ref" -Body $successorRef
+        }
+        # A team owner must also be a member to show up in Teams (a dynamic group sets its members itself).
+        if ($unified -and $group.groupTypes -notcontains 'DynamicMembership' -and -not $memberOf.Contains($group.id)) {
+            $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "$($successorUser.userPrincipalName) lid maken van '$($group.displayName)'" -ScriptBlock {
+                Invoke-JorGraph -JorContext $JorContext -Method POST -Uri "groups/$($group.id)/members/`$ref" -Body $successorRef
+            }
+        }
+    }
+    if ($notes.Count -gt 0) { $notes -join ' ' }
 }
 
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Uit groepen halen' -ScriptBlock {
@@ -450,6 +619,7 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Licenties verwijderen' -Script
 }
 
 $deviceLabel = @{ retire = 'Buiten gebruik stellen'; wipe = 'Wissen (fabrieksinstellingen)' }
+$ownerLabel = @{ company = 'bedrijf'; personal = 'privé' }
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Intune-apparaten' -SkipReason $(if ($DeviceAction -eq 'none') { 'Niet gekozen.' }) -ScriptBlock {
     if ($devicesNote) {
         throw $devicesNote
@@ -459,13 +629,21 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Intune-apparaten' -SkipReason 
         return @{ Status = 'Skipped'; Detail = 'Geen apparaten in Intune.' }
     }
     $pending = 0
+    $personal = 0
     foreach ($device in $list) {
         if ([string]$device.managementState -match 'Pending|retire|wipe') {
             $pending++
             continue
         }
-        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "$($deviceLabel[$DeviceAction]): $($device.deviceName) ($($device.operatingSystem))" -ScriptBlock {
-            if ($DeviceAction -eq 'wipe') {
+        # Never reset a private phone: only company devices are wiped, the rest (personal, unknown) is retired.
+        $action = $DeviceAction
+        if ($action -eq 'wipe' -and [string]$device.managedDeviceOwnerType -ne 'company') {
+            $action = 'retire'
+            $personal++
+        }
+        $owner = if ($ownerLabel[[string]$device.managedDeviceOwnerType]) { $ownerLabel[[string]$device.managedDeviceOwnerType] } else { 'eigenaar onbekend' }
+        $null = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $upn -Operation "$($deviceLabel[$action]): $($device.deviceName) ($($device.operatingSystem), $owner)" -ScriptBlock {
+            if ($action -eq 'wipe') {
                 Invoke-JorGraph -JorContext $JorContext -Method POST -Uri "deviceManagement/managedDevices/$($device.id)/wipe" -Body @{ keepEnrollmentData = $false; keepUserData = $false }
             }
             else {
@@ -473,7 +651,10 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Intune-apparaten' -SkipReason 
             }
         }
     }
-    if ($pending -gt 0) { "$pending apparaat/apparaten had(den) al een actie in behandeling." }
+    $notes = @()
+    if ($personal -gt 0) { $notes += "$personal privé-apparaat/apparaten buiten gebruik gesteld in plaats van gewist." }
+    if ($pending -gt 0) { $notes += "$pending apparaat/apparaten had(den) al een actie in behandeling." }
+    if ($notes) { $notes -join ' ' }
 }
 
 Invoke-JorWorkflowStep -Workflow $workflow -Name 'Synchroniseren met Entra ID' -SkipReason $(if (-not $tenantProfile.isHybrid) { 'Niet hybride.' } elseif (-not $synced -and -not $adChanged) { 'Geen wijzigingen in AD.' }) -ScriptBlock {

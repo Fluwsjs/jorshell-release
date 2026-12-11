@@ -8,6 +8,7 @@
         "companyName": "Contoso",
         "mailboxWaitMinutes": 15,
         "passwordLength": 16,
+        "tapLifetimeHours": 8,
         "onPrem": {
           "_note": "Only for hybrid tenants (isHybrid): OU for new accounts, the Entra Connect server and the routing domain of Exchange hybrid.",
           "ou": "OU=Medewerkers,DC=contoso,DC=local",
@@ -31,7 +32,8 @@
         {
           "id": "kantoor",
           "name": "Kantoor (basis)",
-          "groups": ["LIC-Microsoft365-BusinessPremium"],
+          "_note": "Without Entra ID P1 (no licences via groups): assign the licence directly by SKU part number.",
+          "licenses": ["O365_BUSINESS_PREMIUM"],
           "teams": ["Iedereen"]
         }
       ]

@@ -1,7 +1,7 @@
 {
   "id": "workflow.offboarding",
   "name": "Offboarding medewerker",
-  "description": "Maakt een snapshot, blokkeert aanmelden, trekt sessies in, reset het wachtwoord, zet de mailbox om naar gedeeld met toegang voor de overnemer, deelt de OneDrive, haalt de medewerker uit groepen, verwijdert licenties en maakt een rapport. Hybride tenants: in on-prem AD.",
+  "description": "Snapshot, aanmelden blokkeren, sessies intrekken, wachtwoord resetten, mailbox naar gedeeld voor de overnemer, extern doorsturen uit, OneDrive delen, overnemer eigenaar van groepen zonder eigenaar, uit groepen, licenties weg, apparaten, rapport. Hybride tenants: in on-prem AD.",
   "product": "Workflows",
   "category": "On- en offboarding",
   "risk": "destructive",
@@ -14,6 +14,7 @@
     "User.RevokeSessions.All",
     "User-PasswordProfile.ReadWrite.All",
     "UserAuthenticationMethod.ReadWrite.All",
+    "Group.ReadWrite.All",
     "GroupMember.ReadWrite.All",
     "LicenseAssignment.ReadWrite.All",
     "DeviceManagementManagedDevices.ReadWrite.All",
@@ -30,7 +31,22 @@
       "placeholder": "Leeg = de manager van de medewerker",
       "help": "Krijgt toegang tot de mailbox en de OneDrive, en eventueel de doorgestuurde mail."
     },
+    {
+      "name": "Ticket",
+      "type": "string",
+      "label": "Ticketnummer",
+      "placeholder": "Bijvoorbeeld INC-12345",
+      "help": "Komt in de run, het auditlog en het rapport."
+    },
+    { "name": "RequestedBy", "type": "string", "label": "Aanvrager", "placeholder": "Bijvoorbeeld HR of de manager" },
     { "name": "ConvertMailbox", "type": "bool", "label": "Mailbox omzetten naar gedeeld", "default": true },
+    {
+      "name": "HideFromAddressList",
+      "type": "bool",
+      "label": "Verbergen in de adreslijst",
+      "default": false,
+      "help": "Mail aan dit adres komt nog wel aan."
+    },
     { "name": "RemoveMfa", "type": "bool", "label": "MFA-methodes verwijderen", "default": false },
     {
       "name": "AutoReply",
@@ -40,7 +56,21 @@
       "help": "Voor interne en externe afzenders."
     },
     { "name": "ForwardMail", "type": "bool", "label": "Mail doorsturen naar overnemer", "default": false },
+    {
+      "name": "CancelMeetings",
+      "type": "bool",
+      "label": "Vergaderingen annuleren",
+      "default": false,
+      "help": "Annuleert de vergaderingen die de medewerker organiseert; de deelnemers krijgen een annulering."
+    },
     { "name": "ShareOneDrive", "type": "bool", "label": "OneDrive delen met overnemer", "default": true },
+    {
+      "name": "TransferOwnership",
+      "type": "bool",
+      "label": "Overnemer eigenaar maken van groepen en Teams",
+      "default": true,
+      "help": "Alleen waar de medewerker de enige eigenaar is."
+    },
     {
       "name": "DeviceAction",
       "type": "choice",
@@ -49,9 +79,9 @@
       "choices": [
         { "value": "none", "label": "Niets doen" },
         { "value": "retire", "label": "Buiten gebruik stellen (bedrijfsgegevens verwijderen)" },
-        { "value": "wipe", "label": "Wissen (fabrieksinstellingen)" }
+        { "value": "wipe", "label": "Wissen (fabrieksinstellingen, alleen bedrijfsapparaten)" }
       ],
-      "help": "Wissen zet een apparaat terug naar de fabrieksinstellingen en is niet terug te draaien."
+      "help": "Wissen zet een bedrijfsapparaat terug naar de fabrieksinstellingen en is niet terug te draaien. Privé-apparaten worden nooit gewist, alleen buiten gebruik gesteld."
     }
   ],
   "output": {

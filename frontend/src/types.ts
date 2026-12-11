@@ -292,6 +292,8 @@ export interface RoleTemplate {
   department: string | null;
   jobTitle: string | null;
   groups: string[];
+  /** Licences assigned directly (SKU part number or skuId), for tenants without licences via groups. */
+  licenses: string[];
   adGroups: string[];
   distributionLists: string[];
   sharedMailboxes: SharedMailboxGrant[];
@@ -311,6 +313,8 @@ export interface RoleTemplateDefaults {
   companyName: string | null;
   mailboxWaitMinutes: number;
   passwordLength: number;
+  /** How long a Temporary Access Pass works from the start date. */
+  tapLifetimeHours: number;
   /** Hybrid tenants only. */
   onPrem: { ou: string | null; syncServer: string | null; remoteRoutingDomain: string | null };
 }

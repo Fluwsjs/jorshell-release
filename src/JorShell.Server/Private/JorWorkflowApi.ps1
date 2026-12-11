@@ -182,6 +182,7 @@ function Invoke-JorRoleTemplateListHandler {
                 department        = $_.department
                 jobTitle          = $_.jobTitle
                 groups            = @($_.groups)
+                licenses          = @($_.licenses)
                 adGroups          = @($_.adGroups)
                 distributionLists = @($_.distributionLists)
                 sharedMailboxes   = @($_.sharedMailboxes | ForEach-Object { [ordered]@{ mailbox = $_.mailbox; sendAs = [bool]$_.sendAs } })

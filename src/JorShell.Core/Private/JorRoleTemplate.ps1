@@ -31,6 +31,7 @@ function ConvertFrom-JorRoleTemplateSection {
         companyName        = $null
         mailboxWaitMinutes = 15
         passwordLength     = 16
+        tapLifetimeHours   = 8
         onPrem             = [ordered]@{ ou = $null; syncServer = $null; remoteRoutingDomain = $null }
     }
     $profiles = [System.Collections.Generic.List[object]]::new()
@@ -84,6 +85,10 @@ function ConvertFrom-JorRoleTemplateSection {
                         if ((Test-JorIntegerValue -Value $value) -and [int]$value -ge 12 -and [int]$value -le 64) { $defaults.passwordLength = [int]$value }
                         else { $problems.Add('defaults.passwordLength: een geheel getal van 12 tot en met 64.') }
                     }
+                    'tapLifetimeHours' {
+                        if ((Test-JorIntegerValue -Value $value) -and [int]$value -ge 1 -and [int]$value -le 24) { $defaults.tapLifetimeHours = [int]$value }
+                        else { $problems.Add('defaults.tapLifetimeHours: een geheel getal van 1 tot en met 24.') }
+                    }
                     'onPrem' {
                         if ($value -isnot [System.Collections.IDictionary]) {
                             $problems.Add('defaults.onPrem: moet een object zijn (ou, syncServer, remoteRoutingDomain).')
@@ -129,7 +134,7 @@ function ConvertFrom-JorRoleTemplateSection {
             if (-not (& $isText $item['name'])) {
                 $problems.Add("${field}: 'name' is verplicht.")
             }
-            $known = 'id', 'name', 'description', 'department', 'jobTitle', 'groups', 'adGroups', 'distributionLists', 'sharedMailboxes', 'teams'
+            $known = 'id', 'name', 'description', 'department', 'jobTitle', 'groups', 'licenses', 'adGroups', 'distributionLists', 'sharedMailboxes', 'teams'
             foreach ($key in $item.Keys) {
                 if ($key -notin $known -and -not ([string]$key).StartsWith('_')) {
                     $problems.Add("${field}: onbekend veld '$key'.")
@@ -160,6 +165,7 @@ function ConvertFrom-JorRoleTemplateSection {
                 department        = if (& $isText $item['department']) { $item['department'].Trim() } else { $null }
                 jobTitle          = if (& $isText $item['jobTitle']) { $item['jobTitle'].Trim() } else { $null }
                 groups            = & $toList $item['groups'] "${field}: 'groups'"
+                licenses          = & $toList $item['licenses'] "${field}: 'licenses'"
                 adGroups          = & $toList $item['adGroups'] "${field}: 'adGroups'"
                 distributionLists = & $toList $item['distributionLists'] "${field}: 'distributionLists'"
                 sharedMailboxes   = $mailboxes.ToArray()
