@@ -141,7 +141,7 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
           'Werken',
           <>
             {item({ kind: 'user' }, 'Gebruiker 360°', UserSearch)}
-            {(counts.Workflows ?? 0) > 0 && item({ kind: 'product', product: 'Workflows' }, 'On- en offboarding', Workflow)}
+            {(counts.Workflows ?? 0) > 0 && item({ kind: 'dossiers' }, 'On- en offboarding', Workflow)}
             {item({ kind: 'all' }, 'Alle acties', LayoutGrid)}
             {item({ kind: 'favorites' }, 'Favorieten', Star)}
           </>,

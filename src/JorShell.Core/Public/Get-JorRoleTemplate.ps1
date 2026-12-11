@@ -13,11 +13,14 @@ function Get-JorRoleTemplate {
         {achternaam}, {v}; default {voornaam}.{achternaam}), companyName, mailboxWaitMinutes
         (0-30, default 15), passwordLength (12-64, default 16), tapLifetimeHours (how long a
         Temporary Access Pass works from the start, 1-24, default 8; the tenant policy can set a
-        lower maximum) and onPrem (hybrid tenants: ou, syncServer, remoteRoutingDomain).
+        lower maximum), onboardingChecklist and offboardingChecklist (tasks every dossier of that
+        kind gets, see Get-JorDossier) and onPrem (hybrid tenants: ou, syncServer,
+        remoteRoutingDomain).
 
         A profile: id (lowercase, digits, dashes), name, description, department, jobTitle,
         groups (cloud groups, also for licences via groups), licenses (licences assigned directly,
-        by SKU part number such as SPB, or skuId), adGroups (on-premises AD groups, hybrid), distributionLists, sharedMailboxes (address, or { mailbox, sendAs }) and teams.
+        by SKU part number such as SPB, or skuId), adGroups (on-premises AD groups, hybrid), distributionLists, sharedMailboxes (address, or { mailbox, sendAs }), teams and
+        checklist (extra tasks in the onboarding dossier).
         Groups, lists and teams are names, e-mail addresses or object ids.
 
         Problems in the file (unknown fields, wrong types) are returned in Problems; a profile

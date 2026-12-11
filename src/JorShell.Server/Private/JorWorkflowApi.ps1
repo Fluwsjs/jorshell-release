@@ -187,6 +187,7 @@ function Invoke-JorRoleTemplateListHandler {
                 distributionLists = @($_.distributionLists)
                 sharedMailboxes   = @($_.sharedMailboxes | ForEach-Object { [ordered]@{ mailbox = $_.mailbox; sendAs = [bool]$_.sendAs } })
                 teams             = @($_.teams)
+                checklist         = @($_.checklist)
             }
         })
     New-JorApiResult -Body ([ordered]@{ defaults = $templates.Defaults; profiles = $profiles; problems = @($templates.Problems) })

@@ -68,6 +68,7 @@ footer { margin-top: 32px; font-size: 11px; color: #5B6B85; }
     $request = $Snapshot.request
     if ($request -and $request.ticket) { $null = $html.Append('<br>ticket ').Append((& $e $request.ticket)) }
     if ($request -and $request.requestedBy) { $null = $html.Append('<br>aangevraagd door ').Append((& $e $request.requestedBy)) }
+    if ($request -and $request.lastWorkingDay) { $null = $html.Append('<br>laatste werkdag ').Append((& $e $request.lastWorkingDay)) }
     $null = $html.Append('<br>JorShell ').Append((& $e $Header.version)).Append('</div></header>')
 
     $null = $html.Append('<h2>Stappen</h2><table><thead><tr><th>Stap</th><th>Onderdeel</th><th>Status</th><th>Details</th></tr></thead><tbody>')

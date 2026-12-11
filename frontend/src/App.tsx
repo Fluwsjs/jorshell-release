@@ -27,6 +27,7 @@ import { Portfolio } from './components/Portfolio';
 import { UserOverview } from './components/UserOverview';
 import { ResultPanel, type ResultTab } from './components/ResultPanel';
 import { RoleTemplateEditor } from './components/RoleTemplateEditor';
+import { DossierView } from './components/DossierView';
 import { RunHistory } from './components/RunHistory';
 import { SignInBanner } from './components/SignInBanner';
 import { Sidebar } from './components/Sidebar';
@@ -329,6 +330,17 @@ function Workspace({
     openRun(record);
   };
 
+  // From a dossier: the run is fetched first, then shown in the run history like any other.
+  const openRunById = (runId: string) => {
+    api
+      .run(tenant.id, runId)
+      .then(({ run: record }) => {
+        setView({ kind: 'history' });
+        openRun(record);
+      })
+      .catch(() => setView({ kind: 'history' }));
+  };
+
   const openActionWith = (actionId: string, values: Prefill['values']) => {
     const action = actions.find((a) => a.id === actionId);
     if (!action) return;
@@ -499,6 +511,17 @@ function Workspace({
             ) : view.kind === 'roletemplates' ? (
               <main className="enter-children flex min-w-0 flex-1">
                 <RoleTemplateEditor key={tenant.id} tenant={tenant} />
+              </main>
+            ) : view.kind === 'dossiers' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <DossierView
+                  key={tenant.id}
+                  tenant={tenant}
+                  actions={actions}
+                  refreshKey={runs.finishedCount}
+                  onOpenAction={openActionWith}
+                  onOpenRun={openRunById}
+                />
               </main>
             ) : (
               <main className="enter-children flex min-w-0 flex-1 flex-col">

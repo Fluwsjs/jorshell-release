@@ -12,6 +12,7 @@ import type {
   ConnectionTestRun,
   DirectoryItem,
   DirectoryKind,
+  Dossier,
   FieldProblem,
   ExportFormat,
   FoundTenant,
@@ -226,6 +227,21 @@ export const api = {
   saveRoleTemplates: (tenantId: string, body: { defaults: RoleTemplateDefaults; profiles: RoleTemplate[] }) =>
     request<RoleTemplateList>('PUT', `/api/tenants/${encodeURIComponent(tenantId)}/roletemplates`, body),
   roleTemplates: (tenantId: string) => request<RoleTemplateList>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/roletemplates`),
+  /** On- and offboarding dossiers of the tenant (local data, nothing changes in the tenant). */
+  dossiers: async (tenantId: string) =>
+    (await request<{ dossiers: Dossier[] }>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/dossiers`)).dossiers,
+  planDossier: async (tenantId: string, kind: Dossier['kind'], values: Record<string, unknown>) =>
+    (await request<{ dossier: Dossier }>('POST', `/api/tenants/${encodeURIComponent(tenantId)}/dossiers`, { kind, values })).dossier,
+  updateDossier: async (tenantId: string, id: string, change: { taskId: string; done: boolean } | { text: string; due: string }) =>
+    (
+      await request<{ dossier: Dossier }>(
+        'PATCH',
+        `/api/tenants/${encodeURIComponent(tenantId)}/dossiers/${encodeURIComponent(id)}`,
+        change,
+      )
+    ).dossier,
+  removeDossier: (tenantId: string, id: string) =>
+    request<{ removed: string }>('DELETE', `/api/tenants/${encodeURIComponent(tenantId)}/dossiers/${encodeURIComponent(id)}`),
   /** Users or groups of a tenant whose name, e-mail address or UPN starts with q (at least 2 characters). */
   searchDirectory: async (tenantId: string, kind: DirectoryKind, q: string) =>
     (

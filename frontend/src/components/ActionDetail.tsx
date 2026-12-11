@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  CalendarClock,
   CircleAlert,
   FlaskConical,
   KeyRound,
@@ -12,11 +13,12 @@ import {
   ShieldCheck,
   TriangleAlert,
 } from 'lucide-react';
-import { ApiError } from '../api';
+import { api, ApiError } from '../api';
 import type { ActionManifest, ActionParameter, ParameterValue, RunRecord, RunStartOptions, SignInService, Tenant } from '../types';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
 import { cx } from '../lib/util';
 import { RiskBadge, TenantChip } from './Badges';
+import { formatDay } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ParameterField } from './ParameterField';
 
@@ -210,7 +212,10 @@ function ActionForm({
   const [confirmation, setConfirmation] = useState('');
   const [deniedScopes, setDeniedScopes] = useState<string[]>([]);
   const [now, setNow] = useState(() => Date.now());
+  const [plannedNote, setPlannedNote] = useState<string | null>(null);
   const formId = `form-${action.id}`;
+  // On- and offboarding can also be planned: a dossier with these values, started on the day itself.
+  const planKind = action.id === 'workflow.onboarding' ? 'onboarding' : action.id === 'workflow.offboarding' ? 'offboarding' : null;
   const isChange = action.risk !== 'read';
   const isDestructive = action.risk === 'destructive';
   const ready = readiness(action, tenant, signIn, blockedReason);
@@ -320,6 +325,28 @@ function ActionForm({
         }
       })
       .catch((error: unknown) => showError(error, isChange ? 'De preview kon niet worden gestart.' : 'De actie kon niet worden gestart.'))
+      .finally(() => setSubmitting(false));
+  };
+
+  const plan = () => {
+    if (!planKind || busy) return;
+    const nextErrors = validate(action, values);
+    setErrors(nextErrors);
+    setFormError(null);
+    setPlannedNote(null);
+    if (Object.keys(nextErrors).length > 0) {
+      focusFirstError(nextErrors);
+      return;
+    }
+    setSubmitting(true);
+    api
+      .planDossier(tenant.id, planKind, values)
+      .then((dossier) =>
+        setPlannedNote(
+          `Ingepland${dossier.date ? ` op ${formatDay(dossier.date)}` : ''}. Je vindt het onder On- en offboarding; daar start je het op de dag zelf.`,
+        ),
+      )
+      .catch((error: unknown) => showError(error, 'Inplannen is mislukt.'))
       .finally(() => setSubmitting(false));
   };
 
@@ -575,6 +602,23 @@ function ActionForm({
           )}
           {isChange ? previewButtonLabel : busy ? 'Bezig…' : 'Uitvoeren'}
         </button>
+        {planKind && previewState === 'none' && (
+          <button
+            type="button"
+            onClick={plan}
+            disabled={busy}
+            title={`Bewaart de waarden als dossier, zonder iets te wijzigen. Vul de ${planKind === 'onboarding' ? 'startdatum' : 'laatste werkdag'} in.`}
+            className="flex h-8 w-full items-center justify-center gap-2 rounded-md text-xs font-medium text-fg-3 transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50"
+          >
+            <CalendarClock className="size-3.5" aria-hidden="true" />
+            Inplannen voor later
+          </button>
+        )}
+        {plannedNote && (
+          <p role="status" className="text-center text-xs text-risk-read">
+            {plannedNote}
+          </p>
+        )}
         {!isChange && (
           <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-subtle">
             <ShieldCheck className="size-3.5" aria-hidden="true" />

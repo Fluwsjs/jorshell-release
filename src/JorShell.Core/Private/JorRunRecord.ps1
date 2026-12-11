@@ -462,6 +462,7 @@ function Complete-JorRunRecord {
         $DurationMs = [long]($finished - [datetime]::Parse($record.startedAt, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()).TotalMilliseconds
     }
 
+    $rows = @()
     if ($null -ne $Table) {
         $columns = @(Get-JorMemberValue -InputObject $Table -Name 'columns')
         $rows = @(Get-JorMemberValue -InputObject $Table -Name 'rows')
@@ -505,6 +506,11 @@ function Complete-JorRunRecord {
     $previewRunId = if ($record.Contains('previewRunId')) { [string]$record.previewRunId } else { '' }
     Write-JorAudit -Tenant $record.tenant -Action $record.action -Parameters $record.parameters -IsWhatIf $isPreview -Result $auditResult `
         -DurationMs $DurationMs -RunId $record.runId -Detail $detail -Risk ([string]$record.risk) -Changes $changes -PreviewRunId $previewRunId
+    if (-not $isPreview -and $Status -eq 'success' -and $record.action -in $script:JorDossierActions) {
+        # After the run and its audit record: a dossier that cannot be written never fails the run.
+        try { Add-JorDossierRun -Record $record -Rows $rows }
+        catch { Write-JorLog -Level Warning -Message "Het on/offboardingdossier is niet bijgewerkt: $($_.Exception.Message)" }
+    }
     $record
 }
 

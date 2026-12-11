@@ -11,8 +11,9 @@ function Set-JorRoleTemplate {
     .PARAMETER Tenant
         Tenant id.
     .PARAMETER Defaults
-        usageLocation, upnFormat, companyName, mailboxWaitMinutes, passwordLength and onPrem
-        (ou, syncServer, remoteRoutingDomain). Fields left out get the default value.
+        usageLocation, upnFormat, companyName, mailboxWaitMinutes, passwordLength,
+        tapLifetimeHours, onboardingChecklist, offboardingChecklist and onPrem (ou, syncServer,
+        remoteRoutingDomain). Fields left out get the default value.
     .PARAMETER Profiles
         The job profiles: id, name, description, department, jobTitle, groups, adGroups,
         distributionLists, sharedMailboxes ({ mailbox, sendAs } or an address) and teams.
@@ -69,13 +70,16 @@ function Set-JorRoleTemplate {
         tapLifetimeHours   = $checked.Defaults.tapLifetimeHours
     }
     if ($checked.Defaults.companyName) { $defaultsOut['companyName'] = $checked.Defaults.companyName }
+    foreach ($key in 'onboardingChecklist', 'offboardingChecklist') {
+        if (@($checked.Defaults[$key]).Count -gt 0) { $defaultsOut[$key] = @($checked.Defaults[$key]) }
+    }
     if ($onPrem.Count -gt 0) { $defaultsOut['onPrem'] = $onPrem }
     $profilesOut = @(foreach ($item in $checked.Profiles) {
             $entry = [ordered]@{ id = $item.id; name = $item.name }
             foreach ($key in 'description', 'department', 'jobTitle') {
                 if ($item[$key]) { $entry[$key] = $item[$key] }
             }
-            foreach ($key in 'groups', 'licenses', 'adGroups', 'distributionLists', 'teams') {
+            foreach ($key in 'groups', 'licenses', 'adGroups', 'distributionLists', 'teams', 'checklist') {
                 if (@($item[$key]).Count -gt 0) { $entry[$key] = @($item[$key]) }
             }
             if (@($item.sharedMailboxes).Count -gt 0) {

@@ -298,6 +298,8 @@ export interface RoleTemplate {
   distributionLists: string[];
   sharedMailboxes: SharedMailboxGrant[];
   teams: string[];
+  /** Extra tasks in the onboarding dossier, after the checklist of the tenant. */
+  checklist: string[];
 }
 
 export interface SharedMailboxGrant {
@@ -315,6 +317,9 @@ export interface RoleTemplateDefaults {
   passwordLength: number;
   /** How long a Temporary Access Pass works from the start date. */
   tapLifetimeHours: number;
+  /** Tasks every on- or offboarding dossier of the tenant gets. */
+  onboardingChecklist: string[];
+  offboardingChecklist: string[];
   /** Hybrid tenants only. */
   onPrem: { ou: string | null; syncServer: string | null; remoteRoutingDomain: string | null };
 }
@@ -425,6 +430,7 @@ export type View =
   | { kind: 'audit'; auditKind?: AuditKind }
   | { kind: 'assessments'; status?: FindingStatus[]; category?: string }
   | { kind: 'roletemplates' }
+  | { kind: 'dossiers' }
   | { kind: 'tenants' };
 
 export type FindingSeverity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Info';
@@ -655,4 +661,38 @@ export interface UpdateStatus {
   publishedAt: string | null;
   checkedAt: string | null;
   message: string | null;
+}
+
+/** A task of a dossier: a checklist item, or a follow-up with a date and an action to open. */
+export interface DossierTask {
+  id: string;
+  text: string;
+  /** yyyy-MM-dd */
+  due: string | null;
+  action: string | null;
+  values: Record<string, unknown> | null;
+  done: boolean;
+  doneAt: string | null;
+  doneBy: string | null;
+}
+
+/** One on- or offboarding: planned ahead or started by a workflow run (data/<tenant>/dossiers). */
+export interface Dossier {
+  id: string;
+  kind: 'onboarding' | 'offboarding';
+  name: string;
+  user: string | null;
+  /** Start date or last working day, yyyy-MM-dd. */
+  date: string | null;
+  roleTemplate: string | null;
+  ticket: string | null;
+  requestedBy: string | null;
+  /** The form values of a planned dossier, to open the workflow with. */
+  values: Record<string, unknown> | null;
+  status: 'planned' | 'active' | 'done';
+  runs: { runId: string; action: string; at: string }[];
+  tasks: DossierTask[];
+  createdAt: string;
+  createdBy: string | null;
+  updatedAt: string;
 }

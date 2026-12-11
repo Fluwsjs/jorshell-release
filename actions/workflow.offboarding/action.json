@@ -39,6 +39,12 @@
       "help": "Komt in de run, het auditlog en het rapport."
     },
     { "name": "RequestedBy", "type": "string", "label": "Aanvrager", "placeholder": "Bijvoorbeeld HR of de manager" },
+    {
+      "name": "LastWorkingDay",
+      "type": "date",
+      "label": "Laatste werkdag",
+      "help": "Voor het dossier en het rapport. Nodig om de offboarding in te plannen."
+    },
     { "name": "ConvertMailbox", "type": "bool", "label": "Mailbox omzetten naar gedeeld", "default": true },
     {
       "name": "HideFromAddressList",

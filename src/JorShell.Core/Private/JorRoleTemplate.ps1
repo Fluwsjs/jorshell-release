@@ -32,6 +32,8 @@ function ConvertFrom-JorRoleTemplateSection {
         mailboxWaitMinutes = 15
         passwordLength     = 16
         tapLifetimeHours   = 8
+        onboardingChecklist  = @()
+        offboardingChecklist = @()
         onPrem             = [ordered]@{ ou = $null; syncServer = $null; remoteRoutingDomain = $null }
     }
     $profiles = [System.Collections.Generic.List[object]]::new()
@@ -102,6 +104,7 @@ function ConvertFrom-JorRoleTemplateSection {
                             else { $problems.Add("defaults.onPrem.${name}: moet tekst zijn.") }
                         }
                     }
+                    { $_ -in 'onboardingChecklist', 'offboardingChecklist' } { $defaults[$key] = & $toList $value "defaults.$key" }
                     default { $problems.Add("defaults: onbekend veld '$key'.") }
                 }
             }
@@ -134,7 +137,7 @@ function ConvertFrom-JorRoleTemplateSection {
             if (-not (& $isText $item['name'])) {
                 $problems.Add("${field}: 'name' is verplicht.")
             }
-            $known = 'id', 'name', 'description', 'department', 'jobTitle', 'groups', 'licenses', 'adGroups', 'distributionLists', 'sharedMailboxes', 'teams'
+            $known = 'id', 'name', 'description', 'department', 'jobTitle', 'groups', 'licenses', 'adGroups', 'distributionLists', 'sharedMailboxes', 'teams', 'checklist'
             foreach ($key in $item.Keys) {
                 if ($key -notin $known -and -not ([string]$key).StartsWith('_')) {
                     $problems.Add("${field}: onbekend veld '$key'.")
@@ -170,6 +173,7 @@ function ConvertFrom-JorRoleTemplateSection {
                 distributionLists = & $toList $item['distributionLists'] "${field}: 'distributionLists'"
                 sharedMailboxes   = $mailboxes.ToArray()
                 teams             = & $toList $item['teams'] "${field}: 'teams'"
+                checklist         = & $toList $item['checklist'] "${field}: 'checklist'"
             }
             if ($problems.Count -eq $before) {
                 $profiles.Add($templateProfile)

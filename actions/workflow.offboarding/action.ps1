@@ -38,6 +38,9 @@ param(
     [string]
     $RequestedBy,
 
+    [string]
+    $LastWorkingDay,
+
     [bool]
     $ConvertMailbox = $true,
 
@@ -278,7 +281,7 @@ Invoke-JorWorkflowStep -Workflow $workflow -Name 'Snapshot opslaan' -ScriptBlock
             accountEnabled = $account.accountEnabled; synced = $synced
         }
         successor             = if ($successorUser) { [ordered]@{ id = $successorUser.id; userPrincipalName = $successorUser.userPrincipalName; displayName = $successorUser.displayName } } else { $null }
-        request               = [ordered]@{ ticket = $Ticket.Trim(); requestedBy = $RequestedBy.Trim() }
+        request               = [ordered]@{ ticket = $Ticket.Trim(); requestedBy = $RequestedBy.Trim(); lastWorkingDay = $LastWorkingDay.Trim() }
         groups                = @($groups | ForEach-Object { [ordered]@{ id = $_.id; displayName = $_.displayName; mail = $_.mail; kind = (& $kind $_); assignsLicenses = @($_.assignedLicenses | Where-Object { $_ }).Count -gt 0 } })
         licenses              = @($licenses | ForEach-Object { [ordered]@{ skuId = $_.skuId; sku = $_.sku; direct = $_.direct; viaGroup = $_.viaGroup; groupIds = @($_.groupIds) } })
         roles                 = @($roles | ForEach-Object { [ordered]@{ id = $_.id; displayName = $_.displayName } })

@@ -9,6 +9,8 @@
         "mailboxWaitMinutes": 15,
         "passwordLength": 16,
         "tapLifetimeHours": 8,
+        "onboardingChecklist": ["Laptop klaarzetten", "Toegangspas voor het gebouw regelen"],
+        "offboardingChecklist": ["Laptop en toegangspas innemen"],
         "onPrem": {
           "_note": "Only for hybrid tenants (isHybrid): OU for new accounts, the Entra Connect server and the routing domain of Exchange hybrid.",
           "ou": "OU=Medewerkers,DC=contoso,DC=local",
@@ -27,7 +29,8 @@
           "adGroups": [],
           "distributionLists": ["verkoop@contoso.example"],
           "sharedMailboxes": [{ "mailbox": "info@contoso.example", "sendAs": true }],
-          "teams": ["Verkoop"]
+          "teams": ["Verkoop"],
+          "checklist": ["CRM-account aanvragen"]
         },
         {
           "id": "kantoor",

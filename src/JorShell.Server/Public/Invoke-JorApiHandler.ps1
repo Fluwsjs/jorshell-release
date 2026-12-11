@@ -20,6 +20,8 @@ function Invoke-JorApiHandler {
         Route parameter :user (UPN or object id) of the user overview.
     .PARAMETER PackageId
         Route parameter :packageId of a library package.
+    .PARAMETER DossierId
+        Route parameter :dossierId of an on- or offboarding dossier.
     .PARAMETER Format
         Export format (query string): csv, xlsx or json; for an assessment report html, xlsx or json.
     .PARAMETER Query
@@ -37,7 +39,8 @@ function Invoke-JorApiHandler {
         [Parameter(Mandatory)]
         [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
             'ActionList', 'RunStart', 'RunList', 'RunningList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
-            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'Restart')]
+            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'Restart',
+            'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove')]
         [string]
         $Name,
 
@@ -60,6 +63,9 @@ function Invoke-JorApiHandler {
         $UserId,
 
         [string]
+        $DossierId,
+
+        [string]
         $Format,
 
         [System.Collections.IDictionary]
@@ -69,12 +75,16 @@ function Invoke-JorApiHandler {
     )
 
     if ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
-        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview', 'ExpiringList' -and
+        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview', 'ExpiringList',
+        'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove' -and
         $Id -notmatch '^[a-zA-Z0-9-]{1,40}$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig tenant-id.' }
     }
     if ($Name -in 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'RunSecret', 'RunFile' -and $RunId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig run-id.' }
+    }
+    if ($Name -in 'DossierUpdate', 'DossierRemove' -and $DossierId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig dossier-id.' }
     }
     if ($Name -in 'AssessmentGet', 'AssessmentReport' -and $AssessmentId -notmatch '^\d{4}-\d{2}-\d{2}_\d{6}(-\d{1,2})?$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig assessment-id.' }
@@ -116,6 +126,10 @@ function Invoke-JorApiHandler {
             'UserOverview' { Invoke-JorUserOverviewHandler -Id $Id -UserId $UserId -Query $Query }
             'ExpiringList' { Invoke-JorExpiringListHandler -Id $Id }
             'PackageRemove' { Invoke-JorPackageRemoveHandler -Id $Id -PackageId $PackageId }
+            'DossierList' { Invoke-JorDossierListHandler -Id $Id }
+            'DossierCreate' { Invoke-JorDossierCreateHandler -Id $Id -Body $Body }
+            'DossierUpdate' { Invoke-JorDossierUpdateHandler -Id $Id -DossierId $DossierId -Body $Body }
+            'DossierRemove' { Invoke-JorDossierRemoveHandler -Id $Id -DossierId $DossierId }
         }
     }
     catch {

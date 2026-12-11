@@ -304,6 +304,23 @@ function Start-JorShellServer {
                 $result = Invoke-JorApiHandler -Name RoleTemplateSave -Id $WebEvent.Parameters['id'] -Body $WebEvent.Data
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
+            # On- and offboarding dossiers (local data, no tenant changes; audited as jorshell.dossier.*).
+            Add-PodeRoute -Method Get -Path '/api/tenants/:id/dossiers' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name DossierList -Id $WebEvent.Parameters['id']
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Post -Path '/api/tenants/:id/dossiers' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name DossierCreate -Id $WebEvent.Parameters['id'] -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Patch -Path '/api/tenants/:id/dossiers/:dossierId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name DossierUpdate -Id $WebEvent.Parameters['id'] -DossierId $WebEvent.Parameters['dossierId'] -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Delete -Path '/api/tenants/:id/dossiers/:dossierId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name DossierRemove -Id $WebEvent.Parameters['id'] -DossierId $WebEvent.Parameters['dossierId']
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
             # User 360: one user with sign-ins and diagnosis (read only, audited as jorshell.users.view).
             Add-PodeRoute -Method Get -Path '/api/tenants/:id/expiring' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name ExpiringList -Id $WebEvent.Parameters['id']

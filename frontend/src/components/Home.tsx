@@ -15,10 +15,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../api';
-import type { ActionManifest, AssessmentSummary, ExpiringItem, Risk, RunRecord, RunStatus, Tenant, View } from '../types';
+import type { ActionManifest, AssessmentSummary, Dossier, ExpiringItem, Risk, RunRecord, RunStatus, Tenant, View } from '../types';
 import { formatDate, formatDateTime } from '../lib/connection';
 import { actionIcon } from '../lib/products';
 import { cx, personName, safeColor } from '../lib/util';
+import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
 import { Card, CardLink, Stat, buttonClass } from './ui';
@@ -74,6 +75,8 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('nl-NL', { hour: 
 export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectAction, onOpenRun, onNewAssessment }: Props) {
   const runs = useLoad(() => api.runs(tenant.id), [tenant.id, refreshKey]);
   const assessments = useLoad(() => api.assessments(tenant.id), [tenant.id, refreshKey]);
+  const hasWorkflows = actions.some((a) => a.id === 'workflow.onboarding' || a.id === 'workflow.offboarding');
+  const dossiers = useLoad(() => (hasWorkflows ? api.dossiers(tenant.id) : Promise.resolve([])), [tenant.id, refreshKey, hasWorkflows]);
 
   const quick = [...favorites, ...COMMON_ACTIONS.filter((id) => !favorites.includes(id))]
     .map((id) => actions.find((a) => a.id === id))
@@ -88,6 +91,9 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
   const previous = latest?.comparison?.previousScore ?? null;
   const delta = score !== null && previous !== null ? score - previous : null;
   const loading = runs.kind === 'loading' || assessments.kind === 'loading';
+  const open = dossiers.kind === 'ready' ? dossiers.value.filter((d) => d.status !== 'done') : [];
+  const week = thisWeek(open);
+  const late = week.filter((item) => item.date < today()).length;
 
   return (
     <section aria-label="Start" className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
@@ -117,7 +123,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           </div>
         </header>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
           <Stat
             label="Beveiligingsscore"
             value={loading ? '…' : (score ?? '–')}
@@ -161,6 +167,23 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             title="Wijzigingen die echt zijn uitgevoerd. Previews tellen niet mee."
             hint="Laatste 7 dagen"
           />
+          {hasWorkflows && (
+            <Stat
+              label="Lopende on/offboardings"
+              value={dossiers.kind === 'loading' ? '…' : open.length}
+              onClick={() => onView({ kind: 'dossiers' })}
+              title="Gepland, of uitgevoerd met taken die nog open staan."
+              hint={
+                late > 0 ? (
+                  <span className="text-risk-change">{late} over datum</span>
+                ) : week.length > 0 ? (
+                  `${week.length} deze week`
+                ) : (
+                  'Niets deze week'
+                )
+              }
+            />
+          )}
         </div>
 
         <div className="flex flex-wrap items-start gap-5">
@@ -211,6 +234,28 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                 </ul>
               )}
             </Card>
+            {week.length > 0 && (
+              <Card
+                title="On- en offboarding deze week"
+                action={<CardLink onClick={() => onView({ kind: 'dossiers' })}>Alle dossiers</CardLink>}
+              >
+                <ul className="space-y-2.5">
+                  {week.slice(0, 6).map((item) => (
+                    <li key={item.key} className="min-w-0 text-[13px] leading-snug">
+                      <span className={cx('block text-xs', item.date < today() ? 'font-medium text-risk-change' : 'text-muted')}>
+                        {new Date(`${item.date}T00:00:00`).toLocaleDateString('nl-NL', {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                        {item.date < today() && ' · over datum'}
+                      </span>
+                      <span className="line-clamp-2 text-fg-2">{item.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
             <Expiring tenant={tenant} />
           </div>
         </div>
@@ -248,6 +293,18 @@ export function TenantMark({ color, className }: { color: string; className?: st
       <Building2 className="size-5" />
     </span>
   );
+}
+
+/** What is due up to a week from now: planned start or leaving days, and open tasks (also those that are late). */
+function thisWeek(dossiers: Dossier[]): { key: string; date: string; text: string }[] {
+  const end = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE');
+  const items = dossiers.flatMap((d) => [
+    ...(d.status === 'planned' && d.date && d.date <= end ? [{ key: d.id, date: d.date, text: `${KIND_LABEL[d.kind]} ${d.name}` }] : []),
+    ...d.tasks
+      .filter((t) => !t.done && t.due !== null && t.due <= end)
+      .map((t) => ({ key: `${d.id}:${t.id}`, date: t.due!, text: `${d.name}: ${t.text}` })),
+  ]);
+  return items.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function Loading() {

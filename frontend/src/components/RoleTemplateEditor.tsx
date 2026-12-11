@@ -25,6 +25,7 @@ interface DraftProfile {
   adGroups: string;
   distributionLists: string;
   teams: string;
+  checklist: string;
   sharedMailboxes: SharedMailboxGrant[];
 }
 
@@ -35,6 +36,8 @@ interface DraftDefaults {
   mailboxWaitMinutes: string;
   passwordLength: string;
   tapLifetimeHours: string;
+  onboardingChecklist: string;
+  offboardingChecklist: string;
   ou: string;
   syncServer: string;
   remoteRoutingDomain: string;
@@ -63,6 +66,7 @@ const toDraft = (p: RoleTemplate): DraftProfile => ({
   adGroups: p.adGroups.join('\n'),
   distributionLists: p.distributionLists.join('\n'),
   teams: p.teams.join('\n'),
+  checklist: (p.checklist ?? []).join('\n'),
   sharedMailboxes: p.sharedMailboxes.map((m) => ({ ...m })),
 });
 
@@ -73,6 +77,8 @@ const toDraftDefaults = (d: RoleTemplateDefaults | null): DraftDefaults => ({
   mailboxWaitMinutes: String(d?.mailboxWaitMinutes ?? 15),
   passwordLength: String(d?.passwordLength ?? 16),
   tapLifetimeHours: String(d?.tapLifetimeHours ?? 8),
+  onboardingChecklist: (d?.onboardingChecklist ?? []).join('\n'),
+  offboardingChecklist: (d?.offboardingChecklist ?? []).join('\n'),
   ou: d?.onPrem.ou ?? '',
   syncServer: d?.onPrem.syncServer ?? '',
   remoteRoutingDomain: d?.onPrem.remoteRoutingDomain ?? '',
@@ -91,6 +97,7 @@ const fromDraft = (p: DraftProfile): RoleTemplate => ({
   adGroups: lines(p.adGroups),
   distributionLists: lines(p.distributionLists),
   teams: lines(p.teams),
+  checklist: lines(p.checklist),
   sharedMailboxes: p.sharedMailboxes.filter((m) => m.mailbox.trim()).map((m) => ({ mailbox: m.mailbox.trim(), sendAs: m.sendAs })),
 });
 
@@ -101,6 +108,8 @@ const fromDraftDefaults = (d: DraftDefaults): RoleTemplateDefaults => ({
   mailboxWaitMinutes: Number(d.mailboxWaitMinutes),
   passwordLength: Number(d.passwordLength),
   tapLifetimeHours: Number(d.tapLifetimeHours),
+  onboardingChecklist: lines(d.onboardingChecklist),
+  offboardingChecklist: lines(d.offboardingChecklist),
   onPrem: { ou: orNull(d.ou), syncServer: orNull(d.syncServer), remoteRoutingDomain: orNull(d.remoteRoutingDomain) },
 });
 
@@ -193,6 +202,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
       adGroups: '',
       distributionLists: '',
       teams: '',
+      checklist: '',
       sharedMailboxes: [],
     };
     setProfiles((current) => [...current, draft]);
@@ -379,6 +389,18 @@ export function RoleTemplateEditor({ tenant }: Props) {
               {field('Geldigheid toegangspas (uren)', defaults.tapLifetimeHours, (v) => setDefaults({ ...defaults, tapLifetimeHours: v }), {
                 help: '1 tot en met 24, vanaf de startdatum; het TAP-beleid van de tenant kan korter zijn.',
               })}
+              {listField(
+                'Checklist onboarding',
+                defaults.onboardingChecklist,
+                (v) => setDefaults({ ...defaults, onboardingChecklist: v }),
+                'Taken die elk onboardingdossier krijgt, zoals laptop klaarzetten.',
+              )}
+              {listField(
+                'Checklist offboarding',
+                defaults.offboardingChecklist,
+                (v) => setDefaults({ ...defaults, offboardingChecklist: v }),
+                'Taken die elk offboardingdossier krijgt, zoals laptop en pasje innemen.',
+              )}
               {tenant.isHybrid && (
                 <>
                   {field('OU voor nieuwe accounts', defaults.ou, (v) => setDefaults({ ...defaults, ou: v }), {
@@ -474,6 +496,12 @@ export function RoleTemplateEditor({ tenant }: Props) {
                       selected.distributionLists,
                       (v) => updateSelected({ distributionLists: v }),
                       'E-mailadres van de lijst.',
+                    )}
+                    {listField(
+                      'Checklist (extra)',
+                      selected.checklist,
+                      (v) => updateSelected({ checklist: v }),
+                      'Taken voor deze functie, bovenop de checklist onboarding.',
                     )}
                     {tenant.isHybrid &&
                       listField(
