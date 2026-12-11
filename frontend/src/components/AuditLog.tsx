@@ -11,7 +11,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, HeaderIcon } from './ui';
+import { buttonClass, PageHeader } from './ui';
 import { personName } from '../lib/util';
 import { api } from '../api';
 import type { ActionManifest, AuditEntry, AuditKind, AuditPage, AuditResult, ChangeStatus, Tenant } from '../types';
@@ -28,6 +28,8 @@ interface Props {
   actions: ActionManifest[];
   /** Changes whenever a run finishes in this page: the log reloads. */
   refreshKey: number;
+  /** Opens the log filtered on this kind of entry. */
+  initialKind?: AuditKind;
 }
 
 type Period = '24h' | '7d' | '30d' | 'all';
@@ -83,10 +85,10 @@ const dateTime = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'short', timeStyl
 type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; page: AuditPage };
 
 /** The audit log of every tenant: who did what, where, with which result. Newest first. */
-export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) {
+export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKind }: Props) {
   const [tenantId, setTenantId] = useState<string>(activeTenant.id);
   const [period, setPeriod] = useState<Period>('7d');
-  const [kind, setKind] = useState<AuditKind | 'all'>('all');
+  const [kind, setKind] = useState<AuditKind | 'all'>(initialKind ?? 'all');
   const [result, setResult] = useState<AuditResult | 'all'>('all');
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
@@ -141,28 +143,22 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
     setSearchText('');
   };
 
-  const selectClass = 'h-8 rounded-md border border-line bg-canvas px-2 text-xs text-fg-2 focus:border-accent/70 focus:outline-none';
+  const selectClass = 'h-8 rounded-md border border-line-input bg-canvas px-2 text-xs text-fg-2 focus:border-accent/70 focus:outline-none';
 
   return (
     <section aria-label="Auditlog" className="flex min-w-0 flex-1 flex-col">
-      <div className="border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <div className="flex items-center gap-3">
-          <HeaderIcon icon={ScrollText} />
-          <div className="mr-auto min-w-0">
-            <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Auditlog</h1>
-            <p className="mt-0.5 text-[13px] text-muted">Elke run, preview, weigering en beheeractie, met wie en waar · zonder geheimen</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setReloadCount((count) => count + 1)}
-            disabled={reloading}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-3 transition enabled:hover:bg-raised disabled:opacity-60"
-          >
+      <PageHeader
+        icon={ScrollText}
+        title="Auditlog"
+        description="Elke run, preview, weigering en beheeractie, met wie en waar · zonder geheimen"
+        actions={
+          <button type="button" onClick={() => setReloadCount((count) => count + 1)} disabled={reloading} className={buttonClass.secondary}>
             <RefreshCw className={cx('size-3.5', reloading && 'animate-spin')} aria-hidden="true" />
             Vernieuwen
           </button>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Tenant" value={tenantId} onChange={(event) => setTenantId(event.target.value)} className={selectClass}>
             <option value="all">Alle tenants</option>
             {tenants.map((t) => (
@@ -212,11 +208,11 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
               onChange={(event) => setSearchText(event.target.value)}
               placeholder="Zoek op actie, gebruiker, computer, run-id of detail"
               aria-label="Zoeken in het auditlog"
-              className="h-8 w-full rounded-md border border-line bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
+              className="h-8 w-full rounded-md border border-line-input bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
             />
           </div>
         </div>
-      </div>
+      </PageHeader>
 
       <div className="min-h-0 flex-1 overflow-auto">
         {load.kind === 'loading' ? (

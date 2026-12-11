@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LoaderCircle, Plus, RotateCcw, Save, Trash2, UserCog } from 'lucide-react';
-import { HeaderIcon } from './ui';
+import { buttonClass, PageHeader } from './ui';
 import { api, ApiError } from '../api';
 import type { RoleTemplate, RoleTemplateDefaults, SharedMailboxGrant, Tenant } from '../types';
 import { cx } from '../lib/util';
@@ -273,43 +273,43 @@ export function RoleTemplateEditor({ tenant }: Props) {
 
   return (
     <section aria-label="Functieprofielen" className="flex min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <HeaderIcon icon={UserCog} />
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Functieprofielen</h1>
-          <p className="mt-0.5 text-[13px] text-muted">
-            {tenant.displayName} · groepen, licenties en mailboxen per functie, voor de onboarding
-          </p>
-        </div>
-        {notice && !dirty && (
-          <span role="status" className="text-xs text-risk-read">
-            {notice}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={() => setReloadCount((count) => count + 1)}
-          disabled={!dirty || saving}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-3 transition enabled:hover:bg-raised disabled:opacity-40"
-        >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
-          Wijzigingen ongedaan maken
-        </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={!dirty || saving || problems.length > 0}
-          title={problems.length > 0 ? 'Los eerst de problemen op' : undefined}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:brightness-110 disabled:opacity-40"
-        >
-          {saving ? (
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Save className="size-3.5" aria-hidden="true" />
-          )}
-          Opslaan
-        </button>
-      </div>
+      <PageHeader
+        icon={UserCog}
+        title="Functieprofielen"
+        description={<>{tenant.displayName} · groepen, licenties en mailboxen per functie, voor de onboarding</>}
+        actions={
+          <>
+            {notice && !dirty && (
+              <span role="status" className="text-xs text-risk-read">
+                {notice}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setReloadCount((count) => count + 1)}
+              disabled={!dirty || saving}
+              className={buttonClass.secondary}
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              Wijzigingen ongedaan maken
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={!dirty || saving || problems.length > 0}
+              title={problems.length > 0 ? 'Los eerst de problemen op' : undefined}
+              className={buttonClass.primary}
+            >
+              {saving ? (
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="size-3.5" aria-hidden="true" />
+              )}
+              Opslaan
+            </button>
+          </>
+        }
+      />
 
       {load.kind === 'loading' ? (
         <ListSkeleton rows={5} label="Functieprofielen laden…" className="max-w-xl px-6 py-6" />

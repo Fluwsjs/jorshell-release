@@ -519,3 +519,67 @@ function Invoke-JorUserOverviewHandler {
     }
     New-JorApiResult -Body $overview
 }
+
+function Invoke-JorExpiringListHandler {
+    <#
+    .SYNOPSIS
+        GET /api/tenants/:id/expiring: secrets, certificates and subscriptions that run out within
+        30 days (Get-JorExpiringItem), kept for an hour per tenant.
+    .DESCRIPTION
+        Reads with the tenant's read access, like the user overview; code 'sign-in' tells the web
+        app that a sign-in is missing. The cache lives in the AppDomain, shared by all Pode runspaces.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Id
+    )
+
+    $tenantProfile = Find-JorTenantProfile -Id $Id
+    if (-not $tenantProfile) {
+        return New-JorApiResult -StatusCode 404 -Body @{ error = "Tenant '$Id' bestaat niet." }
+    }
+    $delegated = $tenantProfile.authMode -eq 'delegated'
+    $signInMissing = {
+        $session = Get-JorTenantSession -Tenant $tenantProfile.id
+        -not $session -or $session.state -ne 'signed-in'
+    }
+    if ($delegated -and (& $signInMissing)) {
+        return New-JorApiResult -StatusCode 409 -Body @{ code = 'sign-in'; error = "Meld je aan bij $($tenantProfile.displayName) om dit te zien." }
+    }
+    if (-not $delegated -and -not $tenantProfile.apps.reader) {
+        return New-JorApiResult -StatusCode 409 -Body @{ code = 'reader-missing'; error = "Voor $($tenantProfile.displayName) is geen JorShell-Reader-app ingesteld." }
+    }
+
+    $domain = [System.AppDomain]::CurrentDomain
+    [System.Threading.Monitor]::Enter($domain)
+    try {
+        $cache = $domain.GetData('JorShell.ExpiringCache')
+        if ($null -eq $cache) {
+            $cache = [System.Collections.Concurrent.ConcurrentDictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $domain.SetData('JorShell.ExpiringCache', $cache)
+        }
+    }
+    finally {
+        [System.Threading.Monitor]::Exit($domain)
+    }
+    $cached = $null
+    if ($cache.TryGetValue($tenantProfile.id, [ref]$cached) -and $cached.At -gt [datetime]::UtcNow.AddHours(-1)) {
+        return New-JorApiResult -Body $cached.Body
+    }
+    try {
+        $body = Get-JorExpiringItem -Tenant $tenantProfile.id
+    }
+    catch {
+        if ($delegated -and (& $signInMissing)) {
+            return New-JorApiResult -StatusCode 409 -Body @{ code = 'sign-in'; error = $_.Exception.Message }
+        }
+        return New-JorApiResult -StatusCode 502 -Body @{ error = $_.Exception.Message }
+    }
+    # A partly failed read is not kept: the next visit tries again.
+    if ($body.problems.Count -eq 0) {
+        $cache[$tenantProfile.id] = [pscustomobject]@{ At = [datetime]::UtcNow; Body = $body }
+    }
+    New-JorApiResult -Body $body
+}

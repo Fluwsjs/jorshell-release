@@ -195,7 +195,7 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder="Filter rijen"
                 aria-label="Filter resultaatrijen"
-                className="h-7 w-full rounded-md border border-line bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
+                className="h-7 w-full rounded-md border border-line-input bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
               />
             </div>
           </>

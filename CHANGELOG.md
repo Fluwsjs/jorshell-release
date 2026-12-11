@@ -3,6 +3,27 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.16.0
+
+- Nieuw Start-scherm: de beveiligingsscore met trend, wat niet in orde is, en de runs en
+  uitgevoerde wijzigingen van de laatste 7 dagen. Klik op een cijfer of een categorie en je
+  ziet direct de bevindingen, de run-historie of het auditlog met het juiste filter.
+- Op Start staat ook wat binnenkort verloopt: clientgeheimen en certificaten van
+  app-registraties en licentie-abonnementen die binnen 30 dagen aflopen. JorShell leest dit
+  alleen, met je aanmelding bij de tenant, en onthoudt het een uur.
+- Een nieuwe bovenbalk: wissel van tenant, zoek acties, gebruikers en groepen (Ctrl+K), en zie
+  in één oogopslag of je bij de tenant bent aangemeld en welke runs nog lopen.
+- Ben je nog niet aangemeld bij de tenant, dan staat er een balk boven de pagina met een knop
+  om je aan te melden. Die verdwijnt zodra je bent aangemeld. Ontbreekt alleen Exchange
+  Online, dan zegt de balk dat.
+- De zijbalk is opnieuw ingedeeld: Overzicht, Werken, Onderdelen, Bibliotheek en Logboek.
+  Tenantbeheer staat onder Bibliotheek. Ingeklapt tonen de iconen hun naam als je erop staat
+  of er met Tab naartoe gaat.
+- Een nieuwe huisstijl: amber accent, het lettertype Inter, en dezelfde koppen en knoppen op
+  elk scherm, in licht en donker.
+- Voor wie acties maakt: een actie kan in `action.json` een eigen icoon krijgen, bijvoorbeeld
+  `"icon": "key"`.
+
 ## 0.15.2
 
 - Tijdens het starten zie je een laadscherm in JorShell-stijl met de stap waar JorShell mee

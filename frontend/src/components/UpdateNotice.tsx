@@ -3,6 +3,7 @@ import { ArrowUpCircle, LoaderCircle, RefreshCw } from 'lucide-react';
 import { api } from '../api';
 import type { UpdateStatus } from '../types';
 import { formatDateTime } from '../lib/connection';
+import { buttonClass } from './ui';
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 
@@ -145,22 +146,12 @@ export function UpdateNotice() {
 
           <div className="mt-4 flex items-center gap-2">
             {phase.kind === 'installed' || phase.kind === 'restarting' ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => restart(phase.version)}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover disabled:opacity-60"
-              >
+              <button type="button" disabled={busy} onClick={() => restart(phase.version)} className={buttonClass.primary}>
                 <RefreshCw className="size-3.5" aria-hidden="true" />
                 {phase.kind === 'restarting' ? 'Herstarten…' : 'Nu herstarten'}
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={install}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover disabled:opacity-60"
-              >
+              <button type="button" disabled={busy} onClick={install} className={buttonClass.primary}>
                 {busy ? (
                   <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
                 ) : (

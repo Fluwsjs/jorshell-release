@@ -514,7 +514,7 @@ function ActionForm({
                       autoComplete="off"
                       spellCheck={false}
                       aria-label={`Typ ${tenant.displayName} om te bevestigen`}
-                      className="h-8 w-full rounded-md border border-line bg-canvas px-2.5 text-sm text-fg placeholder:text-subtle focus:border-risk-destructive/70 focus:outline-none"
+                      className="h-8 w-full rounded-md border border-line-input bg-canvas px-2.5 text-sm text-fg placeholder:text-subtle focus:border-risk-destructive/70 focus:outline-none"
                       placeholder={tenant.displayName}
                     />
                   </label>

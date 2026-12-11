@@ -4,6 +4,7 @@
   "description": "Alle gebruikers met afdeling, functie, status, licenties en laatste aanmelding.",
   "product": "Entra ID",
   "category": "Inventarisatie",
+  "icon": "users",
   "risk": "read",
   "supportsWhatIf": false,
   "services": ["Graph"],

@@ -4,6 +4,7 @@
   "description": "Geeft gebruikers een nieuw, willekeurig tijdelijk wachtwoord. Je ziet elk wachtwoord één keer na de run; het wordt nergens bewaard.",
   "product": "Entra ID",
   "category": "Gebruikers",
+  "icon": "key-round",
   "risk": "change",
   "supportsWhatIf": true,
   "services": ["Graph"],

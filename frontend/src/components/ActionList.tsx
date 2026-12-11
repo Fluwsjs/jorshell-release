@@ -1,6 +1,6 @@
 import { forwardRef, type KeyboardEvent } from 'react';
-import { Search, SearchX, ServerOff, Star, X, LayoutGrid } from 'lucide-react';
-import { HeaderIcon } from './ui';
+import { Search, SearchX, Star, X, LayoutGrid } from 'lucide-react';
+import { Banner, PageHeader } from './ui';
 import { productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
 import { cx } from '../lib/util';
@@ -66,63 +66,65 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
 
   return (
     <section aria-label="Acties" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <HeaderIcon icon={productInfo(title)?.icon ?? LayoutGrid} />
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">{title}</h1>
-          <p className="mt-0.5 text-[13px] text-muted">
+      <PageHeader
+        icon={productInfo(title)?.icon ?? LayoutGrid}
+        title={title}
+        description={
+          <>
             {actions.length} {actions.length === 1 ? 'actie' : 'acties'}
-          </p>
-        </div>
+          </>
+        }
+        actions={
+          <>
+            <div role="radiogroup" aria-label="Filter op risico" className="flex rounded-md border border-line bg-panel p-0.5">
+              {RISK_FILTERS.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={riskFilter === filter.value}
+                  onClick={() => onRiskFilterChange(filter.value)}
+                  className={cx(
+                    'h-7 rounded px-2.5 text-xs transition',
+                    riskFilter === filter.value ? 'bg-raised-2 font-medium text-fg' : 'text-muted hover:text-fg-2',
+                  )}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
 
-        <div role="radiogroup" aria-label="Filter op risico" className="flex rounded-md border border-line bg-panel p-0.5">
-          {RISK_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              role="radio"
-              aria-checked={riskFilter === filter.value}
-              onClick={() => onRiskFilterChange(filter.value)}
-              className={cx(
-                'h-7 rounded px-2.5 text-xs transition',
-                riskFilter === filter.value ? 'bg-raised-2 font-medium text-fg' : 'text-muted hover:text-fg-2',
+            <div className="relative w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" aria-hidden="true" />
+              <input
+                ref={searchRef}
+                type="search"
+                value={search}
+                onChange={(event) => onSearchChange(event.target.value)}
+                onKeyDown={onSearchKey}
+                placeholder="Zoek op naam, omschrijving of id"
+                aria-label="Zoek acties"
+                className="h-8 w-full rounded-md border border-line-input bg-panel pr-8 pl-8 text-sm text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange('')}
+                  aria-label="Zoekterm wissen"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-subtle hover:text-fg-2"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
               )}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle" aria-hidden="true" />
-          <input
-            ref={searchRef}
-            type="search"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            onKeyDown={onSearchKey}
-            placeholder="Zoek op naam, omschrijving of id"
-            aria-label="Zoek acties"
-            className="h-8 w-full rounded-md border border-line bg-panel pr-8 pl-8 text-sm text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => onSearchChange('')}
-              aria-label="Zoekterm wissen"
-              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-subtle hover:text-fg-2"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
+            </div>
+          </>
+        }
+      />
 
       {disabledReason && (
-        <div className="mx-5 mt-3 flex items-start gap-2 rounded-md border border-line bg-raised/60 px-3 py-2 text-xs text-fg-3">
-          <ServerOff className="mt-px size-4 shrink-0 text-muted" aria-hidden="true" />
+        <Banner tone="info" className="mx-6 mt-4">
           {disabledReason}
-        </div>
+        </Banner>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">

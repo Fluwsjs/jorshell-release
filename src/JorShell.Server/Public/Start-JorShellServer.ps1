@@ -226,6 +226,10 @@ function Start-JorShellServer {
                 $result = Invoke-JorApiHandler -Name ActionList
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
+            Add-PodeRoute -Method Get -Path '/api/runs/running' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name RunningList
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
             Add-PodeRoute -Method Get -Path '/api/tenants/:id/runs' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name RunList -Id $WebEvent.Parameters['id']
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
@@ -301,6 +305,10 @@ function Start-JorShellServer {
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
             # User 360: one user with sign-ins and diagnosis (read only, audited as jorshell.users.view).
+            Add-PodeRoute -Method Get -Path '/api/tenants/:id/expiring' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ExpiringList -Id $WebEvent.Parameters['id']
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
             Add-PodeRoute -Method Get -Path '/api/tenants/:id/users/:user/overview' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name UserOverview -Id $WebEvent.Parameters['id'] -UserId ([string]$WebEvent.Parameters['user']) -Query $WebEvent.Query
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12

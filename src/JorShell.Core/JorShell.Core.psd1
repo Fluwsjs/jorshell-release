@@ -1,6 +1,6 @@
 @{
     RootModule           = 'JorShell.Core.psm1'
-    ModuleVersion        = '0.15.2'
+    ModuleVersion        = '0.16.0'
     GUID                 = '9ca50ca5-86bc-4166-b010-01d528527e5b'
     Author               = 'Jordy'
     CompanyName          = 'JorShell'
@@ -69,6 +69,7 @@
         'Publish-JorIntunePackage'
         'Set-JorIntuneAppAssignment'
         'Get-JorUserOverview'
+        'Get-JorExpiringItem'
         'Get-JorUpdateStatus'
         'Install-JorUpdate'
     )

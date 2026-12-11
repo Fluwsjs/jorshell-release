@@ -4,6 +4,7 @@
   "description": "De geregistreerde aanmeldmethodes van gebruikers: Authenticator, passkey, telefoon, Windows Hello en meer.",
   "product": "Entra ID",
   "category": "Gebruikers",
+  "icon": "shield-check",
   "risk": "read",
   "supportsWhatIf": false,
   "services": ["Graph"],

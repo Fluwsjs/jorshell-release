@@ -21,5 +21,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    // The server's CSP (default-src 'self') blocks data: URLs, so small assets such as font subsets stay files.
+    assetsInlineLimit: 0,
   },
 });

@@ -26,6 +26,7 @@ import { AuthModeBadge, StatusDot, StatusPill, TenantChip } from './Badges';
 import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { TenantForm } from './TenantForm';
+import { buttonClass, PageHeader } from './ui';
 
 interface Props {
   tenants: Tenant[];
@@ -53,123 +54,121 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
   };
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line/60 bg-panel/40">
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 pt-5 pb-4">
-          <div>
-            <h1 className="text-xl leading-7 font-semibold tracking-tight text-fg">Tenantbeheer</h1>
-            <p className="text-xs text-subtle">{tenants.length === 1 ? '1 tenant' : `${tenants.length} tenants`}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMode({ kind: 'add' })}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 text-[13px] text-fg-2 transition hover:border-accent/60 hover:text-fg"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Toevoegen
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <PageHeader
+        icon={Building2}
+        title="Tenantbeheer"
+        description={`${tenants.length === 1 ? '1 tenant' : `${tenants.length} tenants`} · aanmelden, verbinding testen en instellingen`}
+        actions={
+          <button type="button" onClick={() => setMode({ kind: 'add' })} className={buttonClass.secondary}>
+            <Plus className="size-3.5" aria-hidden="true" />
+            Tenant toevoegen
           </button>
-        </div>
+        }
+      />
+      <div className="flex min-h-0 flex-1">
+        <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line/60 bg-panel/40">
+          {warnings.length > 0 && (
+            <div className="space-y-1 border-b border-line/60 bg-risk-change/5 px-4 py-2.5">
+              {warnings.map((warning) => (
+                <p key={warning} className="flex gap-1.5 text-[11px] leading-relaxed text-risk-change">
+                  <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                  {warning}
+                </p>
+              ))}
+            </div>
+          )}
 
-        {warnings.length > 0 && (
-          <div className="space-y-1 border-b border-line/60 bg-risk-change/5 px-4 py-2.5">
-            {warnings.map((warning) => (
-              <p key={warning} className="flex gap-1.5 text-[11px] leading-relaxed text-risk-change">
-                <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-                {warning}
-              </p>
-            ))}
-          </div>
-        )}
+          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+            {tenants.map((tenant) => {
+              const isSelected = mode.kind !== 'add' && tenant.id === selected?.id;
+              return (
+                <li key={tenant.id}>
+                  <button
+                    type="button"
+                    aria-current={isSelected ? 'true' : undefined}
+                    onClick={() => {
+                      setSelectedId(tenant.id);
+                      setMode({ kind: 'view' });
+                    }}
+                    className={cx(
+                      'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition',
+                      isSelected ? 'bg-raised' : 'hover:bg-raised/60',
+                    )}
+                  >
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} />
+                    <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                      <span className="flex items-center gap-1.5 truncate text-[13px] font-medium text-fg">
+                        {tenant.displayName}
+                        {tenant.id === activeId && <span className="text-[10px] font-semibold text-accent uppercase">Actief</span>}
+                      </span>
+                      <span className="truncate text-[11px] text-muted">{tenant.primaryDomain}</span>
+                    </span>
+                    {testingId === tenant.id || isSigningIn(tenant, signIn) ? (
+                      <LoaderCircle
+                        className="size-3.5 animate-spin text-accent"
+                        aria-label={testingId === tenant.id ? 'Wordt getest' : 'Aanmelden loopt'}
+                      />
+                    ) : isSignedIn(tenant, signIn) ? (
+                      <span title={`Aangemeld als ${tenant.session?.account ?? ''}`}>
+                        <UserRound className="size-3.5 text-risk-read" aria-label="Aangemeld" />
+                      </span>
+                    ) : (
+                      <span title={`Laatste test: ${tenant.connection.overall}`}>
+                        <StatusDot status={tenant.connection.overall} />
+                      </span>
+                    )}
+                    <ChevronRight className="size-4 text-subtle" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-        <ul className="min-h-0 flex-1 overflow-y-auto p-2">
-          {tenants.map((tenant) => {
-            const isSelected = mode.kind !== 'add' && tenant.id === selected?.id;
-            return (
-              <li key={tenant.id}>
-                <button
-                  type="button"
-                  aria-current={isSelected ? 'true' : undefined}
-                  onClick={() => {
-                    setSelectedId(tenant.id);
-                    setMode({ kind: 'view' });
-                  }}
-                  className={cx(
-                    'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition',
-                    isSelected ? 'bg-raised' : 'hover:bg-raised/60',
-                  )}
-                >
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} />
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="flex items-center gap-1.5 truncate text-[13px] font-medium text-fg">
-                      {tenant.displayName}
-                      {tenant.id === activeId && <span className="text-[10px] font-semibold text-accent uppercase">Actief</span>}
-                    </span>
-                    <span className="truncate text-[11px] text-muted">{tenant.primaryDomain}</span>
-                  </span>
-                  {testingId === tenant.id || isSigningIn(tenant, signIn) ? (
-                    <LoaderCircle
-                      className="size-3.5 animate-spin text-accent"
-                      aria-label={testingId === tenant.id ? 'Wordt getest' : 'Aanmelden loopt'}
-                    />
-                  ) : isSignedIn(tenant, signIn) ? (
-                    <span title={`Aangemeld als ${tenant.session?.account ?? ''}`}>
-                      <UserRound className="size-3.5 text-risk-read" aria-label="Aangemeld" />
-                    </span>
-                  ) : (
-                    <span title={`Laatste test: ${tenant.connection.overall}`}>
-                      <StatusDot status={tenant.connection.overall} />
-                    </span>
-                  )}
-                  <ChevronRight className="size-4 text-subtle" aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section aria-label="Tenantdetails" className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {mode.kind === 'add' ? (
-          <TenantForm
-            key="new"
-            tenant={null}
-            onCancel={tenants.length > 0 ? () => setMode({ kind: 'view' }) : undefined}
-            onSaved={(saved) => {
-              setMode({ kind: 'view' });
-              void reload(saved.id);
-            }}
-          />
-        ) : mode.kind === 'edit' && selected ? (
-          <TenantForm
-            key={`edit-${selected.id}`}
-            tenant={selected}
-            onCancel={() => setMode({ kind: 'view' })}
-            onSaved={(saved) => {
-              setMode({ kind: 'view' });
-              void reload(saved.id);
-            }}
-          />
-        ) : selected ? (
-          <TenantDetail
-            key={selected.id}
-            tenant={selected}
-            isActive={selected.id === activeId}
-            testing={testingId === selected.id}
-            otherTestRunning={testingId !== null && testingId !== selected.id}
-            onTestingChange={onTestingChange}
-            signIn={signIn}
-            onEdit={() => setMode({ kind: 'edit' })}
-            onActivate={onActivate}
-            onTested={() => void reload(selected.id)}
-            onRemoved={() => {
-              setSelectedId(null);
-              void reload();
-            }}
-          />
-        ) : (
-          <EmptyState icon={Building2} title="Geen tenant gekozen" />
-        )}
-      </section>
+        <section aria-label="Tenantdetails" className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {mode.kind === 'add' ? (
+            <TenantForm
+              key="new"
+              tenant={null}
+              onCancel={tenants.length > 0 ? () => setMode({ kind: 'view' }) : undefined}
+              onSaved={(saved) => {
+                setMode({ kind: 'view' });
+                void reload(saved.id);
+              }}
+            />
+          ) : mode.kind === 'edit' && selected ? (
+            <TenantForm
+              key={`edit-${selected.id}`}
+              tenant={selected}
+              onCancel={() => setMode({ kind: 'view' })}
+              onSaved={(saved) => {
+                setMode({ kind: 'view' });
+                void reload(saved.id);
+              }}
+            />
+          ) : selected ? (
+            <TenantDetail
+              key={selected.id}
+              tenant={selected}
+              isActive={selected.id === activeId}
+              testing={testingId === selected.id}
+              otherTestRunning={testingId !== null && testingId !== selected.id}
+              onTestingChange={onTestingChange}
+              signIn={signIn}
+              onEdit={() => setMode({ kind: 'edit' })}
+              onActivate={onActivate}
+              onTested={() => void reload(selected.id)}
+              onRemoved={() => {
+                setSelectedId(null);
+                void reload();
+              }}
+            />
+          ) : (
+            <EmptyState icon={Building2} title="Geen tenant gekozen" />
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -266,16 +265,17 @@ function TenantDetail({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-line bg-canvas px-6 pt-5 pb-4" style={{ boxShadow: `inset 3px 0 0 ${safeColor(tenant.accentColor)}` }}>
+      <header
+        className="border-b border-line bg-canvas px-6 pt-5 pb-4"
+        style={{ boxShadow: `inset 3px 0 0 ${safeColor(tenant.accentColor)}` }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <TenantChip tenant={tenant} className="text-sm" />
               <AuthModeBadge mode={tenant.authMode} />
               {tenant.isHybrid && (
-                <span className="rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-fg-3 uppercase">
-                  Hybride
-                </span>
+                <span className="rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-fg-3 uppercase">Hybride</span>
               )}
               {isActive && <span className="text-[11px] font-semibold text-accent uppercase">Actieve tenant</span>}
             </div>
@@ -555,10 +555,7 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
   return (
     <div className="mt-3 space-y-3">
       {signingIn ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-3"
-        >
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-3">
           <LoaderCircle className="size-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
           <div className="min-w-56 flex-1 text-sm text-fg">
             <p>
@@ -643,12 +640,7 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
           </div>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-xs whitespace-nowrap text-fg-3">
-              <input
-                type="checkbox"
-                checked={exchange}
-                onChange={(e) => setExchange(e.target.checked)}
-                className="size-4 accent-accent"
-              />
+              <input type="checkbox" checked={exchange} onChange={(e) => setExchange(e.target.checked)} className="size-4 accent-accent" />
               Ook Exchange Online
             </label>
             <button
@@ -835,11 +827,7 @@ function RemoveDialog({ tenant, onClose, onRemoved }: { tenant: Tenant; onClose:
           {error && <p className="text-xs text-risk-destructive">{error}</p>}
         </div>
         <div className="flex justify-end gap-2 border-t border-line/60 px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 rounded-md border border-line px-4 text-sm text-fg-3 hover:text-fg"
-          >
+          <button type="button" onClick={onClose} className="h-9 rounded-md border border-line px-4 text-sm text-fg-3 hover:text-fg">
             Annuleren
           </button>
           <button

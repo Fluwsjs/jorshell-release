@@ -1,4 +1,5 @@
 import type { CheckStatus, ServiceKey, Tenant } from '../types';
+import { isSignedIn, isSigningIn, type SignInControl } from './useSignIn';
 
 export const STATUS_LABEL: Record<CheckStatus, string> = {
   untested: 'Nog niet getest',
@@ -57,3 +58,22 @@ export function formatDate(iso: string | null | undefined): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** How far a tenant is connected: the top bar pill, the tenant list and the sign-in banner. */
+export type ConnectionState = 'app' | 'signing-in' | 'connected' | 'partial' | 'signed-out';
+
+export function connectionState(tenant: Tenant, signIn: SignInControl): ConnectionState {
+  if (tenant.authMode !== 'delegated') return 'app';
+  if (isSigningIn(tenant, signIn)) return 'signing-in';
+  if (!isSignedIn(tenant, signIn) || !tenant.session) return 'signed-out';
+  const services = tenant.session.services;
+  return services.includes('graph') && services.includes('exchange') ? 'connected' : 'partial';
+}
+
+export const CONNECTION_LABEL: Record<ConnectionState, string> = {
+  app: 'App-registratie',
+  'signing-in': 'Bezig met aanmelden',
+  connected: 'Verbonden',
+  partial: 'Gedeeltelijk verbonden',
+  'signed-out': 'Niet aangemeld',
+};

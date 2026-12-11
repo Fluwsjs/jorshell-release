@@ -188,6 +188,62 @@ Describe 'Run API handlers' {
     It 'refuses to stop a run that is not running' {
         (Invoke-JorApiHandler -Name RunCancel -Id 'contoso' -RunId '20261209-101010-abcdef').StatusCode | Should -Be 409
     }
+
+    It 'lists the running runs of all tenants, newest first' {
+        Mock -ModuleName JorShell.Server Get-JorTenant { [pscustomobject]@{ id = 'contoso' }, [pscustomobject]@{ id = 'Fabrikam' } }
+        Mock -ModuleName JorShell.Server Get-JorRun {
+            switch ($Tenant) {
+                'contoso' {
+                    [pscustomobject]@{ runId = '20261211-100000-aaaaaa'; tenant = 'contoso'; status = 'running'; startedAt = '2026-12-11T10:00:00Z' }
+                    [pscustomobject]@{ runId = '20261211-090000-bbbbbb'; tenant = 'contoso'; status = 'success'; startedAt = '2026-12-11T09:00:00Z' }
+                }
+                'fabrikam' { [pscustomobject]@{ runId = '20261211-110000-cccccc'; tenant = 'fabrikam'; status = 'running'; startedAt = '2026-12-11T11:00:00Z' } }
+            }
+        }
+        $result = Invoke-JorApiHandler -Name RunningList
+        $result.StatusCode | Should -Be 200
+        @($result.Body.runs.runId) | Should -Be @('20261211-110000-cccccc', '20261211-100000-aaaaaa')
+        Should -Invoke -ModuleName JorShell.Server Get-JorRun -ParameterFilter { $Tenant -ceq 'fabrikam' } -Times 1 -Exactly
+    }
+
+    It 'lists no running runs as an empty array' {
+        Mock -ModuleName JorShell.Server Get-JorTenant { [pscustomobject]@{ id = 'contoso' } }
+        Mock -ModuleName JorShell.Server Get-JorRun { }
+        $result = Invoke-JorApiHandler -Name RunningList
+        ConvertTo-Json -InputObject $result.Body -Compress | Should -Be '{"runs":[]}'
+    }
+}
+
+Describe 'Expiring items API handler' {
+    BeforeEach {
+        [System.AppDomain]::CurrentDomain.SetData('JorShell.ExpiringCache', $null)
+        Mock -ModuleName JorShell.Server Find-JorTenantProfile { if ($Id -eq 'contoso') { [pscustomobject]@{ id = 'contoso'; displayName = 'Contoso'; authMode = 'delegated' } } }
+        Mock -ModuleName JorShell.Server Get-JorTenantSession { [pscustomobject]@{ state = 'signed-in' } }
+        Mock -ModuleName JorShell.Server Get-JorExpiringItem { [ordered]@{ days = 30; readAt = '2026-12-11T10:00:00Z'; items = @(); problems = @() } }
+    }
+
+    It 'asks for a sign-in first and knows no other tenants' {
+        Mock -ModuleName JorShell.Server Get-JorTenantSession { $null }
+        $result = Invoke-JorApiHandler -Name ExpiringList -Id 'contoso'
+        $result.StatusCode | Should -Be 409
+        $result.Body.code | Should -Be 'sign-in'
+        (Invoke-JorApiHandler -Name ExpiringList -Id 'fabrikam').StatusCode | Should -Be 404
+        (Invoke-JorApiHandler -Name ExpiringList -Id 'bad id!').StatusCode | Should -Be 400
+        Should -Invoke -ModuleName JorShell.Server Get-JorExpiringItem -Times 0 -Exactly
+    }
+
+    It 'reads Graph once an hour per tenant' {
+        (Invoke-JorApiHandler -Name ExpiringList -Id 'contoso').StatusCode | Should -Be 200
+        (Invoke-JorApiHandler -Name ExpiringList -Id 'contoso').Body.readAt | Should -Be '2026-12-11T10:00:00Z'
+        Should -Invoke -ModuleName JorShell.Server Get-JorExpiringItem -Times 1 -Exactly
+    }
+
+    It 'does not keep a partly failed read' {
+        Mock -ModuleName JorShell.Server Get-JorExpiringItem { [ordered]@{ days = 30; readAt = 'x'; items = @(); problems = @('Licentie-abonnementen konden niet worden gelezen.') } }
+        $null = Invoke-JorApiHandler -Name ExpiringList -Id 'contoso'
+        $null = Invoke-JorApiHandler -Name ExpiringList -Id 'contoso'
+        Should -Invoke -ModuleName JorShell.Server Get-JorExpiringItem -Times 2 -Exactly
+    }
 }
 
 Describe 'Workflow API handlers (phase 6)' {

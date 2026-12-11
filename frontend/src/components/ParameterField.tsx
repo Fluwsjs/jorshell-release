@@ -166,7 +166,7 @@ interface Props {
 }
 
 export const inputClass =
-  'w-full rounded-md border border-line bg-canvas px-3 text-sm text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-invalid:border-risk-destructive/70';
+  'w-full rounded-md border border-line-input bg-canvas px-3 text-sm text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-invalid:border-risk-destructive/70';
 
 export function ParameterField({ tenantId, parameter, value, error, onChange }: Props) {
   const id = `param-${parameter.name}`;

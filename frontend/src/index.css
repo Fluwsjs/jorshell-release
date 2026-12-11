@@ -5,86 +5,100 @@
   dark theme are a matter of redefining the variables below (data-theme on <html>).
   Surfaces, from deepest to highest: well < panel < canvas < raised < raised-2.
   page is the background of overview screens; card sits on page (Card component).
-  Text, from strongest to weakest: fg < fg-2 < fg-3 < muted < subtle.
+  Text, from strongest to weakest: fg < fg-2 < fg-3 < muted < subtle (all >= 4.5:1 on card and raised).
+  Color roles never mix: accent is the JorShell brand (primary buttons, active navigation, links);
+  --tenant (set on the app root) only colors the stripe at the top and the dot in the tenant switcher;
+  risk-* are the status colors (read/ok, change/attention, destructive/error); info only for neutral icons.
 */
 @theme {
   --color-well: #0a0c0f;
-  --color-panel: #0f1215;
-  --color-page: #0d1013;
-  --color-card: #15191e;
-  --color-canvas: #14171c;
-  --color-raised: #1c2027;
-  --color-raised-2: #252a32;
-  --color-line: #262c34;
-  --color-line-strong: #39414c;
+  --color-panel: #0f1216;
+  --color-page: #0d0f13;
+  --color-card: #15181e;
+  --color-canvas: #15181e;
+  --color-raised: #1b1f26;
+  --color-raised-2: #242931;
+  --color-line: rgb(255 255 255 / 0.06);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+  /* Borders of input fields: a little stronger than line. */
+  --color-line-input: rgb(255 255 255 / 0.08);
 
-  --color-fg: #e7e9ec;
-  --color-fg-2: #cbd0d6;
-  --color-fg-3: #a9b0ba;
-  --color-muted: #8d95a0;
-  --color-subtle: #757d88;
+  --color-fg: #e6e8eb;
+  --color-fg-2: #cdd1d6;
+  --color-fg-3: #b0b6be;
+  --color-muted: #9ba1aa;
+  --color-subtle: #8a919b;
 
-  --color-accent: #6ea8fe;
-  --color-accent-hover: #8fbcff;
-  --color-on-accent: #0b0d10;
+  --color-accent: #f0a830;
+  --color-accent-hover: #f5b94f;
+  --color-on-accent: #0e1e38;
+  /* The logo keeps the brand colors in both themes. */
+  --color-brand: #f0a830;
+  --color-on-brand: #0e1e38;
 
   /* Risk levels: also distinguished by icon and label, never by color alone. */
-  --color-risk-read: #43bd7e;
-  --color-risk-change: #e99440;
-  --color-risk-destructive: #f06b6b;
+  --color-risk-read: #34d399;
+  --color-risk-change: #fbbf24;
+  --color-risk-destructive: #f87171;
+  --color-info: #60a5fa;
   /* WhatIf previews: nothing was changed. */
   --color-preview: #ab8cfb;
 
-  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+  --font-sans: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, ui-monospace, monospace;
 
-  --text-xs: 0.8rem;
-  --text-xs--line-height: 1.2rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  /* Page title and card title. */
+  --text-title: 1.625rem;
+  --text-title--line-height: 2rem;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: 1.5rem;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
-  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-card: none;
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
 
-  --radius-sm: 0.1875rem;
-  --radius-md: 0.3125rem;
-  --radius-lg: 0.4375rem;
-  --radius-xl: 0.5625rem;
-  --radius-2xl: 0.75rem;
+  /* Fields and buttons 8-10 px, cards 12 px. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.875rem;
 }
 
+/* Light: the same roles. Amber as text or border is darker here: #f0a830 on white is only 2:1. */
 :root[data-theme='light'] {
   --color-well: #e6e9ed;
   --color-panel: #fafbfc;
-  --color-page: #f2f4f7;
+  --color-page: #f3f4f6;
   --color-card: #ffffff;
   --color-canvas: #ffffff;
-  --color-raised: #eef1f4;
-  --color-raised-2: #e3e7ec;
-  --color-line: #dfe3e8;
-  --color-line-strong: #c4cad3;
+  --color-raised: #f0f2f5;
+  --color-raised-2: #e5e8ec;
+  --color-line: rgb(15 23 42 / 0.09);
+  --color-line-strong: rgb(15 23 42 / 0.18);
+  --color-line-input: rgb(15 23 42 / 0.16);
 
   --color-fg: #0f1419;
   --color-fg-2: #232a33;
   --color-fg-3: #3a434e;
   --color-muted: #545e6a;
-  --color-subtle: #67717d;
+  --color-subtle: #5a636f;
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);
   --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.22), 0 0 0 1px rgb(16 24 40 / 0.06);
 
-  --color-accent: #1f5fd1;
-  --color-accent-hover: #194fb0;
+  --color-accent: #9c4a08;
+  --color-accent-hover: #7c3a06;
   --color-on-accent: #ffffff;
 
-  --color-risk-read: #16804c;
-  --color-risk-change: #b05a0c;
-  --color-risk-destructive: #c53434;
+  --color-risk-read: #036b4e;
+  --color-risk-change: #9c4a08;
+  --color-risk-destructive: #b42d2d;
+  --color-info: #1d4ed8;
   --color-preview: #6a4bd6;
 }
 
-/* --tenant is set on the app root from the active tenant's accent color. */
-@utility tenant-tint {
-  background-color: color-mix(in srgb, var(--tenant) 14%, transparent);
-}
 /* Small uppercase label above a group: sidebar sections, card eyebrows. */
 @utility eyebrow {
   font-size: 10.5px;
@@ -92,10 +106,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-subtle);
-}
-
-@utility tenant-border {
-  border-color: color-mix(in srgb, var(--tenant) 70%, transparent);
 }
 
 @layer base {
@@ -119,6 +129,8 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 14px;
+    /* Figures line up in tables, counters and scores. */
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
   }

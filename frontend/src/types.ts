@@ -66,6 +66,8 @@ export interface ActionManifest {
   output?: { type: string; defaultColumns?: string[] };
   assessment?: boolean;
   timeoutMinutes?: number;
+  /** Lucide icon name for the start screen; null falls back to the product icon. */
+  icon?: string | null;
   /** Non-blocking remarks of the loader, for example a Graph scope outside the Reader role. */
   warnings?: string[];
 }
@@ -416,8 +418,8 @@ export type View =
   | { kind: 'favorites' }
   | { kind: 'product'; product: string }
   | { kind: 'history' }
-  | { kind: 'audit' }
-  | { kind: 'assessments' }
+  | { kind: 'audit'; auditKind?: AuditKind }
+  | { kind: 'assessments'; status?: FindingStatus[]; category?: string }
   | { kind: 'roletemplates' }
   | { kind: 'tenants' };
 
@@ -475,6 +477,24 @@ export interface AssessmentComparison {
 }
 
 /** An assessment in the list: no findings, comparison as counts. */
+/** Something in a tenant that runs out soon (GET /api/tenants/:id/expiring). */
+export interface ExpiringItem {
+  kind: 'secret' | 'certificate' | 'subscription';
+  /** App registration or licence name. */
+  name: string;
+  detail: string;
+  expiresAt: string;
+  daysLeft: number;
+}
+
+export interface ExpiringList {
+  days: number;
+  readAt: string;
+  items: ExpiringItem[];
+  /** Parts Graph refused; the rest of the list is still right. */
+  problems: string[];
+}
+
 export interface AssessmentSummary {
   id: string;
   tenant: string;

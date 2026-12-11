@@ -5,6 +5,7 @@
   "description": "Wat de actie doet, in één zin. Deze tekst staat in de actielijst.",
   "product": "Entra ID",
   "category": "Inventarisatie",
+  "_icon": "Optioneel: zet hier \"icon\": \"key\" (een naam uit ACTION_ICONS in frontend/src/lib/products.ts) voor een eigen icoon op het Start-scherm; anders het icoon van het product.",
   "risk": "read",
   "supportsWhatIf": false,
   "services": ["Graph"],

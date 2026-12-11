@@ -4,6 +4,7 @@
   "description": "Blokkeert of deblokkeert het aanmelden van gebruikers; bij blokkeren worden de sessies desgewenst ook ingetrokken.",
   "product": "Entra ID",
   "category": "Gebruikers",
+  "icon": "lock",
   "risk": "change",
   "supportsWhatIf": true,
   "services": ["Graph"],

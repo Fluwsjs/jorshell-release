@@ -107,6 +107,8 @@ Describe 'Action manifests' {
         } -Script "[CmdletBinding()]`nparam([Parameter(Mandatory)]`$JorContext, [string]`$Kind, [int]`$Days)"
         Add-TestAction -Root $loaderRoot -Id 'bad.folder.name' -Manifest @{ id = 'other.id.name' }
         Add-TestAction -Root $loaderRoot -Id 'bad.unknown.key' -Manifest @{ colour = 'red' }
+        Add-TestAction -Root $loaderRoot -Id 'good.with.icon' -Manifest @{ icon = 'key' }
+        Add-TestAction -Root $loaderRoot -Id 'bad.icon.name' -Manifest @{ icon = 'Key Icon!' }
         Add-TestAction -Root $loaderRoot -Id 'bad.change.nowhatif' -Manifest @{ risk = 'change' } -Script "[CmdletBinding(SupportsShouldProcess)]`nparam([Parameter(Mandatory)]`$JorContext)"
         Add-TestAction -Root $loaderRoot -Id 'bad.change.noshould' -Manifest @{ risk = 'change'; supportsWhatIf = $true }
         Add-TestAction -Root $loaderRoot -Id 'bad.no.context' -Script "[CmdletBinding()]`nparam()"
@@ -165,6 +167,14 @@ Describe 'Action manifests' {
         $result.Values['Users'] | Should -Be "a@contoso.example`n  b@contoso.example  `n"
     }
 
+    It 'takes an optional icon name for the start screen' {
+        $byId['good.with.icon'].Valid | Should -BeTrue
+        $byId['good.with.icon'].icon | Should -Be 'key'
+        $byId['good.users.list'].icon | Should -BeNullOrEmpty
+        $byId['bad.icon.name'].Valid | Should -BeFalse
+        $byId['bad.icon.name'].Problems -join ' ' | Should -Match "'icon'"
+    }
+
     It 'keeps optional services apart from the required ones' {
         $byId['good.optional.exchange'].Valid | Should -BeTrue
         $byId['good.optional.exchange'].services | Should -Be @('Graph')
@@ -196,7 +206,7 @@ Describe 'Action manifests' {
 
     It 'skips invalid actions with a warning by default' {
         $valid = @(Get-JorAction -WarningVariable warnings -WarningAction SilentlyContinue)
-        @($valid.id | Sort-Object) | Should -Be @('good.groups.pick', 'good.optional.exchange', 'good.users.list')
+        @($valid.id | Sort-Object) | Should -Be @('good.groups.pick', 'good.optional.exchange', 'good.users.list', 'good.with.icon')
         $warnings.Count | Should -BeGreaterThan 0
     }
 

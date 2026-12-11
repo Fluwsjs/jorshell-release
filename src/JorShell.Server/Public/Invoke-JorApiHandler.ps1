@@ -36,8 +36,8 @@ function Invoke-JorApiHandler {
     param(
         [Parameter(Mandatory)]
         [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
-            'ActionList', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
-            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'UserOverview', 'UpdateStatus', 'UpdateInstall', 'Restart')]
+            'ActionList', 'RunStart', 'RunList', 'RunningList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
+            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'Restart')]
         [string]
         $Name,
 
@@ -69,7 +69,7 @@ function Invoke-JorApiHandler {
     )
 
     if ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
-        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview' -and
+        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview', 'ExpiringList' -and
         $Id -notmatch '^[a-zA-Z0-9-]{1,40}$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig tenant-id.' }
     }
@@ -95,6 +95,7 @@ function Invoke-JorApiHandler {
             'ActionList' { Invoke-JorActionListHandler }
             'RunStart' { Invoke-JorRunStartHandler -Id $Id -Body $Body }
             'RunList' { Invoke-JorRunListHandler -Id $Id }
+            'RunningList' { Invoke-JorRunningListHandler }
             'RunGet' { Invoke-JorRunGetHandler -Id $Id -RunId $RunId }
             'RunResult' { Invoke-JorRunResultHandler -Id $Id -RunId $RunId }
             'RunExport' { Invoke-JorRunExportHandler -Id $Id -RunId $RunId -Format $Format }
@@ -113,6 +114,7 @@ function Invoke-JorApiHandler {
             'UpdateInstall' { Invoke-JorUpdateInstallHandler }
             'Restart' { Invoke-JorRestartHandler }
             'UserOverview' { Invoke-JorUserOverviewHandler -Id $Id -UserId $UserId -Query $Query }
+            'ExpiringList' { Invoke-JorExpiringListHandler -Id $Id }
             'PackageRemove' { Invoke-JorPackageRemoveHandler -Id $Id -PackageId $PackageId }
         }
     }

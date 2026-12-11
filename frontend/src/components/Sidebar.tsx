@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
 import {
   Building2,
   ClipboardCheck,
@@ -10,7 +10,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
-  Settings2,
   Star,
   UserCog,
   UserSearch,
@@ -26,11 +25,11 @@ import { cx } from '../lib/util';
 interface Props {
   view: View;
   onChange: (view: View) => void;
+  /** Actions per product: products without actions are left out. */
   counts: Record<string, number>;
-  totalCount: number;
-  favoriteCount: number;
   isHybrid: boolean;
   tenantCount: number;
+  version: string;
 }
 
 /** Products that have a screen of their own elsewhere in the navigation. */
@@ -45,43 +44,65 @@ function sameView(a: View, b: View): boolean {
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
-export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isHybrid, tenantCount }: Props) {
+type Tip = { label: string; top: number; left: number };
+
+export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version }: Props) {
   const [savedCollapsed, setSavedCollapsed] = useLocalStorage('jorshell.sidebarCollapsed', false, isBoolean);
   // On narrow windows the sidebar starts collapsed to give the work area room; expanding there is not remembered.
   const narrow = useMediaQuery('(max-width: 1100px)');
   const [expandedWhileNarrow, setExpandedWhileNarrow] = useState(false);
   const collapsed = narrow ? !expandedWhileNarrow : savedCollapsed;
-  const toggleCollapsed = () => (narrow ? setExpandedWhileNarrow((value) => !value) : setSavedCollapsed((value) => !value));
+  const toggleCollapsed = () => {
+    setTip(null);
+    if (narrow) setExpandedWhileNarrow((value) => !value);
+    else setSavedCollapsed((value) => !value);
+  };
 
-  const item = (target: View, label: string, Icon: LucideIcon, count?: number) => {
+  // Collapsed, every icon gets a tooltip on hover and on keyboard focus. It is fixed to the
+  // window because the scrolling list would clip anything that sticks out of the sidebar.
+  const [tip, setTip] = useState<Tip | null>(null);
+  const tipProps = (label: string) => {
+    const show = (event: SyntheticEvent<HTMLElement>) => {
+      if (!collapsed) return;
+      const rect = event.currentTarget.getBoundingClientRect();
+      setTip({ label, top: rect.top + rect.height / 2, left: rect.right + 8 });
+    };
+    const hide = () => setTip(null);
+    return {
+      onMouseEnter: show,
+      onFocus: show,
+      onMouseLeave: hide,
+      onBlur: hide,
+      onKeyDown: (event: KeyboardEvent) => event.key === 'Escape' && hide(),
+    };
+  };
+
+  const item = (target: View, label: string, Icon: LucideIcon) => {
     const active = sameView(view, target);
     return (
       <li key={label}>
         <button
           type="button"
           aria-current={active ? 'page' : undefined}
-          title={collapsed ? label : undefined}
+          aria-label={collapsed ? label : undefined}
           onClick={() => onChange(target)}
+          {...tipProps(label)}
           className={cx(
-            'group flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] transition',
+            'group relative flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] transition',
             collapsed ? 'justify-center px-0' : 'px-2.5',
-            active ? 'bg-raised-2 font-medium text-fg' : 'text-fg-3 hover:bg-raised hover:text-fg',
+            active
+              ? 'bg-accent/12 font-medium text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
+              : 'text-fg-3 hover:bg-raised hover:text-fg',
           )}
         >
           <Icon className={cx('size-4 shrink-0', active ? 'text-accent' : 'text-muted group-hover:text-fg-3')} aria-hidden="true" />
-          {!collapsed && (
-            <>
-              <span className="flex-1 truncate text-left">{label}</span>
-              {count !== undefined && count > 0 && <span className="text-[11px] text-subtle tabular-nums">{count}</span>}
-            </>
-          )}
-          {collapsed && <span className="sr-only">{label}</span>}
+          {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
         </button>
       </li>
     );
   };
 
-  const section = (label: string, children: React.ReactNode) => (
+  const section = (label: string, children: ReactNode) => (
     <div className="mt-5 first:mt-0">
       {collapsed ? (
         <div className="mx-2 mb-2 border-t border-line" aria-hidden="true" />
@@ -98,6 +119,7 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
   const products = PRODUCTS.filter(
     (product) => !OWN_PLACE.has(product.name) && (counts[product.name] ?? 0) > 0 && (product.hybridOnly !== true || isHybrid),
   );
+  const toggleLabel = collapsed ? 'Zijbalk uitklappen' : 'Zijbalk inklappen';
 
   return (
     <nav
@@ -107,34 +129,35 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
         collapsed ? 'w-14' : 'w-56',
       )}
     >
-      <div className={cx('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')}>
+      <div className={cx('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')} onScroll={() => setTip(null)}>
         {section(
           'Overzicht',
           <>
             {item({ kind: 'home' }, 'Start', House)}
-            {tenantCount > 1 && item({ kind: 'portfolio' }, 'Alle tenants', LayoutDashboard, tenantCount)}
+            {tenantCount > 1 && item({ kind: 'portfolio' }, 'Alle tenants', LayoutDashboard)}
           </>,
         )}
         {section(
           'Werken',
           <>
             {item({ kind: 'user' }, 'Gebruiker 360°', UserSearch)}
-            {(counts.Workflows ?? 0) > 0 &&
-              item({ kind: 'product', product: 'Workflows' }, 'On- en offboarding', Workflow, counts.Workflows)}
-            {item({ kind: 'all' }, 'Alle acties', LayoutGrid, totalCount)}
-            {item({ kind: 'favorites' }, 'Favorieten', Star, favoriteCount)}
+            {(counts.Workflows ?? 0) > 0 && item({ kind: 'product', product: 'Workflows' }, 'On- en offboarding', Workflow)}
+            {item({ kind: 'all' }, 'Alle acties', LayoutGrid)}
+            {item({ kind: 'favorites' }, 'Favorieten', Star)}
           </>,
         )}
-        {section(
-          'Acties per onderdeel',
-          products.map((product) => item({ kind: 'product', product: product.name }, product.name, product.icon, counts[product.name])),
-        )}
+        {products.length > 0 &&
+          section(
+            'Onderdelen',
+            products.map((product) => item({ kind: 'product', product: product.name }, product.name, product.icon)),
+          )}
         {section(
           'Bibliotheek',
           <>
             {item({ kind: 'assessments' }, 'Assessments', ClipboardCheck)}
             {item({ kind: 'packages' }, 'Pakketten', Package)}
             {item({ kind: 'roletemplates' }, 'Functieprofielen', UserCog)}
+            {item({ kind: 'tenants' }, 'Tenantbeheer', Building2)}
           </>,
         )}
         {section(
@@ -146,29 +169,29 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
         )}
       </div>
 
-      <div className={cx('border-t border-line py-2', collapsed ? 'px-2' : 'px-3')}>
-        <ul className="space-y-0.5">
-          {item({ kind: 'tenants' }, 'Tenantbeheer', collapsed ? Building2 : Settings2)}
-          <li>
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              title={collapsed ? 'Zijbalk uitklappen' : undefined}
-              className={cx(
-                'flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] text-muted transition hover:bg-raised hover:text-fg',
-                collapsed ? 'justify-center' : 'px-2.5',
-              )}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="size-4" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="size-4" aria-hidden="true" />
-              )}
-              {collapsed ? <span className="sr-only">Zijbalk uitklappen</span> : 'Zijbalk inklappen'}
-            </button>
-          </li>
-        </ul>
+      <div className={cx('flex items-center border-t border-line py-2', collapsed ? 'justify-center px-2' : 'justify-between pr-3 pl-5')}>
+        {!collapsed && <span className="truncate font-mono text-[11px] text-subtle">v{version}</span>}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={toggleLabel}
+          {...tipProps(toggleLabel)}
+          title={collapsed ? undefined : toggleLabel}
+          className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition hover:bg-raised hover:text-fg"
+        >
+          {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
+        </button>
       </div>
+
+      {collapsed && tip && (
+        <span
+          role="tooltip"
+          className="pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line-strong bg-raised-2 px-2 py-1 text-xs whitespace-nowrap text-fg shadow-lg"
+          style={{ top: tip.top, left: tip.left }}
+        >
+          {tip.label}
+        </span>
+      )}
     </nav>
   );
 }

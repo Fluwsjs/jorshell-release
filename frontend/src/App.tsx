@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { TriangleAlert } from 'lucide-react';
 import { api, ApiError } from './api';
 import type {
   ActionLoadError,
@@ -29,11 +28,13 @@ import { UserOverview } from './components/UserOverview';
 import { ResultPanel, type ResultTab } from './components/ResultPanel';
 import { RoleTemplateEditor } from './components/RoleTemplateEditor';
 import { RunHistory } from './components/RunHistory';
+import { SignInBanner } from './components/SignInBanner';
 import { Sidebar } from './components/Sidebar';
 import { Splitter } from './components/Splitter';
 import { StatusScreen } from './components/StatusScreen';
 import { TenantManager } from './components/TenantManager';
 import { TopBar } from './components/TopBar';
+import { Banner } from './components/ui';
 
 type Boot =
   | { kind: 'loading' }
@@ -171,6 +172,9 @@ function Shell({
   );
 }
 
+// Pages where you run actions: they show the sign-in banner while the tenant is not signed in.
+const SIGN_IN_VIEWS = new Set<View['kind']>(['home', 'user', 'all', 'favorites', 'product', 'history', 'assessments', 'packages']);
+
 const isView = (value: unknown): value is View =>
   typeof value === 'object' && value !== null && 'kind' in value && typeof value.kind === 'string';
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -238,17 +242,18 @@ function Workspace({
   // Results belong to one tenant: switching tenant clears them, so nothing on screen
   // can be mistaken for data from the newly selected tenant. A busy run keeps running
   // on the server and stays in the run history of its own tenant.
+  const shownTenant = useRef(tenant.id);
   const selectTenant = useCallback(
     (id: string) => {
       clearRun();
       setPrefill(null);
       setTenantId(id);
+      shownTenant.current = id;
     },
     [clearRun, setTenantId],
   );
 
   // The active tenant can also change without a click (its profile was removed): clear results then too.
-  const shownTenant = useRef(tenant.id);
   useEffect(() => {
     if (shownTenant.current !== tenant.id) {
       clearRun();
@@ -317,6 +322,33 @@ function Workspace({
     [setView],
   );
 
+  // A run from the top bar can belong to another tenant: switch to it first, then show it in the run history.
+  const openAnyRun = (record: RunRecord) => {
+    if (record.tenant !== tenant.id) selectTenant(record.tenant);
+    setView({ kind: 'history' });
+    openRun(record);
+  };
+
+  const openActionWith = (actionId: string, values: Prefill['values']) => {
+    const action = actions.find((a) => a.id === actionId);
+    if (!action) return;
+    showAction(action);
+    setPrefill({ actionId: action.id, values, nonce: Date.now() });
+  };
+
+  const testConnection = async () => {
+    onTestingChange(tenant.id);
+    try {
+      return await api.testTenant(tenant.id);
+    } finally {
+      onTestingChange(null);
+      api
+        .tenants()
+        .then((list) => onTenantsChanged(list.tenants, list.warnings))
+        .catch(() => undefined);
+    }
+  };
+
   const rerun = (record: RunRecord) => {
     const action = actions.find((a) => a.id === record.action);
     if (!action) return;
@@ -359,22 +391,26 @@ function Workspace({
         signIn={signIn}
         onSelectTenant={selectTenant}
         onManageTenants={() => setView({ kind: 'tenants' })}
-        onSignIn={() => {
-          // Sign-in progress and errors are shown in tenant management.
-          setView({ kind: 'tenants' });
-          signIn.signIn(tenant.id);
-        }}
+        onHome={() => setView({ kind: 'home' })}
         onOpenSearch={() => setPaletteOpen(true)}
+        onTest={testConnection}
+        runsKey={`${run?.record.runId ?? ''}:${run?.record.status ?? ''}`}
+        onOpenRun={openAnyRun}
       />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         actions={actions}
         tenants={tenants}
-        activeTenantId={tenant.id}
+        activeTenant={tenant}
+        canSearchDirectory={
+          tenant.authMode !== 'delegated' || (tenant.session?.state === 'signed-in' && tenant.session.services.includes('graph'))
+        }
         onSelectAction={showAction}
         onSelectTenant={selectTenant}
         onSelectView={setView}
+        onSelectUser={(user) => setView({ kind: 'user', user })}
+        onSelectGroup={(group) => openActionWith('entra.groups.members.list', { Group: group })}
       />
 
       <div className="flex min-h-0 flex-1">
@@ -382,210 +418,206 @@ function Workspace({
           view={view}
           onChange={setView}
           counts={counts}
-          totalCount={actions.length}
-          favoriteCount={favorites.filter((id) => actions.some((a) => a.id === id)).length}
           isHybrid={tenant.isHybrid}
           tenantCount={tenants.length}
+          version={session.version}
         />
 
-        {view.kind === 'tenants' ? (
-          <main className="enter-children flex min-w-0 flex-1">
-            <TenantManager
-              tenants={tenants}
-              warnings={warnings}
-              activeId={tenant.id}
-              testingId={testingId}
-              onTestingChange={onTestingChange}
-              signIn={signIn}
-              onChanged={onTenantsChanged}
-              onActivate={selectTenant}
-            />
-          </main>
-        ) : view.kind === 'portfolio' ? (
-          <main className="enter-children flex min-w-0 flex-1">
-            <Portfolio
-              tenants={tenants}
-              activeId={tenant.id}
-              signIn={signIn}
-              onOpen={(id) => {
-                selectTenant(id);
-                setView({ kind: 'home' });
-              }}
-              onManage={() => setView({ kind: 'tenants' })}
-            />
-          </main>
-        ) : view.kind === 'home' ? (
-          <main className="enter-children flex min-w-0 flex-1">
-            <Home
-              tenant={tenant}
-              actions={actions}
-              favorites={favorites}
-              refreshKey={runs.finishedCount}
-              signIn={signIn}
-              onSignIn={() => {
-                setView({ kind: 'tenants' });
-                signIn.signIn(tenant.id);
-              }}
-              onView={setView}
-              onSelectAction={showAction}
-              onOpenRun={(record) => {
-                setView({ kind: 'history' });
-                openRun(record);
-              }}
-            />
-          </main>
-        ) : view.kind === 'user' ? (
-          <main className="enter-children flex min-w-0 flex-1">
-            <UserOverview
-              key={tenant.id}
-              tenant={tenant}
-              actions={actions}
-              user={view.user}
-              onUserChange={(user) => setView({ kind: 'user', user })}
-              onOpenAction={(actionId, values) => {
-                const action = actions.find((a) => a.id === actionId);
-                if (!action) return;
-                showAction(action);
-                setPrefill({ actionId: action.id, values, nonce: Date.now() });
-              }}
-              onSignIn={() => {
-                setView({ kind: 'tenants' });
-                signIn.signIn(tenant.id);
-              }}
-            />
-          </main>
-        ) : view.kind === 'packages' ? (
-          <main className="enter-children flex min-w-0 flex-1">
-            <PackageLibrary
-              tenant={tenant}
-              onBuild={() => {
-                const action = actions.find((a) => a.id === 'intune.packages.build');
-                if (action) showAction(action);
-              }}
-              onPublish={(packageId) => {
-                const action = actions.find((a) => a.id === 'intune.packages.publish');
-                if (!action) return;
-                showAction(action);
-                setPrefill({ actionId: action.id, values: { Package: packageId }, nonce: Date.now() });
-              }}
-            />
-          </main>
-        ) : view.kind === 'roletemplates' ? (
-          <main className="enter-children flex min-w-0 flex-1">
-            <RoleTemplateEditor key={tenant.id} tenant={tenant} />
-          </main>
-        ) : (
-          <main className="enter-children flex min-w-0 flex-1 flex-col">
-            {/* The work area keeps room for the form; the result panel gives way first on low windows. */}
-            <div className="flex min-h-[min(26rem,55vh)] flex-1">
-              {view.kind === 'history' ? (
-                <RunHistory
+        <div className="flex min-w-0 flex-1 flex-col">
+          {SIGN_IN_VIEWS.has(view.kind) && <SignInBanner tenant={tenant} signIn={signIn} className="mx-6 mt-4" />}
+          <div className="flex min-h-0 flex-1">
+            {view.kind === 'tenants' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <TenantManager
+                  tenants={tenants}
+                  warnings={warnings}
+                  activeId={tenant.id}
+                  testingId={testingId}
+                  onTestingChange={onTestingChange}
+                  signIn={signIn}
+                  onChanged={onTenantsChanged}
+                  onActivate={selectTenant}
+                />
+              </main>
+            ) : view.kind === 'portfolio' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <Portfolio
+                  tenants={tenants}
+                  activeId={tenant.id}
+                  signIn={signIn}
+                  onOpen={(id) => {
+                    selectTenant(id);
+                    setView({ kind: 'home' });
+                  }}
+                  onManage={() => setView({ kind: 'tenants' })}
+                />
+              </main>
+            ) : view.kind === 'home' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <Home
                   tenant={tenant}
                   actions={actions}
+                  favorites={favorites}
                   refreshKey={runs.finishedCount}
-                  activeRunId={run?.record.runId ?? null}
-                  onOpen={openRun}
-                  onRerun={rerun}
-                />
-              ) : view.kind === 'audit' ? (
-                <AuditLog tenants={tenants} activeTenant={tenant} actions={actions} refreshKey={runs.finishedCount} />
-              ) : view.kind === 'assessments' ? (
-                <AssessmentView
-                  tenant={tenant}
-                  refreshKey={runs.finishedCount}
+                  onView={setView}
                   onNewAssessment={assessmentAction ? () => showAction(assessmentAction) : null}
+                  onSelectAction={showAction}
+                  onOpenRun={(record) => {
+                    setView({ kind: 'history' });
+                    openRun(record);
+                  }}
                 />
-              ) : (
-                <div className="flex min-w-0 flex-1 flex-col">
-                  {actionErrors.length > 0 && view.kind === 'all' && (
-                    <div
-                      role="status"
-                      className="mx-5 mt-3 flex items-start gap-2 rounded-md border border-risk-change/40 bg-risk-change/8 px-3 py-2 text-xs text-fg-2"
-                    >
-                      <TriangleAlert className="mt-px size-4 shrink-0 text-risk-change" aria-hidden="true" />
-                      <span>
-                        {actionErrors.length === 1 ? '1 actie is' : `${actionErrors.length} acties zijn`} overgeslagen:{' '}
-                        {actionErrors.map((e) => `${e.id} (${e.problems.join(' ')})`).join('; ')}
-                      </span>
+              </main>
+            ) : view.kind === 'user' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <UserOverview
+                  key={tenant.id}
+                  tenant={tenant}
+                  actions={actions}
+                  user={view.user}
+                  onUserChange={(user) => setView({ kind: 'user', user })}
+                  onOpenAction={openActionWith}
+                  onSignIn={() => signIn.signIn(tenant.id)}
+                />
+              </main>
+            ) : view.kind === 'packages' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <PackageLibrary
+                  tenant={tenant}
+                  onBuild={() => {
+                    const action = actions.find((a) => a.id === 'intune.packages.build');
+                    if (action) showAction(action);
+                  }}
+                  onPublish={(packageId) => {
+                    const action = actions.find((a) => a.id === 'intune.packages.publish');
+                    if (!action) return;
+                    showAction(action);
+                    setPrefill({ actionId: action.id, values: { Package: packageId }, nonce: Date.now() });
+                  }}
+                />
+              </main>
+            ) : view.kind === 'roletemplates' ? (
+              <main className="enter-children flex min-w-0 flex-1">
+                <RoleTemplateEditor key={tenant.id} tenant={tenant} />
+              </main>
+            ) : (
+              <main className="enter-children flex min-w-0 flex-1 flex-col">
+                {/* The work area keeps room for the form; the result panel gives way first on low windows. */}
+                <div className="flex min-h-[min(26rem,55vh)] flex-1">
+                  {view.kind === 'history' ? (
+                    <RunHistory
+                      tenant={tenant}
+                      actions={actions}
+                      refreshKey={runs.finishedCount}
+                      activeRunId={run?.record.runId ?? null}
+                      onOpen={openRun}
+                      onRerun={rerun}
+                    />
+                  ) : view.kind === 'audit' ? (
+                    <AuditLog
+                      key={view.auditKind ?? 'all'}
+                      tenants={tenants}
+                      activeTenant={tenant}
+                      actions={actions}
+                      refreshKey={runs.finishedCount}
+                      initialKind={view.auditKind}
+                    />
+                  ) : view.kind === 'assessments' ? (
+                    <AssessmentView
+                      key={`${view.status?.join() ?? ''}:${view.category ?? ''}`}
+                      tenant={tenant}
+                      refreshKey={runs.finishedCount}
+                      onNewAssessment={assessmentAction ? () => showAction(assessmentAction) : null}
+                      initialStatus={view.status}
+                      initialCategory={view.category}
+                    />
+                  ) : (
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      {actionErrors.length > 0 && view.kind === 'all' && (
+                        <Banner className="mx-6 mt-4">
+                          {actionErrors.length === 1 ? '1 actie is' : `${actionErrors.length} acties zijn`} overgeslagen:{' '}
+                          {actionErrors.map((e) => `${e.id} (${e.problems.join(' ')})`).join('; ')}
+                        </Banner>
+                      )}
+                      <ActionList
+                        ref={searchRef}
+                        title={title}
+                        actions={filtered}
+                        groupBy={view.kind === 'product' ? 'category' : 'product'}
+                        selectedId={selectedId}
+                        onSelect={setSelectedId}
+                        favorites={favorites}
+                        onToggleFavorite={(id) =>
+                          setFavorites((current) => (current.includes(id) ? current.filter((f) => f !== id) : [...current, id]))
+                        }
+                        search={search}
+                        onSearchChange={setSearch}
+                        riskFilter={riskFilter}
+                        onRiskFilterChange={setRiskFilter}
+                        disabledReason={productBlocked ? notHybridReason : undefined}
+                        emptyHint={
+                          view.kind === 'favorites' && favorites.length === 0
+                            ? 'Klik op de ster naast een actie om hem hier vast te zetten.'
+                            : 'Pas de zoekterm of het risicofilter aan.'
+                        }
+                      />
                     </div>
                   )}
-                  <ActionList
-                    ref={searchRef}
-                    title={title}
-                    actions={filtered}
-                    groupBy={view.kind === 'product' ? 'category' : 'product'}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                    favorites={favorites}
-                    onToggleFavorite={(id) =>
-                      setFavorites((current) => (current.includes(id) ? current.filter((f) => f !== id) : [...current, id]))
-                    }
-                    search={search}
-                    onSearchChange={setSearch}
-                    riskFilter={riskFilter}
-                    onRiskFilterChange={setRiskFilter}
-                    disabledReason={productBlocked ? notHybridReason : undefined}
-                    emptyHint={
-                      view.kind === 'favorites' && favorites.length === 0
-                        ? 'Klik op de ster naast een actie om hem hier vast te zetten.'
-                        : 'Pas de zoekterm of het risicofilter aan.'
-                    }
-                  />
+
+                  {/* The details of an action only sit next to the action list. */}
+                  {actionView && (
+                    <>
+                      <Splitter
+                        orientation="vertical"
+                        label="Breedte van het detailpaneel aanpassen"
+                        onDragStart={() => {
+                          dragStart.current.width = detailWidth;
+                        }}
+                        onDrag={(dx) => setDetailWidth(clamp(dragStart.current.width - dx, 320, 720))}
+                      />
+                      <ActionDetail
+                        action={selected}
+                        tenant={tenant}
+                        width={detailWidth}
+                        running={running}
+                        blockedReason={selectedBlocked ? notHybridReason : undefined}
+                        signIn={signIn}
+                        prefill={prefill}
+                        currentRun={run?.record ?? null}
+                        onRun={runAction}
+                      />
+                    </>
+                  )}
                 </div>
-              )}
 
-              {/* The details of an action only sit next to the action list. */}
-              {actionView && (
-                <>
+                {showResult && !resultCollapsed && (
                   <Splitter
-                    orientation="vertical"
-                    label="Breedte van het detailpaneel aanpassen"
+                    orientation="horizontal"
+                    label="Hoogte van het resultaatpaneel aanpassen"
                     onDragStart={() => {
-                      dragStart.current.width = detailWidth;
+                      dragStart.current.height = resultHeight;
                     }}
-                    onDrag={(dx) => setDetailWidth(clamp(dragStart.current.width - dx, 320, 720))}
+                    onDrag={(_dx, dy) => setResultHeight(clamp(dragStart.current.height - dy, 140, Math.round(window.innerHeight * 0.75)))}
+                    onDoubleClick={() => setResultCollapsed(true)}
                   />
-                  <ActionDetail
-                    action={selected}
+                )}
+                {showResult && (
+                  <ResultPanel
+                    run={run}
                     tenant={tenant}
-                    width={detailWidth}
-                    running={running}
-                    blockedReason={selectedBlocked ? notHybridReason : undefined}
-                    signIn={signIn}
-                    prefill={prefill}
-                    currentRun={run?.record ?? null}
-                    onRun={runAction}
+                    tab={resultTab}
+                    onTabChange={setResultTab}
+                    height={resultHeight}
+                    collapsed={resultCollapsed}
+                    onToggleCollapsed={() => setResultCollapsed((value) => !value)}
+                    onCancel={runs.cancel}
+                    onOpenUser={(upn) => setView({ kind: 'user', user: upn })}
                   />
-                </>
-              )}
-            </div>
-
-            {showResult && !resultCollapsed && (
-              <Splitter
-                orientation="horizontal"
-                label="Hoogte van het resultaatpaneel aanpassen"
-                onDragStart={() => {
-                  dragStart.current.height = resultHeight;
-                }}
-                onDrag={(_dx, dy) => setResultHeight(clamp(dragStart.current.height - dy, 140, Math.round(window.innerHeight * 0.75)))}
-                onDoubleClick={() => setResultCollapsed(true)}
-              />
+                )}
+              </main>
             )}
-            {showResult && (
-              <ResultPanel
-                run={run}
-                tenant={tenant}
-                tab={resultTab}
-                onTabChange={setResultTab}
-                height={resultHeight}
-                collapsed={resultCollapsed}
-                onToggleCollapsed={() => setResultCollapsed((value) => !value)}
-                onCancel={runs.cancel}
-                onOpenUser={(upn) => setView({ kind: 'user', user: upn })}
-              />
-            )}
-          </main>
-        )}
+          </div>
+        </div>
       </div>
     </div>
   );

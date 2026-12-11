@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -12,9 +12,10 @@ import {
   RefreshCw,
   Search,
   TriangleAlert,
+  X,
   type LucideIcon,
 } from 'lucide-react';
-import { HeaderIcon } from './ui';
+import { buttonClass, PageHeader } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -36,6 +37,10 @@ interface Props {
   refreshKey: number;
   /** Opens the assessment action; null when it is not installed. */
   onNewAssessment: (() => void) | null;
+  /** Opens the findings with these statuses (default: not in order and attention). */
+  initialStatus?: FindingStatus[];
+  /** Opens the findings of this category only. */
+  initialCategory?: string;
 }
 
 export const SEVERITIES: Record<FindingSeverity, { label: string; className: string; rank: number }> = {
@@ -62,14 +67,14 @@ const shortDate = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'sho
 function scoreClass(score: number | null): string {
   if (score === null) return 'text-subtle';
   if (score >= 80) return 'text-risk-read';
-  if (score >= 50) return 'text-accent';
+  if (score >= 50) return 'text-risk-change';
   return 'text-risk-destructive';
 }
 
 function scoreBar(score: number | null): string {
   if (score === null) return 'bg-subtle';
   if (score >= 80) return 'bg-risk-read';
-  if (score >= 50) return 'bg-accent';
+  if (score >= 50) return 'bg-risk-change';
   return 'bg-risk-destructive';
 }
 
@@ -77,7 +82,7 @@ type ListLoad = { kind: 'loading' } | { kind: 'error'; message: string } | { kin
 type DetailLoad = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; assessment: Assessment };
 
 /** The stored assessments of the active tenant: scores, comparison and findings, with the reports to download. */
-export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
+export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialStatus, initialCategory }: Props) {
   const [list, setList] = useState<ListLoad>({ kind: 'loading' });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailLoad>({ kind: 'idle' });
@@ -133,34 +138,30 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
 
   return (
     <section aria-label="Assessments" className="flex min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <HeaderIcon icon={ClipboardCheck} />
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Assessments</h1>
-          <p className="mt-0.5 text-[13px] text-muted">
-            {tenant.displayName} · controles die alleen lezen, met rapport in HTML, Excel en JSON
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setReloadCount((count) => count + 1)}
-          disabled={reloading}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-3 transition enabled:hover:bg-raised disabled:opacity-60"
-        >
-          <RefreshCw className={cx('size-3.5', reloading && 'animate-spin')} aria-hidden="true" />
-          Vernieuwen
-        </button>
-        {onNewAssessment && (
-          <button
-            type="button"
-            onClick={onNewAssessment}
-            className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition hover:bg-accent-hover"
-          >
-            <Play className="size-3.5" aria-hidden="true" />
-            Nieuw assessment
-          </button>
-        )}
-      </div>
+      <PageHeader
+        icon={ClipboardCheck}
+        title="Assessments"
+        description={<>{tenant.displayName} · controles die alleen lezen, met rapport in HTML, Excel en JSON</>}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setReloadCount((count) => count + 1)}
+              disabled={reloading}
+              className={buttonClass.secondary}
+            >
+              <RefreshCw className={cx('size-3.5', reloading && 'animate-spin')} aria-hidden="true" />
+              Vernieuwen
+            </button>
+            {onNewAssessment && (
+              <button type="button" onClick={onNewAssessment} className={buttonClass.primary}>
+                <Play className="size-3.5" aria-hidden="true" />
+                Nieuw assessment
+              </button>
+            )}
+          </>
+        }
+      />
 
       {list.kind === 'loading' ? (
         <ListSkeleton rows={5} label="Assessments laden…" className="max-w-xl px-6 py-6" />
@@ -182,7 +183,13 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
                 {detail.message}
               </EmptyState>
             ) : (
-              <AssessmentReport key={detail.assessment.id} tenant={tenant} assessment={detail.assessment} />
+              <AssessmentReport
+                key={detail.assessment.id}
+                tenant={tenant}
+                assessment={detail.assessment}
+                initialStatus={initialStatus}
+                initialCategory={initialCategory}
+              />
             )}
           </div>
         </div>
@@ -236,8 +243,24 @@ function AssessmentList({
   );
 }
 
-function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: Assessment }) {
-  const [statusFilter, setStatusFilter] = useState<FindingStatus[]>(['Fail', 'Warning']);
+function AssessmentReport({
+  tenant,
+  assessment,
+  initialStatus,
+  initialCategory,
+}: {
+  tenant: Tenant;
+  assessment: Assessment;
+  initialStatus?: FindingStatus[];
+  initialCategory?: string;
+}) {
+  const [statusFilter, setStatusFilter] = useState<FindingStatus[]>(initialStatus ?? ['Fail', 'Warning']);
+  const [category, setCategory] = useState<string | null>(initialCategory ?? null);
+  const findingsRef = useRef<HTMLDivElement>(null);
+  // Opened from the start screen with a filter: go straight to the findings.
+  useEffect(() => {
+    if (initialStatus || initialCategory) findingsRef.current?.scrollIntoView({ block: 'start' });
+  }, [initialStatus, initialCategory]);
   const [search, setSearch] = useState('');
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -249,9 +272,10 @@ function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: 
       assessment.findings.filter(
         (f) =>
           (statusFilter.length === 0 || statusFilter.includes(f.status)) &&
+          (!category || f.category === category) &&
           (!needle || `${f.id} ${f.title} ${f.detail ?? ''} ${f.affectedObjects.join(' ')}`.toLowerCase().includes(needle)),
       ),
-    [assessment.findings, statusFilter, needle],
+    [assessment.findings, statusFilter, category, needle],
   );
   const top = useMemo(
     () =>
@@ -276,6 +300,7 @@ function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: 
     });
   const showFinding = (id: string) => {
     setStatusFilter([]);
+    setCategory(null);
     setSearch('');
     setOpenIds((current) => new Set(current).add(id));
     window.setTimeout(() => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
@@ -312,12 +337,7 @@ function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: 
               ['json', 'JSON'],
             ] as [AssessmentReportFormat, string][]
           ).map(([format, label]) => (
-            <button
-              key={format}
-              type="button"
-              onClick={() => download(format)}
-              className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-2 transition hover:bg-raised"
-            >
+            <button key={format} type="button" onClick={() => download(format)} className={buttonClass.secondary}>
               <Download className="size-3.5" aria-hidden="true" />
               {label}
             </button>
@@ -390,7 +410,7 @@ function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: 
       </div>
 
       {/* All findings */}
-      <div>
+      <div ref={findingsRef} className="scroll-mt-4">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h3 className="mr-2 text-xs font-semibold tracking-wider text-muted uppercase">Bevindingen</h3>
           {STATUS_ORDER.map((status) => {
@@ -413,6 +433,17 @@ function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: 
               </button>
             );
           })}
+          {category && (
+            <button
+              type="button"
+              onClick={() => setCategory(null)}
+              aria-label={`Filter op categorie ${category} weghalen`}
+              className="flex h-7 items-center gap-1.5 rounded-full border border-accent/60 bg-raised px-2.5 text-xs text-fg transition hover:bg-raised-2"
+            >
+              {category}
+              <X className="size-3.5 text-muted" aria-hidden="true" />
+            </button>
+          )}
           <div className="relative ml-auto w-64">
             <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-subtle" aria-hidden="true" />
             <input
@@ -421,7 +452,7 @@ function AssessmentReport({ tenant, assessment }: { tenant: Tenant; assessment: 
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Zoek in bevindingen en objecten"
               aria-label="Zoeken in bevindingen"
-              className="h-7 w-full rounded-md border border-line bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
+              className="h-7 w-full rounded-md border border-line-input bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
             />
           </div>
         </div>

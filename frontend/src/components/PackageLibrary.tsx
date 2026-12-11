@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Package, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
-import { HeaderIcon } from './ui';
+import { buttonClass, PageHeader } from './ui';
 import { api } from '../api';
 import type { IntunePackage, Tenant } from '../types';
 import { formatDateTime } from '../lib/connection';
@@ -59,29 +59,23 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
 
   return (
     <section aria-label="Pakketten" className="flex min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <HeaderIcon icon={Package} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl leading-7 font-semibold tracking-tight text-fg">Pakketten</h1>
-          <p className="mt-0.5 text-[13px] text-muted">Win32-pakketten op deze computer, voor elke tenant te publiceren.</p>
-        </div>
-        <button
-          type="button"
-          onClick={refresh}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-3 transition hover:bg-raised hover:text-fg"
-        >
-          <RefreshCw className="size-3.5" aria-hidden="true" />
-          Vernieuwen
-        </button>
-        <button
-          type="button"
-          onClick={onBuild}
-          className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition hover:bg-accent-hover"
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          Nieuw pakket
-        </button>
-      </header>
+      <PageHeader
+        icon={Package}
+        title="Pakketten"
+        description="Win32-pakketten op deze computer, voor elke tenant te publiceren."
+        actions={
+          <>
+            <button type="button" onClick={refresh} className={buttonClass.secondary}>
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              Vernieuwen
+            </button>
+            <button type="button" onClick={onBuild} className={buttonClass.primary}>
+              <Plus className="size-3.5" aria-hidden="true" />
+              Nieuw pakket
+            </button>
+          </>
+        }
+      />
 
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-auto">
@@ -155,11 +149,7 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
               <p className="mt-0.5 text-xs text-muted">
                 {selected.publisher} · versie <span className="font-mono">{selected.version}</span>
               </p>
-              <button
-                type="button"
-                onClick={() => onPublish(selected.id)}
-                className="mt-3 flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition hover:bg-accent-hover"
-              >
+              <button type="button" onClick={() => onPublish(selected.id)} className={cx(buttonClass.primary, 'mt-3')}>
                 <Upload className="size-3.5" aria-hidden="true" />
                 Publiceren in {tenant.displayName}
               </button>

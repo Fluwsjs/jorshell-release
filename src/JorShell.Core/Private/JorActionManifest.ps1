@@ -5,7 +5,7 @@
 $script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Assessment', 'Workflows')
 $script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package')
 $script:JorActionServices = @('Graph', 'Exchange', 'Teams', 'AD')
-$script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes')
+$script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon')
 $script:JorActionParameterKeys = @('name', 'type', 'label', 'required', 'default', 'choices', 'help', 'placeholder', 'min', 'max', 'filter')
 # 'filter' of a group-picker: members-editable greys out groups whose members JorShell cannot change.
 $script:JorGroupPickerFilters = @('members-editable')
@@ -533,6 +533,17 @@ function Read-JorActionManifest {
         }
     }
 
+    # Icon on the start screen: a lucide name such as "key"; the web app falls back to the product icon.
+    $icon = $null
+    if ($raw.Contains('icon')) {
+        if ($raw['icon'] -isnot [string] -or $raw['icon'] -notmatch '^[a-z0-9-]{1,40}$') {
+            $problems.Add("'icon' moet een icoonnaam zijn, bijvoorbeeld ""key"".")
+        }
+        else {
+            $icon = $raw['icon']
+        }
+    }
+
     if (-not (Test-Path -LiteralPath $scriptFile -PathType Leaf)) {
         $problems.Add('action.ps1 ontbreekt.')
     }
@@ -558,6 +569,7 @@ function Read-JorActionManifest {
         assessment     = $assessment
         hybrid         = $hybrid
         timeoutMinutes = $timeoutMinutes
+        icon           = $icon
     }
     & $result $manifest
 }

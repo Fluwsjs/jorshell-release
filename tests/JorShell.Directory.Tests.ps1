@@ -1,4 +1,4 @@
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Pester shares variables between BeforeAll and It blocks.')]
+﻿[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Pester shares variables between BeforeAll and It blocks.')]
 param()
 
 # Find-JorDirectoryObject (user and group pickers). Graph requests and tokens are mocked: no
@@ -150,5 +150,75 @@ Describe 'Find-JorDirectoryObject' {
 
     It 'needs the certificate of the Reader app' {
         { Find-JorDirectoryObject -Tenant 'klant-app' -Kind User -Query 'jan' } | Should -Throw '*staat niet in Cert*'
+    }
+}
+
+Describe 'Get-JorExpiringItem' {
+    BeforeEach {
+        Mock -ModuleName JorShell.Core Get-JorSessionAccessToken { [pscustomobject]@{ Tokens = @{ Graph = 'graph-token' } } }
+        $soon = { param([double]$Days) [datetime]::UtcNow.AddDays($Days).ToString('yyyy-MM-ddTHH:mm:ssZ') }
+        $script:apps1 = [pscustomobject]@{
+            value             = @(
+                [pscustomobject]@{
+                    displayName         = 'Boekhouding'
+                    passwordCredentials = @(
+                        [pscustomobject]@{ displayName = 'prod'; endDateTime = (& $soon 10.5) }
+                        [pscustomobject]@{ displayName = 'oud'; endDateTime = (& $soon -1) }
+                    )
+                    keyCredentials      = @([pscustomobject]@{ displayName = 'CN=Ver weg'; endDateTime = (& $soon 40) })
+                }
+            )
+            '@odata.nextLink' = 'https://graph.microsoft.com/v1.0/applications?$skiptoken=page2'
+        }
+        $script:apps2 = [pscustomobject]@{
+            value = @([pscustomobject]@{
+                    displayName         = 'Koppeling'
+                    passwordCredentials = @()
+                    keyCredentials      = @([pscustomobject]@{ displayName = $null; endDateTime = [datetime]::SpecifyKind([datetime]::UtcNow.AddDays(3.5), 'Utc') })
+                })
+        }
+        $script:subscriptions = [pscustomobject]@{
+            value = @(
+                [pscustomobject]@{ skuPartNumber = 'SPE_E5'; status = 'Enabled'; isTrial = $true; totalLicenses = 25; nextLifecycleDateTime = (& $soon 20.5) }
+                [pscustomobject]@{ skuPartNumber = 'EMS'; status = 'Enabled'; isTrial = $false; totalLicenses = 5; nextLifecycleDateTime = (& $soon 100) }
+                [pscustomobject]@{ skuPartNumber = 'VISIOCLIENT'; status = 'Warning'; isTrial = $false; totalLicenses = 2; nextLifecycleDateTime = (& $soon 5.5) }
+            )
+        }
+        $script:subscriptionStatus = 200
+    }
+
+    It 'lists secrets, certificates and subscriptions that run out within 30 days, soonest first' {
+        Mock -ModuleName JorShell.Core Invoke-JorDirectoryRequest {
+            switch -Wildcard ($Path) {
+                'applications?$select=*' { [pscustomobject]@{ Status = 200; Body = $script:apps1 } }
+                'applications?$skiptoken=page2' { [pscustomobject]@{ Status = 200; Body = $script:apps2 } }
+                'directory/subscriptions' { [pscustomobject]@{ Status = $script:subscriptionStatus; Body = $script:subscriptions } }
+            }
+        }
+        $result = Get-JorExpiringItem -Tenant 'klant-d'
+        @($result.problems).Count | Should -Be 0
+        $result.items.kind | Should -Be @('certificate', 'subscription', 'secret', 'subscription')
+        $result.items.name[0] | Should -Be 'Koppeling'
+        $result.items.detail | Should -Be @('Certificaat', 'Verlopen, nog in de respijtperiode · 2 licenties', "Clientgeheim 'prod'", 'Proefabonnement loopt af · 25 licenties')
+        $result.items.daysLeft | Should -Be @(3, 5, 10, 20)
+        $result.items[0].expiresAt | Should -Match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$'
+        Should -Invoke -ModuleName JorShell.Core Invoke-JorDirectoryRequest -Times 3 -Exactly -ParameterFilter { $Token -eq 'graph-token' }
+    }
+
+    It 'still lists the app registrations when the subscriptions cannot be read' {
+        $script:subscriptionStatus = 403
+        $script:subscriptions = [pscustomobject]@{ error = [pscustomobject]@{ message = 'Insufficient privileges' } }
+        Mock -ModuleName JorShell.Core Invoke-JorDirectoryRequest {
+            if ($Path -like 'directory/*') { [pscustomobject]@{ Status = 403; Body = $script:subscriptions } }
+            else { [pscustomobject]@{ Status = 200; Body = $script:apps2 } }
+        }
+        $result = Get-JorExpiringItem -Tenant 'klant-d'
+        $result.items.name | Should -Be @('Koppeling')
+        $result.problems | Should -Be @('Licentie-abonnementen konden niet worden gelezen (Graph-fout 403): Insufficient privileges')
+    }
+
+    It 'stops when Graph refuses the sign-in' {
+        Mock -ModuleName JorShell.Core Invoke-JorDirectoryRequest { [pscustomobject]@{ Status = 401; Body = $null } }
+        { Get-JorExpiringItem -Tenant 'klant-d' } | Should -Throw '*Meld je opnieuw aan*'
     }
 }

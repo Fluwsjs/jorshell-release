@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { History, RefreshCw, RotateCcw } from 'lucide-react';
-import { HeaderIcon, RunStatusBadge } from './ui';
+import { buttonClass, PageHeader, RunStatusBadge } from './ui';
 import { api } from '../api';
 import type { ActionManifest, ChangeSummary, RunRecord, Tenant } from '../types';
 import { cx, formatDuration } from '../lib/util';
@@ -92,22 +92,19 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
 
   return (
     <section aria-label="Run-historie" className="flex min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <HeaderIcon icon={History} />
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Run-historie</h1>
-          <p className="mt-0.5 text-[13px] text-muted">{tenant.displayName} · uit de app en de console · de laatste 200 runs</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => reload(false)}
-          disabled={reloading}
-          className="flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-3 transition enabled:hover:bg-raised disabled:opacity-60"
-        >
-          <RefreshCw className={cx('size-3.5', reloading && 'animate-spin')} aria-hidden="true" />
-          Vernieuwen
-        </button>
-      </div>
+      <PageHeader
+        icon={History}
+        title="Run-historie"
+        description={<>{tenant.displayName} · uit de app en de console · de laatste 200 runs</>}
+        actions={
+          <>
+            <button type="button" onClick={() => reload(false)} disabled={reloading} className={buttonClass.secondary}>
+              <RefreshCw className={cx('size-3.5', reloading && 'animate-spin')} aria-hidden="true" />
+              Vernieuwen
+            </button>
+          </>
+        }
+      />
 
       <div className="min-h-0 flex-1 overflow-auto">
         {load.kind === 'loading' ? (

@@ -1,5 +1,16 @@
-import type { ReactNode } from 'react';
-import { CircleCheck, CircleSlash, CircleX, LoaderCircle, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import {
+  Check,
+  CircleAlert,
+  CircleCheck,
+  CircleSlash,
+  CircleX,
+  Copy,
+  Info,
+  LoaderCircle,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import type { RunStatus } from '../types';
 import { cx } from '../lib/util';
 
@@ -25,16 +36,16 @@ export function PageHeader({
 }) {
   return (
     <header className={cx('shrink-0 border-b border-line bg-canvas px-6 pt-5 pb-4', className)}>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           {leading}
           {Icon && !leading && (
-            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
               <Icon className="size-4.5" aria-hidden="true" />
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">{title}</h1>
+            <h1 className="truncate text-title font-semibold tracking-tight text-fg">{title}</h1>
             {description && <div className="mt-0.5 text-[13px] text-muted">{description}</div>}
           </div>
         </div>
@@ -66,7 +77,7 @@ export function Card({
       {(title || action) && (
         <div className="flex items-start justify-between gap-3 px-5 pt-4">
           <div className="min-w-0">
-            {title && <h2 className="text-sm font-semibold text-fg">{title}</h2>}
+            {title && <h2 className="text-card-title font-semibold text-fg">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
           </div>
           {action && <div className="shrink-0">{action}</div>}
@@ -87,6 +98,7 @@ export function CardLink({ onClick, children }: { onClick: () => void; children:
 }
 
 /** One number with a label: the tiles at the top of a dashboard. */
+/** A key figure; with onClick the whole card is a button to the page behind the figure. */
 export function Stat({
   label,
   value,
@@ -94,26 +106,46 @@ export function Stat({
   hint,
   tone = 'default',
   icon: Icon,
+  onClick,
+  title,
 }: {
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   unit?: string;
   hint?: ReactNode;
   tone?: 'default' | 'good' | 'warn' | 'bad';
   icon?: LucideIcon;
+  onClick?: () => void;
+  /** Tooltip with what the figure counts. */
+  title?: string;
 }) {
   const toneClass = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' }[tone];
-  return (
-    <div className="min-w-0 rounded-xl border border-line bg-card px-5 py-4 shadow-(--shadow-card)">
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-medium text-muted">{label}</span>
+  const body = (
+    <>
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 truncate text-[13px] font-medium text-muted">{label}</span>
         {Icon && <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />}
-      </div>
-      <div className="mt-2 flex items-baseline gap-1.5">
+      </span>
+      <span className="mt-2 flex items-baseline gap-1.5">
         <span className={cx('text-[28px] leading-none font-semibold tracking-tight tabular-nums', toneClass)}>{value}</span>
         {unit && <span className="text-xs text-muted">{unit}</span>}
-      </div>
-      {hint && <div className="mt-2 truncate text-xs text-subtle">{hint}</div>}
+      </span>
+      {hint && <span className="mt-2 block text-xs leading-snug text-subtle">{hint}</span>}
+    </>
+  );
+  const className = 'block min-w-0 rounded-xl border border-line bg-card px-5 py-4 shadow-(--shadow-card)';
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className={cx(className, 'w-full text-left transition hover:border-line-strong hover:bg-raised')}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={className} title={title}>
+      {body}
     </div>
   );
 }
@@ -144,8 +176,8 @@ export function RunStatusBadge({ status, className }: { status: RunStatus; class
   );
 }
 
-/** Initials in a circle: the person in the top bar, or a tenant. */
-export function Avatar({ name, color, className }: { name: string; color?: string; className?: string }) {
+/** Initials in a circle: the person in the top bar. */
+export function Avatar({ name, className }: { name: string; className?: string }) {
   const initials =
     name
       .split(/[\s._@\\-]+/)
@@ -156,8 +188,7 @@ export function Avatar({ name, color, className }: { name: string; color?: strin
   return (
     <span
       aria-hidden="true"
-      className={cx('grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white', className)}
-      style={{ backgroundColor: color ?? 'var(--color-accent)' }}
+      className={cx('grid size-7 shrink-0 place-items-center rounded-full bg-raised-2 text-[11px] font-semibold text-fg', className)}
     >
       {initials}
     </span>
@@ -171,11 +202,59 @@ export const buttonClass = {
     'inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-canvas px-3 text-xs font-medium text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg enabled:motion-safe:active:scale-[.97] disabled:opacity-50',
 };
 
-/** The icon square at the start of a page head (same as PageHeader's icon). */
-export function HeaderIcon({ icon: Icon }: { icon: LucideIcon }) {
+const BANNER = {
+  warning: { icon: TriangleAlert, className: 'border-risk-change/30 bg-risk-change/8', iconClass: 'text-risk-change' },
+  danger: { icon: CircleAlert, className: 'border-risk-destructive/30 bg-risk-destructive/8', iconClass: 'text-risk-destructive' },
+  info: { icon: Info, className: 'border-info/25 bg-info/8', iconClass: 'text-info' },
+};
+
+/** A message across the top of a screen, with an optional button on the right. */
+export function Banner({
+  tone = 'warning',
+  action,
+  children,
+  className,
+}: {
+  tone?: keyof typeof BANNER;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const meta = BANNER[tone];
+  const Icon = meta.icon;
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3" aria-hidden="true">
-      <Icon className="size-4.5" />
-    </span>
+    <div
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={cx(
+        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-[13px] text-fg-2',
+        meta.className,
+        className,
+      )}
+    >
+      <Icon className={cx('size-4.5 shrink-0', meta.iconClass)} aria-hidden="true" />
+      <div className="min-w-0 flex-1 leading-relaxed">{children}</div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+/** Small icon button that copies a value, e.g. a tenant ID. */
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={copied ? 'Gekopieerd' : label}
+      title={copied ? 'Gekopieerd' : label}
+      onClick={() => {
+        void navigator.clipboard.writeText(value).then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition hover:bg-raised hover:text-fg"
+    >
+      {copied ? <Check className="size-3.5 text-risk-read" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+    </button>
   );
 }

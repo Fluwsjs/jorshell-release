@@ -1,11 +1,22 @@
 import {
+  Building2,
   ClipboardCheck,
   Fingerprint,
   FolderTree,
+  Key,
+  KeyRound,
+  Lock,
+  LockOpen,
   Mail,
+  Mailbox,
   MessagesSquare,
   MonitorSmartphone,
   Server,
+  ShieldCheck,
+  UserMinus,
+  UserPlus,
+  UserRound,
+  Users,
   Workflow,
   type LucideIcon,
 } from 'lucide-react';
@@ -30,4 +41,27 @@ export const PRODUCTS: ProductInfo[] = [
 
 export function productInfo(name: string): ProductInfo | undefined {
   return PRODUCTS.find((p) => p.name === name);
+}
+
+/**
+ * Icons an action may name in action.json ("icon": "key").
+ * shortcut: a fixed list to keep the bundle small, add a name here when an action needs another icon.
+ */
+const ACTION_ICONS: Record<string, LucideIcon> = {
+  key: Key,
+  'key-round': KeyRound,
+  lock: Lock,
+  'lock-open': LockOpen,
+  mail: Mail,
+  mailbox: Mailbox,
+  'shield-check': ShieldCheck,
+  user: UserRound,
+  'user-minus': UserMinus,
+  'user-plus': UserPlus,
+  users: Users,
+};
+
+/** The icon of an action: its own from action.json, else the icon of its product. */
+export function actionIcon(action: { icon?: string | null; product: string }): LucideIcon {
+  return (action.icon ? ACTION_ICONS[action.icon] : undefined) ?? productInfo(action.product)?.icon ?? Building2;
 }

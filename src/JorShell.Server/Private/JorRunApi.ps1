@@ -50,7 +50,7 @@ function ConvertTo-JorActionApiModel {
     )
 
     $model = [ordered]@{}
-    foreach ($name in 'id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes') {
+    foreach ($name in 'id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon') {
         $model[$name] = $Action.$name
     }
     $model['services'] = @($Action.services)
@@ -258,6 +258,21 @@ function Invoke-JorRunListHandler {
     }
     $runs = @(Get-JorRun -Tenant $Id.ToLowerInvariant() -First 200 | ForEach-Object { ConvertTo-JorRunApiModel -Record $_ })
     New-JorApiResult -Body ([ordered]@{ runs = $runs })
+}
+
+function Invoke-JorRunningListHandler {
+    <#
+    .SYNOPSIS
+        GET /api/runs/running: the runs that are busy now, over all tenants (the top bar indicator).
+    #>
+    [CmdletBinding()]
+    param()
+
+    # shortcut: reads the newest 20 runs per tenant; a run with 20 newer runs after it is missed, raise -First if that happens.
+    $running = @(Get-JorTenant -WarningAction SilentlyContinue | ForEach-Object {
+            Get-JorRun -Tenant ([string]$_.id).ToLowerInvariant() -First 20 -WarningAction SilentlyContinue
+        } | Where-Object { $_.status -eq 'running' } | Sort-Object -Property @{ Expression = { [string]$_.startedAt }; Descending = $true })
+    New-JorApiResult -Body ([ordered]@{ runs = @($running | ForEach-Object { ConvertTo-JorRunApiModel -Record $_ }) })
 }
 
 function Invoke-JorRunGetHandler {

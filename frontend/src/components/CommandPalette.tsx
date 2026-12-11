@@ -10,12 +10,15 @@ import {
   Search,
   Star,
   UserCog,
+  UserRound,
   UserSearch,
+  Users,
   LayoutDashboard,
   Package,
   type LucideIcon,
 } from 'lucide-react';
-import type { ActionManifest, Risk, Tenant, View } from '../types';
+import { api } from '../api';
+import type { ActionManifest, DirectoryItem, Risk, Tenant, View } from '../types';
 import { PRODUCTS } from '../lib/products';
 import { cx, safeColor } from '../lib/util';
 import { RiskBadge } from './Badges';
@@ -25,13 +28,17 @@ interface Props {
   onClose: () => void;
   actions: ActionManifest[];
   tenants: Tenant[];
-  activeTenantId: string;
+  activeTenant: Tenant;
+  /** Users and groups are searched in the active tenant, which needs a sign-in (or an app registration). */
+  canSearchDirectory: boolean;
   onSelectAction: (action: ActionManifest) => void;
   onSelectTenant: (id: string) => void;
   onSelectView: (view: View) => void;
+  onSelectUser: (upn: string) => void;
+  onSelectGroup: (groupId: string) => void;
 }
 
-type Group = 'Acties' | 'Tenants' | 'Ga naar';
+type Group = 'Gebruikers' | 'Groepen' | 'Acties' | 'Tenants' | 'Ga naar';
 
 interface Item {
   key: string;
@@ -46,12 +53,28 @@ interface Item {
   run: () => void;
 }
 
-const GROUPS: Group[] = ['Acties', 'Tenants', 'Ga naar'];
+const GROUPS: Group[] = ['Gebruikers', 'Groepen', 'Acties', 'Tenants', 'Ga naar'];
+/** Users and groups found in the tenant, each. */
+const DIRECTORY_LIMIT = 5;
 const LIMIT = 40;
 
-/** Ctrl+K: one search box for actions, tenants and screens. */
-export function CommandPalette({ open, onClose, actions, tenants, activeTenantId, onSelectAction, onSelectTenant, onSelectView }: Props) {
+/** Ctrl+K: one search box for actions, users and groups of the active tenant, tenants and screens. */
+export function CommandPalette({
+  open,
+  onClose,
+  actions,
+  tenants,
+  activeTenant,
+  canSearchDirectory,
+  onSelectAction,
+  onSelectTenant,
+  onSelectView,
+  onSelectUser,
+  onSelectGroup,
+}: Props) {
+  const activeTenantId = activeTenant.id;
   const [query, setQuery] = useState('');
+  const [directory, setDirectory] = useState<{ query: string; items: DirectoryItem[]; error: string | null } | null>(null);
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -115,12 +138,45 @@ export function CommandPalette({ open, onClose, actions, tenants, activeTenantId
     return items;
   }, [actions, tenants, activeTenantId, onSelectAction, onSelectTenant, onSelectView]);
 
+  const needle = query.trim();
+  const directoryWanted = canSearchDirectory && needle.length >= 2;
+  useEffect(() => {
+    if (!open || !directoryWanted) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      Promise.all([api.searchDirectory(activeTenantId, 'user', needle), api.searchDirectory(activeTenantId, 'group', needle)])
+        .then(([users, groups]) => {
+          if (!cancelled)
+            setDirectory({ query: needle, items: [...users.slice(0, DIRECTORY_LIMIT), ...groups.slice(0, DIRECTORY_LIMIT)], error: null });
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) setDirectory({ query: needle, items: [], error: error instanceof Error ? error.message : 'Zoeken is mislukt.' });
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, directoryWanted, needle, activeTenantId]);
+  const found = directoryWanted && directory?.query === needle ? directory : null;
+  const searching = directoryWanted && !found;
+
   const items = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const matches = words.length === 0 ? all : all.filter((item) => words.every((w) => item.search.toLowerCase().includes(w)));
+    // The tenant already searched these: they are not filtered again.
+    const people: Item[] = (found?.items ?? []).map((entry) => ({
+      key: `${entry.kind}:${entry.id}`,
+      group: entry.kind === 'user' ? 'Gebruikers' : 'Groepen',
+      label: entry.displayName,
+      hint: entry.secondary ?? (entry.kind === 'user' ? entry.value : 'Groep'),
+      search: '',
+      icon: entry.kind === 'user' ? UserRound : Users,
+      run: () => (entry.kind === 'user' ? onSelectUser(entry.value) : onSelectGroup(entry.value)),
+    }));
     // Keep the group order, and at most LIMIT items in total.
-    return GROUPS.flatMap((group) => matches.filter((item) => item.group === group)).slice(0, LIMIT);
-  }, [all, query]);
+    return GROUPS.flatMap((group) => [...people, ...matches].filter((item) => item.group === group)).slice(0, LIMIT);
+  }, [all, query, found, onSelectUser, onSelectGroup]);
 
   useEffect(() => setActive(0), [query]);
 
@@ -194,14 +250,14 @@ export function CommandPalette({ open, onClose, actions, tenants, activeTenantId
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Zoek een actie, tenant of scherm…"
+            placeholder="Zoek een actie, gebruiker, groep of scherm…"
             className="h-12 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-subtle focus:outline-none"
           />
           <kbd className="rounded border border-line bg-raised px-1.5 text-[11px] text-muted">Esc</kbd>
         </div>
 
         <ul ref={listRef} id={listId} role="listbox" aria-label="Resultaten" className="max-h-[52vh] overflow-y-auto py-1.5">
-          {items.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">Niets gevonden.</li>}
+          {items.length === 0 && !searching && <li className="px-4 py-6 text-center text-sm text-muted">Niets gevonden.</li>}
           {GROUPS.map((group) => {
             const inGroup = items.filter((item) => item.group === group);
             if (inGroup.length === 0) return null;
@@ -246,6 +302,13 @@ export function CommandPalette({ open, onClose, actions, tenants, activeTenantId
               </li>
             );
           })}
+          {searching && <li className="px-4 py-2 text-xs text-muted">Zoeken in {activeTenant.displayName}…</li>}
+          {found?.error && <li className="px-4 py-2 text-xs text-risk-destructive">Gebruikers en groepen: {found.error}</li>}
+          {!canSearchDirectory && needle.length >= 2 && (
+            <li className="px-4 py-2 text-xs text-muted">
+              Meld je aan bij {activeTenant.displayName} om ook gebruikers en groepen te zoeken.
+            </li>
+          )}
         </ul>
       </div>
     </div>

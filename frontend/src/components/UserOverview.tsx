@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, CircleAlert, CircleCheck, Info, LoaderCircle, RefreshCw, TriangleAlert, UserSearch } from 'lucide-react';
-import { HeaderIcon } from './ui';
+import { buttonClass, PageHeader } from './ui';
 import { ApiError, api } from '../api';
 import type { ActionManifest, FindingSeverity360, Tenant, UserFinding, UserOverview as Overview, UserSignIn } from '../types';
 import { formatDateTime } from '../lib/connection';
@@ -29,7 +29,7 @@ const SEVERITY: Record<FindingSeverity360, { icon: typeof Info; className: strin
 };
 
 const inputClass =
-  'w-full rounded-md border border-line bg-canvas px-2.5 text-[13px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none';
+  'w-full rounded-md border border-line-input bg-canvas px-2.5 text-[13px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none';
 
 /** Everything about one user and why sign-in fails, with the actions that help. */
 export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction, onSignIn }: Props) {
@@ -54,12 +54,13 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
     [tenant.id],
   );
 
+  const signedIn = tenant.session?.state === 'signed-in';
   useEffect(() => {
     if (user) open(user, days);
     else setLoad({ kind: 'idle' });
-    // Reload when another user is chosen or the tenant changes; days has its own button.
+    // Reload when another user is chosen, the tenant changes or you sign in; days has its own button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, open]);
+  }, [user, open, signedIn]);
 
   const submit = () => {
     const target = query.trim();
@@ -72,56 +73,54 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
 
   return (
     <section aria-label="Gebruiker 360°" className="flex min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
-        <HeaderIcon icon={UserSearch} />
-        <div className="min-w-0">
-          <h1 className="text-xl leading-7 font-semibold tracking-tight text-fg">Gebruiker 360°</h1>
-          <p className="mt-0.5 text-[13px] text-muted">Alles over één gebruiker, en waarom aanmelden mislukt.</p>
-        </div>
-        <form
-          className="ml-auto flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <div className="w-80">
-            <DirectoryPicker
-              id="user360-search"
-              tenantId={tenant.id}
-              kind="user"
-              value={query}
-              onChange={(value) => setQuery(String(value ?? ''))}
-              placeholder="Zoek op naam of UPN"
-              inputClassName={cx(inputClass, 'h-8')}
-              invalid={false}
-            />
-          </div>
-          <select
-            aria-label="Periode van de aanmeldingen"
-            value={days}
-            onChange={(event) => setDays(Number(event.target.value))}
-            className={cx(inputClass, 'h-8 w-28')}
-          >
-            <option value={1}>1 dag</option>
-            <option value={7}>7 dagen</option>
-            <option value={14}>14 dagen</option>
-            <option value={30}>30 dagen</option>
-          </select>
-          <button
-            type="submit"
-            disabled={!query.trim() || load.kind === 'loading'}
-            className="flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover disabled:opacity-50"
-          >
-            {load.kind === 'loading' ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <RefreshCw className="size-3.5" aria-hidden="true" />
-            )}
-            Bekijken
-          </button>
-        </form>
-      </header>
+      <PageHeader
+        icon={UserSearch}
+        title="Gebruiker 360°"
+        description="Alles over één gebruiker, en waarom aanmelden mislukt."
+        actions={
+          <>
+            <form
+              className="ml-auto flex items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit();
+              }}
+            >
+              <div className="w-80">
+                <DirectoryPicker
+                  id="user360-search"
+                  tenantId={tenant.id}
+                  kind="user"
+                  value={query}
+                  onChange={(value) => setQuery(String(value ?? ''))}
+                  placeholder="Zoek op naam of UPN"
+                  inputClassName={cx(inputClass, 'h-8')}
+                  invalid={false}
+                />
+              </div>
+              <select
+                aria-label="Periode van de aanmeldingen"
+                value={days}
+                onChange={(event) => setDays(Number(event.target.value))}
+                className={cx(inputClass, 'h-8 w-28')}
+              >
+                <option value={1}>1 dag</option>
+                <option value={7}>7 dagen</option>
+                <option value={14}>14 dagen</option>
+                <option value={30}>30 dagen</option>
+              </select>
+              <button type="submit" disabled={!query.trim() || load.kind === 'loading'} className={buttonClass.primary}>
+                {load.kind === 'loading' ? (
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                )}
+                Bekijken
+              </button>
+            </form>
+          </>
+        }
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {load.kind === 'idle' && (
@@ -140,11 +139,7 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
           <div className="px-6 py-6">
             <p className="text-[13px] text-risk-destructive">{load.message}</p>
             {load.signIn && (
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="mt-3 h-8 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition hover:bg-accent-hover"
-              >
+              <button type="button" onClick={onSignIn} className={cx(buttonClass.primary, 'mt-3')}>
                 Aanmelden bij {tenant.displayName}
               </button>
             )}

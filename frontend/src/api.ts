@@ -4,6 +4,7 @@ import type {
   Assessment,
   AssessmentReportFormat,
   AssessmentSummary,
+  ExpiringList,
   AuditPage,
   AuditQuery,
   CertificateInfo,
@@ -158,6 +159,8 @@ export const api = {
   /** Everything about one user, with sign-ins and a diagnosis; audited as jorshell.users.view. */
   userOverview: (tenantId: string, user: string, days = 14) =>
     request<UserOverview>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(user)}/overview?days=${days}`),
+  /** App secrets, certificates and subscriptions that run out within 30 days; read with the tenant's sign-in. */
+  expiring: (tenantId: string) => request<ExpiringList>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/expiring`),
   /** Is a newer signed release available on GitHub (force asks GitHub now). */
   updateStatus: (force = false) => request<UpdateStatus>('GET', `/api/update${force ? '?force=1' : ''}`),
   /** Installs the newest release next to the current one; active after a restart. */
@@ -203,6 +206,8 @@ export const api = {
   startRun: async (tenantId: string, action: string, parameters: Record<string, ParameterValue>, options: RunStartOptions = {}) =>
     (await request<{ run: RunRecord }>('POST', runPath(tenantId), { action, parameters, ...options })).run,
   runs: async (tenantId: string) => (await request<{ runs: RunRecord[] }>('GET', runPath(tenantId))).runs,
+  /** Runs that are busy now, over all tenants. */
+  runningRuns: async () => (await request<{ runs: RunRecord[] }>('GET', '/api/runs/running')).runs,
   run: (tenantId: string, runId: string) => request<{ run: RunRecord; events: RunEvent[] }>('GET', runPath(tenantId, runId)),
   runResult: (tenantId: string, runId: string) => request<RunResult>('GET', `${runPath(tenantId, runId)}/result`),
   cancelRun: (tenantId: string, runId: string) => request<{ cancelling: boolean }>('POST', `${runPath(tenantId, runId)}/cancel`),
