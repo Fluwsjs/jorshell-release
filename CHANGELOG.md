@@ -3,6 +3,11 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.13.1
+
+- Controleren op updates kan nu altijd, via het menu onder je naam.
+- Na het opstarten zoekt JorShell meteen naar een nieuwe versie; daarna elk uur.
+
 ## 0.13.0
 
 - Nieuw ontwerp: rustiger kleuren, duidelijke paginakoppen en kaarten, en een licht thema met

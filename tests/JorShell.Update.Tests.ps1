@@ -205,6 +205,14 @@ Describe 'Installed release' {
         (Get-JorUpdateStatus).available | Should -BeTrue
     }
 
+    It 'asks GitHub again when the kept answer is from before JorShell started' {
+        $cacheFile = Join-Path $installHome 'data' 'update-check.json'
+        $null = New-Item -ItemType Directory -Path (Split-Path $cacheFile) -Force
+        $before = [System.Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime().AddMinutes(-1).ToString('o')
+        @{ checkedAt = $before; repository = 'jorraah/jorshell'; version = '0.0.1' } | ConvertTo-Json | Set-Content $cacheFile
+        (Get-JorUpdateStatus).latestVersion | Should -Be $nextVersion
+    }
+
     It 'ignores a release with a wrong signature' {
         $bad = Join-Path $TestDrive 'bad-out'
         Copy-Item $output $bad -Recurse

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, LoaderCircle, LogIn, Monitor, Moon, Search, Sun, UserRound } from 'lucide-react';
+import { Check, ChevronDown, LoaderCircle, LogIn, Monitor, Moon, RefreshCw, Search, Sun, UserRound } from 'lucide-react';
+import { api } from '../api';
 import type { SessionInfo, Tenant } from '../types';
 import { SERVICE_LABEL, STATUS_LABEL, formatDateTime, servicesFor } from '../lib/connection';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
@@ -9,7 +10,7 @@ import { TenantSwitcher } from './TenantSwitcher';
 import { useTheme, type ThemeChoice } from '../lib/theme';
 import { cx } from '../lib/util';
 import { Avatar } from './ui';
-import { UpdateNotice } from './UpdateNotice';
+import { UPDATE_CHECKED_EVENT, UpdateNotice } from './UpdateNotice';
 
 interface Props {
   session: SessionInfo;
@@ -101,6 +102,31 @@ function UserMenu({ session }: { session: SessionInfo }) {
   const [theme, , setTheme] = useTheme();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const [update, setUpdate] = useState<
+    { kind: 'idle' } | { kind: 'checking' } | { kind: 'done'; text: string; tone: 'ok' | 'new' | 'muted' }
+  >({
+    kind: 'idle',
+  });
+
+  const checkForUpdates = () => {
+    setUpdate({ kind: 'checking' });
+    api
+      .updateStatus(true)
+      .then((status) => {
+        window.dispatchEvent(new CustomEvent(UPDATE_CHECKED_EVENT, { detail: status }));
+        if (status.available) {
+          setUpdate({ kind: 'done', text: `Versie ${status.latestVersion} is beschikbaar.`, tone: 'new' });
+          setOpen(false);
+        } else if (status.installed && status.latestVersion) {
+          setUpdate({ kind: 'done', text: 'Je hebt de nieuwste versie.', tone: 'ok' });
+        } else {
+          setUpdate({ kind: 'done', text: status.message ?? 'Geen updategegevens.', tone: 'muted' });
+        }
+      })
+      .catch((error: unknown) =>
+        setUpdate({ kind: 'done', text: error instanceof Error ? error.message : 'Controleren is mislukt.', tone: 'muted' }),
+      );
+  };
   // DESKTOP-123\jordy -> jordy: the computer is shown in the menu.
   const name = session.user.includes('\\') ? session.user.slice(session.user.lastIndexOf('\\') + 1) : session.user;
 
@@ -158,6 +184,27 @@ function UserMenu({ session }: { session: SessionInfo }) {
             </button>
           ))}
           <div className="my-1 border-t border-line" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={checkForUpdates}
+            disabled={update.kind === 'checking'}
+            className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-2 transition enabled:hover:bg-raised disabled:opacity-70"
+          >
+            <RefreshCw className={cx('size-4 text-muted', update.kind === 'checking' && 'animate-spin')} aria-hidden="true" />
+            <span className="flex-1 text-left">{update.kind === 'checking' ? 'Controleren…' : 'Controleren op updates'}</span>
+          </button>
+          {update.kind === 'done' && (
+            <p
+              role="status"
+              className={cx(
+                'px-2.5 pb-1 text-xs',
+                update.tone === 'ok' ? 'text-risk-read' : update.tone === 'new' ? 'text-accent' : 'text-muted',
+              )}
+            >
+              {update.text}
+            </p>
+          )}
           <p className="px-2.5 py-1.5 text-xs text-subtle">JorShell {session.version} · alleen op deze computer</p>
         </div>
       )}

@@ -4,7 +4,10 @@ import { api } from '../api';
 import type { UpdateStatus } from '../types';
 import { formatDateTime } from '../lib/connection';
 
-const CHECK_EVERY_MS = 3 * 60 * 60 * 1000;
+const CHECK_EVERY_MS = 60 * 60 * 1000;
+
+/** Fired with a fresh UpdateStatus when someone checks for updates by hand (the user menu). */
+export const UPDATE_CHECKED_EVENT = 'jorshell:update-checked';
 
 type Phase =
   | { kind: 'idle' }
@@ -32,7 +35,16 @@ export function UpdateNotice() {
   useEffect(() => {
     check();
     const timer = window.setInterval(() => check(), CHECK_EVERY_MS);
-    return () => window.clearInterval(timer);
+    const checked = (event: Event) => {
+      const fresh = (event as CustomEvent<UpdateStatus>).detail;
+      setStatus(fresh);
+      if (fresh.available) setOpen(true);
+    };
+    window.addEventListener(UPDATE_CHECKED_EVENT, checked);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(UPDATE_CHECKED_EVENT, checked);
+    };
   }, [check]);
 
   useEffect(() => {

@@ -50,8 +50,9 @@ beheerdersrechten nodig.
 | `config` | jouw instellingen, tenants en functieprofielen |
 | `data` | auditlog, runs, rapporten en pakketten |
 
-**Bijwerken.** JorShell kijkt bij het starten, en daarna elke drie uur, of er een nieuwe release
-is. Is die er, dan staat rechtsboven *Versie x beschikbaar*, met wat er nieuw is.
+**Bijwerken.** JorShell kijkt bij het starten, en daarna elk uur, of er een nieuwe release is.
+Niet wachten? Kies **Controleren op updates** in het menu onder je naam rechtsboven. Is er een
+nieuwe versie, dan staat rechtsboven *Versie x beschikbaar*, met wat er nieuw is.
 
 1. Klik op **Bijwerken**. JorShell downloadt de nieuwe versie en controleert handtekening en
    SHA-256. De nieuwe versie komt naast de huidige; `config` en `data` blijven staan.

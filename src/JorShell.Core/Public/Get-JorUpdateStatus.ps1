@@ -5,8 +5,9 @@ function Get-JorUpdateStatus {
     .DESCRIPTION
         Only an installed release looks for updates; a repository checkout is updated with git.
         The newest release on GitHub counts only when its manifest is signed with the key in
-        config/release-key.json of this version. The answer is kept for three hours in
-        update-check.json in the data folder; -Force asks GitHub again.
+        config/release-key.json of this version. The answer is kept for one hour in
+        update-check.json in the data folder, but never across a restart: the first check after
+        JorShell starts always asks GitHub. -Force asks GitHub again.
     .PARAMETER Force
         Ignore the kept answer and ask GitHub now.
     .OUTPUTS
@@ -54,7 +55,9 @@ function Get-JorUpdateStatus {
         try {
             $cached = Get-Content -LiteralPath $cacheFile -Raw | ConvertFrom-Json
             $age = [datetime]::UtcNow - [datetime]::Parse([string]$cached.checkedAt, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
-            if ($age.TotalHours -lt 3 -and [string]$cached.repository -eq $status.repository) {
+            $started = [System.Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime()
+            $checkedAfterStart = ([datetime]::UtcNow - $age) -ge $started
+            if ($age.TotalHours -lt 1 -and $checkedAfterStart -and [string]$cached.repository -eq $status.repository) {
                 $latest = $cached
             }
         }
