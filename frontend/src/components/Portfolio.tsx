@@ -8,6 +8,7 @@ import { cx, safeColor } from '../lib/util';
 import { StatusDot } from './Badges';
 import { TenantMark, scoreTone } from './Home';
 import { PageHeader, RunStatusBadge, buttonClass } from './ui';
+import { Skeleton } from './Table';
 
 interface Props {
   tenants: Tenant[];
@@ -159,8 +160,10 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                         </span>
                         <RunStatusBadge status={fact.lastRun.status} />
                       </>
+                    ) : fact ? (
+                      <span>Nog geen runs</span>
                     ) : (
-                      <span>{fact ? 'Nog geen runs' : 'Laden…'}</span>
+                      <Skeleton className="h-2.5 w-40" />
                     )}
                     <ArrowRight className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
                   </div>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Building2,
   ClipboardCheck,
@@ -19,6 +20,7 @@ import {
 import type { View } from '../types';
 import { PRODUCTS } from '../lib/products';
 import { useLocalStorage } from '../lib/useLocalStorage';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { cx } from '../lib/util';
 
 interface Props {
@@ -44,7 +46,12 @@ function sameView(a: View, b: View): boolean {
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
 export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isHybrid, tenantCount }: Props) {
-  const [collapsed, setCollapsed] = useLocalStorage('jorshell.sidebarCollapsed', false, isBoolean);
+  const [savedCollapsed, setSavedCollapsed] = useLocalStorage('jorshell.sidebarCollapsed', false, isBoolean);
+  // On narrow windows the sidebar starts collapsed to give the work area room; expanding there is not remembered.
+  const narrow = useMediaQuery('(max-width: 1100px)');
+  const [expandedWhileNarrow, setExpandedWhileNarrow] = useState(false);
+  const collapsed = narrow ? !expandedWhileNarrow : savedCollapsed;
+  const toggleCollapsed = () => (narrow ? setExpandedWhileNarrow((value) => !value) : setSavedCollapsed((value) => !value));
 
   const item = (target: View, label: string, Icon: LucideIcon, count?: number) => {
     const active = sameView(view, target);
@@ -95,7 +102,10 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
   return (
     <nav
       aria-label="Navigatie"
-      className={cx('flex shrink-0 flex-col border-r border-line bg-panel transition-[width] duration-150', collapsed ? 'w-14' : 'w-56')}
+      className={cx(
+        'flex shrink-0 flex-col border-r border-line bg-panel transition-[width] duration-150 motion-reduce:transition-none',
+        collapsed ? 'w-14' : 'w-56',
+      )}
     >
       <div className={cx('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')}>
         {section(
@@ -142,7 +152,7 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
           <li>
             <button
               type="button"
-              onClick={() => setCollapsed((value) => !value)}
+              onClick={toggleCollapsed}
               title={collapsed ? 'Zijbalk uitklappen' : undefined}
               className={cx(
                 'flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] text-muted transition hover:bg-raised hover:text-fg',

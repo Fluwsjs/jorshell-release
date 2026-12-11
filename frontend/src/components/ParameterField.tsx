@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { api } from '../api';
 import type { ActionParameter, PackageList, ParameterValue, RoleTemplateList } from '../types';
 import { describeDetection } from '../lib/packages';
@@ -191,10 +192,16 @@ export function ParameterField({ tenantId, parameter, value, error, onChange }: 
           aria-labelledby={`${id}-label`}
           aria-describedby={describedBy}
           onClick={() => onChange(!checked)}
-          className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition', checked ? 'bg-accent' : 'bg-line')}
+          className={cx(
+            'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition',
+            checked ? 'bg-accent' : 'bg-line-strong',
+          )}
         >
           <span
-            className={cx('inline-block size-4 rounded-full bg-fg shadow transition', checked ? 'translate-x-[18px]' : 'translate-x-0.5')}
+            className={cx(
+              'inline-block size-4 rounded-full bg-white shadow transition',
+              checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+            )}
           />
         </button>
       );
@@ -348,8 +355,12 @@ export function ParameterField({ tenantId, parameter, value, error, onChange }: 
         </p>
       )}
       {error && (
-        <p id={errorId} className={cx('text-xs text-risk-destructive', inline ? 'col-span-2' : 'mt-1')}>
-          {error}
+        <p
+          id={errorId}
+          className={cx('field-error flex items-start gap-1.5 text-xs text-risk-destructive', inline ? 'col-span-2' : 'mt-1')}
+        >
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </p>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { Row } from '../types';
 import { cx } from '../lib/util';
+import { StatusPill, statusTone, tableClass } from './Table';
 
 interface Props {
   columns: string[];
@@ -81,6 +82,18 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
   }, [rows, columns, filter, sort]);
 
   const visible = matching.length > maxRows ? matching.slice(0, maxRows) : matching;
+  // A column of numbers aligns right, its header included.
+  const numeric = useMemo(
+    () =>
+      new Set(
+        columns.filter(
+          (column) =>
+            rows.some((row) => typeof row[column] === 'number') &&
+            rows.every((row) => typeof row[column] === 'number' || row[column] == null || row[column] === ''),
+        ),
+      ),
+    [rows, columns],
+  );
 
   const toggleSort = (column: string) => {
     setSort((current) => {
@@ -93,8 +106,8 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
 
   return (
     <>
-      <table className="w-full border-separate border-spacing-0 text-[13px]">
-        <thead className="sticky top-0 z-10">
+      <table className={tableClass.table}>
+        <thead className={tableClass.thead}>
           <tr>
             {columns.map((column) => {
               const active = sort?.column === column;
@@ -104,9 +117,16 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                   key={column}
                   scope="col"
                   aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  className="border-b border-line bg-raised px-3 py-0 text-left font-medium whitespace-nowrap text-fg-3"
+                  className={cx(tableClass.th, 'py-0', numeric.has(column) && 'text-right')}
                 >
-                  <button type="button" onClick={() => toggleSort(column)} className="inline-flex h-8 items-center gap-1.5 hover:text-fg">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort(column)}
+                    className={cx(
+                      'inline-flex h-8 items-center gap-1.5 transition-colors hover:text-fg',
+                      numeric.has(column) && 'flex-row-reverse',
+                    )}
+                  >
                     {column}
                     <Icon className={cx('size-3', active ? 'text-accent' : 'text-subtle')} aria-hidden="true" />
                   </button>
@@ -117,7 +137,7 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
         </thead>
         <tbody>
           {visible.map((row, index) => (
-            <tr key={index} className="hover:bg-raised/70 even:bg-canvas/50">
+            <tr key={index} className={tableClass.row}>
               {columns.map((column) => {
                 const value = row[column];
                 const text = displayValue(value);
@@ -126,7 +146,8 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                     key={column}
                     title={text.length > 60 ? text : undefined}
                     className={cx(
-                      'max-w-[28rem] truncate border-b border-raised px-3 py-1.5 whitespace-nowrap text-fg-2',
+                      tableClass.td,
+                      'max-w-[28rem] truncate whitespace-nowrap text-fg-2',
                       typeof value === 'number' && 'text-right font-mono text-[12px] tabular-nums',
                       typeof value === 'string' && MONO.test(value) && 'font-mono text-[12px]',
                     )}
@@ -140,6 +161,8 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                       >
                         {text}
                       </span>
+                    ) : typeof value === 'string' && statusTone(column, text) ? (
+                      <StatusPill tone={statusTone(column, text) ?? 'neutral'}>{text}</StatusPill>
                     ) : text === '' ? (
                       <span className="text-subtle">–</span>
                     ) : onOpenUser && typeof value === 'string' && USER_COLUMN.test(column) && EMAIL.test(value) ? (

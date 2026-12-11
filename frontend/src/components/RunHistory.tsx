@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { History, LoaderCircle, RefreshCw, RotateCcw, TriangleAlert } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { History, RefreshCw, RotateCcw } from 'lucide-react';
 import { HeaderIcon, RunStatusBadge } from './ui';
 import { api } from '../api';
 import type { ActionManifest, ChangeSummary, RunRecord, Tenant } from '../types';
 import { cx, formatDuration } from '../lib/util';
 import { RiskBadge, WhatIfBadge } from './Badges';
 import { EmptyState } from './EmptyState';
+import { ErrorState, moveRowFocus, tableClass, TableSkeleton } from './Table';
+
+const COLUMNS = ['Gestart', 'Actie', 'Status', 'Rijen', 'Duur', 'Via', 'Door', ''];
 
 interface Props {
   tenant: Tenant;
@@ -66,6 +69,19 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
     return reload(true);
   }, [reload, refreshKey]);
 
+  // Runs that were not in the previous list (a run that just started or finished elsewhere) light up once.
+  const seen = useRef<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (load.kind !== 'ready') return;
+    const ids = new Set(load.runs.map((run) => run.runId));
+    setFresh(seen.current ? new Set([...ids].filter((id) => !seen.current?.has(id))) : new Set());
+    seen.current = ids;
+  }, [load]);
+  useEffect(() => {
+    seen.current = null;
+  }, [tenant.id]);
+
   // Runs that are still busy (for example in the console) update by themselves.
   const anyRunning = load.kind === 'ready' && load.runs.some((r) => r.status === 'running');
   useEffect(() => {
@@ -95,26 +111,20 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
 
       <div className="min-h-0 flex-1 overflow-auto">
         {load.kind === 'loading' ? (
-          <EmptyState icon={LoaderCircle} title="Runs laden…" />
+          <TableSkeleton columns={COLUMNS} label="Runs laden…" />
         ) : load.kind === 'error' ? (
-          <EmptyState icon={TriangleAlert} title="Run-historie niet geladen">
-            {load.message}
-          </EmptyState>
+          <ErrorState title="Run-historie niet geladen" message={load.message} onRetry={() => reload(false)} />
         ) : load.runs.length === 0 ? (
           <EmptyState icon={History} title={`Nog geen runs voor ${tenant.displayName}`}>
             Voer een actie uit; elke run verschijnt hier met zijn resultaat en log.
           </EmptyState>
         ) : (
-          <table className="w-full border-separate border-spacing-0 text-[13px]">
-            <thead className="sticky top-0 z-10">
+          <table className={tableClass.table} onKeyDown={moveRowFocus}>
+            <thead className={tableClass.thead}>
               <tr>
-                {['Gestart', 'Actie', 'Status', 'Rijen', 'Duur', 'Via', 'Door', ''].map((label, index) => (
-                  <th
-                    key={index}
-                    scope="col"
-                    className="h-8 border-b border-line bg-raised px-3 text-left font-medium whitespace-nowrap text-fg-3"
-                  >
-                    {label}
+                {COLUMNS.map((label, index) => (
+                  <th key={index} scope="col" className={cx(tableClass.th, label === 'Rijen' && 'text-right')}>
+                    {label || <span className="sr-only">Acties</span>}
                   </th>
                 ))}
               </tr>
@@ -131,19 +141,25 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                     key={run.runId}
                     onClick={() => onOpen(run)}
                     aria-selected={selected}
-                    className={cx('cursor-pointer', selected ? 'bg-raised' : 'hover:bg-raised/60')}
+                    className={cx(
+                      'cursor-pointer',
+                      selected ? tableClass.rowSelected : tableClass.row,
+                      fresh.has(run.runId) && 'row-flash',
+                    )}
                   >
-                    <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                    <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                       {dateTime.format(new Date(run.startedAt))}
                     </td>
-                    <td className="max-w-64 border-b border-raised px-3 py-1.5">
+                    <td className="max-w-64 border-b border-line/60 px-3 py-1.5">
                       <button
                         type="button"
                         onClick={(event) => {
                           event.stopPropagation();
                           onOpen(run);
                         }}
-                        className="block max-w-full truncate text-left font-medium text-fg hover:underline"
+                        data-row-focus
+                        aria-current={selected ? 'true' : undefined}
+                        className={cx(tableClass.rowButton, 'block max-w-full truncate font-medium text-fg hover:underline')}
                       >
                         {run.actionName}
                       </button>
@@ -153,24 +169,24 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                         <span className="truncate font-mono text-[11px] text-subtle">{run.action}</span>
                       </span>
                     </td>
-                    <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap">
+                    <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap">
                       <span title={run.error ?? undefined}>
                         <RunStatusBadge status={run.status} />
                       </span>
                       {changes && <span className="mt-0.5 block text-[11px] text-subtle">{changes}</span>}
                     </td>
-                    <td className="border-b border-raised px-3 py-1.5 text-right text-fg-3 tabular-nums">
+                    <td className="border-b border-line/60 px-3 py-1.5 text-right text-fg-3 tabular-nums">
                       {run.rowCount === null ? '–' : run.rowCount.toLocaleString('nl-NL')}
                     </td>
-                    <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                    <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                       {run.durationMs === null ? '–' : formatDuration(run.durationMs)}
                     </td>
-                    <td className="border-b border-raised px-3 py-1.5 text-muted">{run.source === 'console' ? 'Console' : 'Web'}</td>
-                    <td className="border-b border-raised px-3 py-1.5 text-muted" title={`${run.account ?? run.user} op ${run.computer}`}>
+                    <td className="border-b border-line/60 px-3 py-1.5 text-muted">{run.source === 'console' ? 'Console' : 'Web'}</td>
+                    <td className="border-b border-line/60 px-3 py-1.5 text-muted" title={`${run.account ?? run.user} op ${run.computer}`}>
                       {/* A table cell ignores max-width, so the block inside truncates. DOMAIN\user shows as user. */}
                       <span className="block max-w-40 truncate">{run.account ?? run.user.split('\\').pop()}</span>
                     </td>
-                    <td className="border-b border-raised px-3 py-1.5 text-right whitespace-nowrap">
+                    <td className="border-b border-line/60 px-3 py-1.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         disabled={!canRerun}

@@ -30,6 +30,7 @@ import { cx, formatDuration, formatTime } from '../lib/util';
 import { ChangeStatusBadge, TenantChip, WhatIfBadge } from './Badges';
 import { DataTable } from './DataTable';
 import { EmptyState } from './EmptyState';
+import { TableSkeleton } from './Table';
 
 export type ResultTab = 'result' | 'changes' | 'log';
 
@@ -126,10 +127,13 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
     <section
       aria-label="Resultaat en log"
       style={collapsed ? undefined : { height }}
-      className={cx('flex shrink-0 flex-col border-t border-line/60 bg-panel', collapsed && 'h-10')}
+      className={cx(
+        'panel-enter @container flex flex-col border-t border-line/60 bg-panel',
+        collapsed ? 'h-10 shrink-0' : 'min-h-30 shrink',
+      )}
     >
       <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line/60 px-2">
-        <div role="tablist" aria-label="Resultaatweergave" className="flex items-center gap-1">
+        <div role="tablist" aria-label="Resultaatweergave" className="flex shrink-0 items-center gap-1">
           <TabButton
             icon={Table2}
             label="Resultaat"
@@ -183,7 +187,7 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
               onChange={(columns) => setColumns(columns)}
               onReset={() => setColumns(null)}
             />
-            <div className="relative mr-1 w-52">
+            <div className="relative mr-1 w-36 shrink-0 @5xl:w-52">
               <Filter className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-subtle" aria-hidden="true" />
               <input
                 type="search"
@@ -204,12 +208,12 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
             disabled={!canExport || exporting !== null}
             onClick={() => exportAs(format)}
             title={canExport ? `Alle rijen en kolommen exporteren als ${label}` : 'Exporteren kan na een geslaagde run'}
-            className="flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-40"
+            className="flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-40"
           >
             {exporting === format ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Download className="size-3.5" aria-hidden="true" />
+              <Download className="size-3.5 @max-5xl:hidden" aria-hidden="true" />
             )}
             {label}
           </button>
@@ -220,7 +224,7 @@ export function ResultPanel({ run, tenant, tab, onTabChange, height, collapsed, 
           onClick={onToggleCollapsed}
           aria-label={collapsed ? 'Resultaatpaneel uitklappen' : 'Resultaatpaneel inklappen'}
           aria-expanded={!collapsed}
-          className="ml-1 rounded-md p-1.5 text-muted transition hover:bg-raised hover:text-fg"
+          className="ml-1 shrink-0 rounded-md p-1.5 text-muted transition hover:bg-raised hover:text-fg"
         >
           {collapsed ? <ChevronUp className="size-4" aria-hidden="true" /> : <ChevronDown className="size-4" aria-hidden="true" />}
         </button>
@@ -262,6 +266,7 @@ function TabButton({
       type="button"
       role="tab"
       aria-selected={active}
+      title={label}
       onClick={onClick}
       className={cx(
         'relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition',
@@ -269,7 +274,7 @@ function TabButton({
       )}
     >
       <Icon className={cx('size-4', active ? 'text-accent' : 'text-subtle')} aria-hidden="true" />
-      {label}
+      <span className="@max-3xl:sr-only">{label}</span>
       {count !== undefined && count > 0 && (
         <span className="rounded bg-line px-1.5 text-[11px] text-fg-3 tabular-nums">{count.toLocaleString('nl-NL')}</span>
       )}
@@ -319,7 +324,7 @@ function RunStatusLine({ run, tenant }: { run: RunView; tenant: Tenant }) {
       <span className="truncate text-fg-3">{record.actionName}</span>
       {record.whatIf && <WhatIfBadge />}
       <span className="shrink-0 tabular-nums">{label}</span>
-      {record.tenant === tenant.id && <TenantChip tenant={tenant} className="shrink-0" />}
+      {record.tenant === tenant.id && <TenantChip tenant={tenant} className="shrink-0 @max-5xl:hidden" />}
       {record.source === 'console' && (
         <span className="shrink-0 rounded border border-line px-1.5 py-px text-[10px] text-muted">console</span>
       )}
@@ -363,7 +368,7 @@ function ColumnPicker({
   };
 
   return (
-    <div ref={box} className="relative mr-1">
+    <div ref={box} className="relative mr-1 shrink-0">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -372,7 +377,7 @@ function ColumnPicker({
         className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted transition hover:bg-raised hover:text-fg"
       >
         <Columns3 className="size-3.5" aria-hidden="true" />
-        Kolommen
+        <span className="@max-4xl:sr-only">Kolommen</span>
         <span className="text-subtle tabular-nums">
           {visible.length}/{columns.length}
         </span>
@@ -452,11 +457,7 @@ function ResultView({
     );
   }
   if (!run.result) {
-    return (
-      <EmptyState icon={LoaderCircle} title="Resultaat laden…">
-        Een moment.
-      </EmptyState>
-    );
+    return <TableSkeleton columns={['\u00a0', '\u00a0', '\u00a0', '\u00a0']} rows={6} label="Resultaat laden…" />;
   }
   if (run.result.rows.length === 0) {
     return (

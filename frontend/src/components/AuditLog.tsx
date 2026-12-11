@@ -1,11 +1,9 @@
 import { Fragment, useEffect, useState } from 'react';
 import {
   Ban,
-  ChevronDown,
   ChevronRight,
   CircleCheck,
   CircleX,
-  LoaderCircle,
   RefreshCw,
   ScrollText,
   Search,
@@ -13,13 +11,16 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import { HeaderIcon } from './ui';
+import { buttonClass, HeaderIcon } from './ui';
 import { personName } from '../lib/util';
 import { api } from '../api';
 import type { ActionManifest, AuditEntry, AuditKind, AuditPage, AuditResult, ChangeStatus, Tenant } from '../types';
 import { cx, formatDuration } from '../lib/util';
 import { RiskBadge, TenantChip, WhatIfBadge } from './Badges';
 import { EmptyState } from './EmptyState';
+import { ErrorState, moveRowFocus, tableClass, TableSkeleton } from './Table';
+
+const COLUMNS = ['', 'Tijd', 'Tenant', 'Actie', 'Soort', 'Resultaat', 'Duur', 'Door', 'Detail'];
 
 interface Props {
   tenants: Tenant[];
@@ -130,6 +131,16 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
   const actionName = (entry: AuditEntry) => actions.find((a) => a.id === entry.action)?.name ?? ADMIN_ACTIONS[entry.action] ?? entry.action;
   const tenantOf = (id: string | null) => (id ? tenants.find((t) => t.id === id) : undefined);
 
+  // Back to the defaults: this tenant, last 7 days, everything.
+  const filtered = tenantId !== activeTenant.id || period !== '7d' || kind !== 'all' || result !== 'all' || searchText !== '';
+  const resetFilters = () => {
+    setTenantId(activeTenant.id);
+    setPeriod('7d');
+    setKind('all');
+    setResult('all');
+    setSearchText('');
+  };
+
   const selectClass = 'h-8 rounded-md border border-line bg-canvas px-2 text-xs text-fg-2 focus:border-accent/70 focus:outline-none';
 
   return (
@@ -209,34 +220,38 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
 
       <div className="min-h-0 flex-1 overflow-auto">
         {load.kind === 'loading' ? (
-          <EmptyState icon={LoaderCircle} title="Auditlog laden…" />
+          <TableSkeleton columns={COLUMNS} label="Auditlog laden…" />
         ) : load.kind === 'error' ? (
-          <EmptyState icon={TriangleAlert} title="Auditlog niet geladen">
-            {load.message}
-          </EmptyState>
+          <ErrorState title="Auditlog niet geladen" message={load.message} onRetry={() => setReloadCount((count) => count + 1)} />
         ) : load.page.entries.length === 0 ? (
-          <EmptyState icon={ScrollText} title="Geen records">
+          <EmptyState
+            icon={ScrollText}
+            title="Geen records"
+            action={
+              filtered && (
+                <button type="button" onClick={resetFilters} className={buttonClass.secondary}>
+                  Filters wissen
+                </button>
+              )
+            }
+          >
             Er zijn geen auditrecords die bij deze filters passen.
           </EmptyState>
         ) : (
           <>
             {load.page.truncated && (
-              <p className="flex items-center gap-2 border-b border-raised px-5 py-2 text-xs text-risk-change">
+              <p className="flex items-center gap-2 border-b border-line/60 px-5 py-2 text-xs text-risk-change">
                 <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
                 De nieuwste {load.page.entries.length.toLocaleString('nl-NL')} van {load.page.total.toLocaleString('nl-NL')} records.
                 Verfijn de filters om oudere te zien.
               </p>
             )}
-            <table className="w-full border-separate border-spacing-0 text-[13px]">
-              <thead className="sticky top-0 z-10">
+            <table className={tableClass.table} onKeyDown={moveRowFocus}>
+              <thead className={tableClass.thead}>
                 <tr>
-                  {['', 'Tijd', 'Tenant', 'Actie', 'Soort', 'Resultaat', 'Duur', 'Door', 'Detail'].map((label, index) => (
-                    <th
-                      key={index}
-                      scope="col"
-                      className="h-8 border-b border-line bg-raised px-3 text-left font-medium whitespace-nowrap text-fg-3"
-                    >
-                      {label}
+                  {COLUMNS.map((label, index) => (
+                    <th key={index} scope="col" className={tableClass.th}>
+                      {label || <span className="sr-only">Details</span>}
                     </th>
                   ))}
                 </tr>
@@ -252,49 +267,60 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
                     <Fragment key={key}>
                       <tr
                         onClick={() => setOpenKey(open ? null : key)}
-                        aria-expanded={open}
-                        className={cx('cursor-pointer align-top', open ? 'bg-raised' : 'hover:bg-raised/60')}
+                        className={cx('cursor-pointer align-top', open ? 'bg-raised/70' : tableClass.row)}
                       >
-                        <td className="w-6 border-b border-raised py-2 pl-3 text-subtle">
-                          {open ? (
-                            <ChevronDown className="size-3.5" aria-hidden="true" />
-                          ) : (
-                            <ChevronRight className="size-3.5" aria-hidden="true" />
-                          )}
+                        <td className="w-6 border-b border-line/60 py-1.5 pl-2 text-subtle">
+                          <button
+                            type="button"
+                            data-row-focus
+                            aria-expanded={open}
+                            aria-label={`Details van ${actionName(entry)} ${open ? 'verbergen' : 'tonen'}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setOpenKey(open ? null : key);
+                            }}
+                            className="grid size-5 place-items-center rounded-sm transition hover:bg-raised-2 hover:text-fg"
+                          >
+                            <ChevronRight
+                              className={cx('size-3.5 transition-transform duration-150', open && 'rotate-90')}
+                              aria-hidden="true"
+                            />
+                          </button>
                         </td>
-                        <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                           {dateTime.format(new Date(entry.timestamp))}
                         </td>
-                        <td className="max-w-44 border-b border-raised px-3 py-1.5">
+                        <td className="max-w-44 border-b border-line/60 px-3 py-1.5">
                           {tenant ? (
                             <TenantChip tenant={tenant} className="max-w-full" />
                           ) : (
                             <span className="block truncate text-muted">{entry.tenant ?? '–'}</span>
                           )}
                         </td>
-                        <td className="max-w-64 border-b border-raised px-3 py-1.5">
+                        <td className="max-w-64 border-b border-line/60 px-3 py-1.5">
                           <span className="flex min-w-0 items-center gap-1.5">
                             <span className="truncate font-medium text-fg">{actionName(entry)}</span>
                             {entry.risk && entry.risk !== 'read' && <RiskBadge risk={entry.risk} />}
                           </span>
                           <span className="block truncate font-mono text-[11px] text-subtle">{entry.action}</span>
                         </td>
-                        <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap text-fg-3">
+                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3">
                           {entry.kind === 'Preview' ? <WhatIfBadge /> : KINDS.find((k) => k.value === entry.kind)?.label}
                         </td>
-                        <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap">
+                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap">
                           <span className={cx('flex items-center gap-1.5', meta.className)}>
                             <ResultIcon className="size-3.5 shrink-0" aria-hidden="true" />
                             {meta.label}
                           </span>
                         </td>
-                        <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
-                          {entry.durationMs === null || entry.durationMs === undefined ? '–' : formatDuration(entry.durationMs)}
+                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                          {/* JorShell's own records (sign-in, export) have no duration worth showing. */}
+                          {!entry.durationMs ? '–' : formatDuration(entry.durationMs)}
                         </td>
-                        <td className="border-b border-raised px-3 py-1.5 text-muted" title={`${entry.user} op ${entry.computer}`}>
+                        <td className="border-b border-line/60 px-3 py-1.5 text-muted" title={`${entry.user} op ${entry.computer}`}>
                           <span className="block max-w-36 truncate">{personName(entry.user)}</span>
                         </td>
-                        <td className="max-w-96 border-b border-raised px-3 py-1.5 text-fg-3">
+                        <td className="max-w-96 border-b border-line/60 px-3 py-1.5 text-fg-3">
                           <span className="line-clamp-2 break-words">{entry.detail ?? ''}</span>
                         </td>
                       </tr>
@@ -329,9 +355,9 @@ function AuditDetail({ entry }: { entry: AuditEntry }) {
   const parameters = entry.parameters && Object.keys(entry.parameters).length > 0 ? JSON.stringify(entry.parameters, null, 2) : null;
   return (
     <tr className="bg-canvas/70">
-      <td className="border-b border-raised" />
-      <td colSpan={8} className="border-b border-raised px-3 py-3">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <td className="border-b border-line/60" />
+      <td colSpan={8} className="border-b border-line/60 px-3 py-3">
+        <div className="reveal grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
             {facts
               .filter(([, value]) => value)

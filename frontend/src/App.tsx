@@ -389,7 +389,7 @@ function Workspace({
         />
 
         {view.kind === 'tenants' ? (
-          <main className="flex min-w-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1">
             <TenantManager
               tenants={tenants}
               warnings={warnings}
@@ -402,7 +402,7 @@ function Workspace({
             />
           </main>
         ) : view.kind === 'portfolio' ? (
-          <main className="flex min-w-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1">
             <Portfolio
               tenants={tenants}
               activeId={tenant.id}
@@ -415,7 +415,7 @@ function Workspace({
             />
           </main>
         ) : view.kind === 'home' ? (
-          <main className="flex min-w-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1">
             <Home
               tenant={tenant}
               actions={actions}
@@ -435,7 +435,7 @@ function Workspace({
             />
           </main>
         ) : view.kind === 'user' ? (
-          <main className="flex min-w-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1">
             <UserOverview
               key={tenant.id}
               tenant={tenant}
@@ -455,7 +455,7 @@ function Workspace({
             />
           </main>
         ) : view.kind === 'packages' ? (
-          <main className="flex min-w-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1">
             <PackageLibrary
               tenant={tenant}
               onBuild={() => {
@@ -471,12 +471,13 @@ function Workspace({
             />
           </main>
         ) : view.kind === 'roletemplates' ? (
-          <main className="flex min-w-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1">
             <RoleTemplateEditor key={tenant.id} tenant={tenant} />
           </main>
         ) : (
-          <main className="flex min-w-0 flex-1 flex-col">
-            <div className="flex min-h-0 flex-1">
+          <main className="enter-children flex min-w-0 flex-1 flex-col">
+            {/* The work area keeps room for the form; the result panel gives way first on low windows. */}
+            <div className="flex min-h-[min(26rem,55vh)] flex-1">
               {view.kind === 'history' ? (
                 <RunHistory
                   tenant={tenant}

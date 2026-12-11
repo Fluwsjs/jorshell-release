@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { LoaderCircle, Package, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Package, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { HeaderIcon } from './ui';
 import { api } from '../api';
 import type { IntunePackage, Tenant } from '../types';
@@ -7,6 +7,9 @@ import { formatDateTime } from '../lib/connection';
 import { ARCHITECTURE_LABEL, describeDetection, formatSize } from '../lib/packages';
 import { cx } from '../lib/util';
 import { EmptyState } from './EmptyState';
+import { ErrorState, moveRowFocus, tableClass, TableSkeleton } from './Table';
+
+const COLUMNS = ['Naam', 'Versie', 'Uitgever', 'Detectie', 'Grootte', 'Gemaakt'];
 
 interface Props {
   tenant: Tenant;
@@ -83,27 +86,23 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-auto">
           {load.kind === 'loading' ? (
-            <p className="flex items-center gap-2 px-6 py-6 text-xs text-muted">
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-              Laden…
-            </p>
+            <TableSkeleton columns={COLUMNS} rows={4} label="Pakketten laden…" />
           ) : load.kind === 'error' ? (
-            <p className="px-6 py-6 text-xs text-risk-destructive">{load.message}</p>
+            <ErrorState title="Pakketten niet geladen" message={load.message} onRetry={refresh} />
           ) : packages.length === 0 ? (
             <EmptyState icon={Package} title="Nog geen pakketten">
               Zet de installer met alles wat die nodig heeft in een eigen map en kies Nieuw pakket. Bij een MSI vult JorShell naam, versie,
               opdrachten en detectie zelf in.
             </EmptyState>
           ) : (
-            <table className="w-full text-[13px]">
-              <thead className="sticky top-0 bg-canvas text-left text-xs text-muted">
-                <tr className="border-b border-line">
-                  <th className="px-6 py-2 font-medium">Naam</th>
-                  <th className="px-3 py-2 font-medium">Versie</th>
-                  <th className="px-3 py-2 font-medium">Uitgever</th>
-                  <th className="px-3 py-2 font-medium">Detectie</th>
-                  <th className="px-3 py-2 text-right font-medium">Grootte</th>
-                  <th className="px-3 py-2 font-medium">Gemaakt</th>
+            <table className={tableClass.table} onKeyDown={moveRowFocus}>
+              <thead className={tableClass.thead}>
+                <tr>
+                  {COLUMNS.map((label) => (
+                    <th key={label} scope="col" className={cx(tableClass.th, label === 'Grootte' && 'text-right')}>
+                      {label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -112,17 +111,29 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
                     key={item.id}
                     onClick={() => setSelectedId(item.id)}
                     aria-selected={item.id === selectedId}
-                    className={cx(
-                      'cursor-pointer border-b border-line/70 transition',
-                      item.id === selectedId ? 'bg-raised-2' : 'hover:bg-raised',
-                    )}
+                    className={cx('cursor-pointer', item.id === selectedId ? tableClass.rowSelected : tableClass.row)}
                   >
-                    <td className="px-6 py-2 font-medium text-fg">{item.displayName}</td>
-                    <td className="px-3 py-2 font-mono text-[12px] text-fg-3">{item.version}</td>
-                    <td className="px-3 py-2 text-fg-3">{item.publisher}</td>
-                    <td className="max-w-72 truncate px-3 py-2 text-xs text-muted">{describeDetection(item)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[12px] text-fg-3 tabular-nums">{formatSize(item.fileSize)}</td>
-                    <td className="px-3 py-2 text-xs text-muted">{formatDateTime(item.createdAt)}</td>
+                    <td className={cx(tableClass.td, 'py-2')}>
+                      <button
+                        type="button"
+                        data-row-focus
+                        aria-current={item.id === selectedId ? 'true' : undefined}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedId(item.id);
+                        }}
+                        className={cx(tableClass.rowButton, 'font-medium text-fg hover:underline')}
+                      >
+                        {item.displayName}
+                      </button>
+                    </td>
+                    <td className={cx(tableClass.td, 'py-2 font-mono text-[12px] text-fg-3')}>{item.version}</td>
+                    <td className={cx(tableClass.td, 'py-2 text-fg-3')}>{item.publisher}</td>
+                    <td className={cx(tableClass.td, 'max-w-72 truncate py-2 text-xs text-muted')}>{describeDetection(item)}</td>
+                    <td className={cx(tableClass.td, 'py-2 text-right font-mono text-[12px] text-fg-3 tabular-nums')}>
+                      {formatSize(item.fileSize)}
+                    </td>
+                    <td className={cx(tableClass.td, 'py-2 text-xs text-muted')}>{formatDateTime(item.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

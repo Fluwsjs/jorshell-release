@@ -166,9 +166,9 @@ export function Avatar({ name, color, className }: { name: string; color?: strin
 
 export const buttonClass = {
   primary:
-    'inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover disabled:opacity-50',
+    'inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover enabled:motion-safe:active:scale-[.97] disabled:opacity-50',
   secondary:
-    'inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-canvas px-3 text-xs font-medium text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50',
+    'inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-canvas px-3 text-xs font-medium text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg enabled:motion-safe:active:scale-[.97] disabled:opacity-50',
 };
 
 /** The icon square at the start of a page head (same as PageHeader's icon). */

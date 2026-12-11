@@ -17,7 +17,13 @@ function readChoice(): ThemeChoice {
 /** Sets data-theme on <html>: the CSS variables in index.css follow it. */
 export function applyTheme(choice: ThemeChoice = readChoice()): void {
   const resolved = choice === 'system' ? (media().matches ? 'light' : 'dark') : choice;
-  document.documentElement.dataset.theme = resolved;
+  const root = document.documentElement;
+  if (root.dataset.theme === resolved) return;
+  // Without this every element with a color transition fades to the new theme separately, which flashes.
+  root.classList.add('theme-switching');
+  root.dataset.theme = resolved;
+  void root.offsetHeight;
+  window.requestAnimationFrame(() => root.classList.remove('theme-switching'));
 }
 
 const NEXT: Record<ThemeChoice, ThemeChoice> = { system: 'light', light: 'dark', dark: 'system' };

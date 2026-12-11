@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LoaderCircle, Plus, RotateCcw, Save, Trash2, TriangleAlert, UserCog } from 'lucide-react';
+import { LoaderCircle, Plus, RotateCcw, Save, Trash2, UserCog } from 'lucide-react';
 import { HeaderIcon } from './ui';
 import { api, ApiError } from '../api';
 import type { RoleTemplate, RoleTemplateDefaults, SharedMailboxGrant, Tenant } from '../types';
 import { cx } from '../lib/util';
 import { EmptyState } from './EmptyState';
+import { ErrorState, ListSkeleton } from './Table';
 import { inputClass } from './ParameterField';
 
 interface Props {
@@ -311,13 +312,9 @@ export function RoleTemplateEditor({ tenant }: Props) {
       </div>
 
       {load.kind === 'loading' ? (
-        <EmptyState icon={LoaderCircle} title="Functieprofielen laden…">
-          Een moment.
-        </EmptyState>
+        <ListSkeleton rows={5} label="Functieprofielen laden…" className="max-w-xl px-6 py-6" />
       ) : load.kind === 'error' ? (
-        <EmptyState icon={TriangleAlert} title="Laden is mislukt">
-          {load.message}
-        </EmptyState>
+        <ErrorState title="Functieprofielen niet geladen" message={load.message} onRetry={() => setReloadCount((count) => count + 1)} />
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           {(fileProblems.length > 0 || saveProblems.length > 0 || (dirty && problems.length > 0)) && (

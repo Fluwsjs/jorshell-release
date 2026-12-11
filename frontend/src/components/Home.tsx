@@ -1,15 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  Activity,
-  ArrowRight,
-  Building2,
-  ClipboardCheck,
-  LoaderCircle,
-  PencilLine,
-  ShieldAlert,
-  ShieldCheck,
-  UserSearch,
-} from 'lucide-react';
+import { Activity, ArrowRight, Building2, ClipboardCheck, PencilLine, ShieldAlert, ShieldCheck, UserSearch } from 'lucide-react';
 import { api } from '../api';
 import type { ActionManifest, AssessmentSummary, RunRecord, Tenant, View } from '../types';
 import { SERVICE_LABEL, STATUS_LABEL, formatDate, formatDateTime, servicesFor } from '../lib/connection';
@@ -18,6 +8,7 @@ import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
 import { cx, personName, safeColor } from '../lib/util';
 import { RiskBadge, StatusDot } from './Badges';
 import { EmptyState } from './EmptyState';
+import { ListSkeleton } from './Table';
 import { Card, CardLink, PageHeader, RunStatusBadge, Stat, buttonClass } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen when they exist. */
@@ -299,12 +290,7 @@ export function TenantMark({ color, className }: { color: string; className?: st
 }
 
 function Loading() {
-  return (
-    <p className="flex items-center gap-2 py-2 text-xs text-muted">
-      <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-      Laden…
-    </p>
-  );
+  return <ListSkeleton rows={3} label="Laden…" className="py-1" />;
 }
 
 function SessionLine({ tenant, signIn, onSignIn }: { tenant: Tenant; signIn: SignInControl; onSignIn: () => void }) {

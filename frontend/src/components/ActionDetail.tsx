@@ -49,7 +49,7 @@ interface Props {
 export function ActionDetail({ action, tenant, width, running, blockedReason, signIn, prefill, currentRun, onRun }: Props) {
   const applied = prefill && action && prefill.actionId === action.id ? prefill : null;
   return (
-    <aside aria-label="Actiedetails" style={{ width }} className="flex shrink-0 flex-col border-l border-line/60 bg-panel/50">
+    <aside aria-label="Actiedetails" style={{ width }} className="fade-children flex shrink-0 flex-col border-l border-line/60 bg-panel/50">
       {action ? (
         // key resets the form state (and a preview) for another action, tenant or prefill
         <ActionForm
@@ -256,6 +256,18 @@ function ActionForm({
   const operatorMissing = isChange && tenant.authMode === 'app' && action.services.length > 0 && !tenant.apps.operator;
   const confirmed = !isDestructive || confirmation.trim().toLowerCase() === tenant.displayName.trim().toLowerCase();
 
+  // After a failed check the first field with a problem gets focus, in the order of the form.
+  const focusFirstError = (fieldErrors: Record<string, string>) => {
+    const first = action.parameters.find((p) => fieldErrors[p.name]);
+    if (!first) return;
+    window.requestAnimationFrame(() => {
+      const id = `param-${first.name}`;
+      const element = document.getElementById(id) ?? document.querySelector<HTMLElement>(`[aria-labelledby="${id}-label"]`);
+      element?.focus();
+      element?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
   const showError = (error: unknown, fallback: string) => {
     if (error instanceof ApiError && error.code === 'change-access') {
       setDeniedScopes(error.scopes);
@@ -277,6 +289,7 @@ function ActionForm({
         }
       }
       setErrors(fieldErrors);
+      focusFirstError(fieldErrors);
       setFormError(other.length > 0 ? other.join(' ') : null);
     } else {
       setFormError(error instanceof Error ? error.message : fallback);
@@ -293,6 +306,7 @@ function ActionForm({
     setErrors(nextErrors);
     setFormError(null);
     if (Object.keys(nextErrors).length > 0) {
+      focusFirstError(nextErrors);
       return;
     }
     setSubmitting(true);
@@ -342,52 +356,64 @@ function ActionForm({
 
   return (
     <>
-      <div className="border-b border-line px-5 pt-5 pb-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
-          <RiskBadge risk={action.risk} className="mt-0.5" />
+      {/* Head and fields scroll together, so low windows keep room for the fields. */}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto"
+        onKeyDown={(event) => {
+          // Ctrl+Enter submits from any field: it runs a read action or makes a preview, never executes changes.
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
+          }
+        }}
+      >
+        <div className="border-b border-line px-5 pt-5 pb-4">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
+            <RiskBadge risk={action.risk} className="mt-0.5" />
+          </div>
+          <p className="mt-1 truncate text-xs text-subtle">
+            {action.product} · {action.category} · <code className="font-mono">{action.id}</code>
+          </p>
+          <p className="mt-3 text-[13px] leading-relaxed text-fg-3">{action.description}</p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {action.services.map((service) => (
+              <span key={service} className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">
+                {service}
+              </span>
+            ))}
+            {(action.optionalServices ?? []).map((service) => (
+              <span
+                key={service}
+                title={`Wordt gebruikt als ${service} beschikbaar is`}
+                className="rounded border border-dashed border-line bg-canvas px-1.5 py-0.5 text-[11px] text-subtle"
+              >
+                {service} (optioneel)
+              </span>
+            ))}
+            {action.supportsWhatIf && (
+              <span className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">WhatIf</span>
+            )}
+          </div>
         </div>
-        <p className="mt-1 truncate text-xs text-subtle">
-          {action.product} · {action.category} · <code className="font-mono">{action.id}</code>
-        </p>
-        <p className="mt-3 text-[13px] leading-relaxed text-fg-3">{action.description}</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {action.services.map((service) => (
-            <span key={service} className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">
-              {service}
-            </span>
-          ))}
-          {(action.optionalServices ?? []).map((service) => (
-            <span
-              key={service}
-              title={`Wordt gebruikt als ${service} beschikbaar is`}
-              className="rounded border border-dashed border-line bg-canvas px-1.5 py-0.5 text-[11px] text-subtle"
-            >
-              {service} (optioneel)
-            </span>
-          ))}
-          {action.supportsWhatIf && (
-            <span className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">WhatIf</span>
-          )}
-        </div>
-      </div>
 
-      <form id={formId} onSubmit={submit} noValidate className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-        {action.parameters.length === 0 ? (
-          <p className="text-sm text-muted">Deze actie heeft geen parameters.</p>
-        ) : (
-          action.parameters.map((parameter) => (
-            <ParameterField
-              key={parameter.name}
-              tenantId={tenant.id}
-              parameter={parameter}
-              value={values[parameter.name]}
-              error={errors[parameter.name]}
-              onChange={(value) => setValues((current) => ({ ...current, [parameter.name]: value }))}
-            />
-          ))
-        )}
-      </form>
+        <form id={formId} onSubmit={submit} noValidate className="space-y-4 px-5 py-4">
+          {action.parameters.length === 0 ? (
+            <p className="text-sm text-muted">Deze actie heeft geen parameters.</p>
+          ) : (
+            action.parameters.map((parameter) => (
+              <ParameterField
+                key={parameter.name}
+                tenantId={tenant.id}
+                parameter={parameter}
+                value={values[parameter.name]}
+                error={errors[parameter.name]}
+                onChange={(value) => setValues((current) => ({ ...current, [parameter.name]: value }))}
+              />
+            ))
+          )}
+        </form>
+      </div>
 
       <div className="space-y-2.5 border-t border-line/60 px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
@@ -487,7 +513,7 @@ function ActionForm({
                   onClick={execute}
                   disabled={busy || !confirmed}
                   className={cx(
-                    'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
+                    'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50',
                     isDestructive
                       ? 'bg-risk-destructive text-on-accent enabled:hover:brightness-110'
                       : 'bg-risk-change text-on-accent enabled:hover:brightness-110',
@@ -518,9 +544,11 @@ function ActionForm({
         <button
           type="submit"
           form={formId}
+          title="Ctrl+Enter vanuit een veld"
+          aria-keyshortcuts="Control+Enter"
           disabled={busy || ready.kind !== 'ready'}
           className={cx(
-            'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition disabled:opacity-50',
+            'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:opacity-50',
             isChange && previewState !== 'none'
               ? 'border border-line-strong text-fg-2 enabled:hover:bg-raised'
               : 'bg-accent text-on-accent enabled:hover:bg-accent-hover',
@@ -569,11 +597,7 @@ function PreviewNotice({
     ready: `Preview klaar: ${planned} ${planned === 1 ? 'wijziging' : 'wijzigingen'} gepland. Controleer ze op het tabblad Wijzigingen. Nog ${minutesLeft} min geldig; alleen deze wijzigingen worden uitgevoerd.`,
   };
   const tone =
-    state === 'failed' || state === 'stale' || state === 'expired'
-      ? 'text-risk-change'
-      : state === 'ready'
-        ? 'text-preview'
-        : 'text-muted';
+    state === 'failed' || state === 'stale' || state === 'expired' ? 'text-risk-change' : state === 'ready' ? 'text-preview' : 'text-muted';
   return (
     <p className="flex gap-2 text-xs leading-relaxed text-fg-3" role={state === 'ready' ? 'status' : undefined}>
       {state === 'running' ? (

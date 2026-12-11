@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   Download,
   ExternalLink,
-  LoaderCircle,
   Play,
   RefreshCw,
   Search,
@@ -29,6 +28,7 @@ import type {
 } from '../types';
 import { cx, formatDuration } from '../lib/util';
 import { EmptyState } from './EmptyState';
+import { ErrorState, ListSkeleton } from './Table';
 
 interface Props {
   tenant: Tenant;
@@ -163,11 +163,9 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
       </div>
 
       {list.kind === 'loading' ? (
-        <EmptyState icon={LoaderCircle} title="Assessments laden…" />
+        <ListSkeleton rows={5} label="Assessments laden…" className="max-w-xl px-6 py-6" />
       ) : list.kind === 'error' ? (
-        <EmptyState icon={TriangleAlert} title="Assessments niet geladen">
-          {list.message}
-        </EmptyState>
+        <ErrorState title="Assessments niet geladen" message={list.message} onRetry={() => setReloadCount((count) => count + 1)} />
       ) : list.items.length === 0 ? (
         <EmptyState icon={ClipboardCheck} title={`Nog geen assessment voor ${tenant.displayName}`}>
           Start een assessment met <strong className="text-fg-2">Nieuw assessment</strong>. Het controleert identiteit, Conditional Access,
@@ -178,7 +176,7 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
           <AssessmentList items={list.items} selectedId={selectedId} onSelect={setSelectedId} />
           <div className="min-w-0 flex-1 overflow-auto">
             {detail.kind === 'loading' || detail.kind === 'idle' ? (
-              <EmptyState icon={LoaderCircle} title="Assessment laden…" />
+              <ListSkeleton rows={6} label="Assessment laden…" className="max-w-3xl px-6 py-6" />
             ) : detail.kind === 'error' ? (
               <EmptyState icon={TriangleAlert} title="Assessment niet geladen">
                 {detail.message}
