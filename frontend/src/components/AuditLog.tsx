@@ -41,7 +41,7 @@ const PERIODS: { value: Period; label: string; hours: number | null }[] = [
 
 const KINDS: { value: AuditKind; label: string }[] = [
   { value: 'Read', label: 'Lezen' },
-  { value: 'Preview', label: 'Preview (WhatIf)' },
+  { value: 'Preview', label: 'Preview' },
   { value: 'Change', label: 'Wijziging' },
   { value: 'Admin', label: 'Beheer van JorShell' },
 ];
@@ -349,7 +349,7 @@ function AuditDetail({ entry }: { entry: AuditEntry }) {
     ['Computer', entry.computer],
     ['Run-id', entry.runId],
     ['Op basis van preview', entry.previewRunId],
-    ['WhatIf', entry.whatIf ? 'ja' : 'nee'],
+    ['Preview', entry.whatIf ? 'ja' : 'nee'],
     ['Wijzigingen', changes],
   ];
   const parameters = entry.parameters && Object.keys(entry.parameters).length > 0 ? JSON.stringify(entry.parameters, null, 2) : null;

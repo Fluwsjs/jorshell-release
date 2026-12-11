@@ -691,8 +691,8 @@ function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; t
         <span>
           {preview
             ? record.status === 'running'
-              ? 'WhatIf-preview loopt: JorShell plant de wijzigingen en wijzigt nog niets.'
-              : `WhatIf-preview: er is niets gewijzigd. ${changes.length === 0 ? 'Er zijn geen wijzigingen nodig.' : 'Dit zou er gebeuren bij Uitvoeren.'}`
+              ? 'Preview loopt: JorShell plant de wijzigingen en wijzigt nog niets.'
+              : `Preview: er is niets gewijzigd. ${changes.length === 0 ? 'Er zijn geen wijzigingen nodig.' : 'Dit zou er gebeuren bij Uitvoeren.'}`
             : record.previewRunId
               ? `Uitgevoerd op basis van preview ${record.previewRunId}. Alleen wijzigingen uit die preview zijn uitgevoerd.`
               : 'Uitgevoerd vanuit de console.'}

@@ -351,7 +351,7 @@ function ActionForm({
       ? 'Preview loopt…'
       : 'Bezig…'
     : previewState === 'none'
-      ? 'WhatIf-preview maken'
+      ? 'Bekijk wat er verandert'
       : 'Nieuwe preview maken';
 
   return (
@@ -373,7 +373,7 @@ function ActionForm({
             <RiskBadge risk={action.risk} className="mt-0.5" />
           </div>
           <p className="mt-1 truncate text-xs text-subtle">
-            {action.product} · {action.category} · <code className="font-mono">{action.id}</code>
+            {action.product} · {action.category}
           </p>
           <p className="mt-3 text-[13px] leading-relaxed text-fg-3">{action.description}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -391,10 +391,21 @@ function ActionForm({
                 {service} (optioneel)
               </span>
             ))}
-            {action.supportsWhatIf && (
-              <span className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">WhatIf</span>
-            )}
           </div>
+          {/* For console use: the names Invoke-JorAction takes. */}
+          <details className="mt-3 text-xs text-subtle">
+            <summary className="w-fit cursor-pointer rounded select-none hover:text-muted">Technische details</summary>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              <dt>Actie</dt>
+              <dd className="font-mono break-all text-fg-3">{action.id}</dd>
+              {action.parameters.length > 0 && (
+                <>
+                  <dt>Parameters</dt>
+                  <dd className="font-mono break-all text-fg-3">{action.parameters.map((p) => `-${p.name}`).join(' ')}</dd>
+                </>
+              )}
+            </dl>
+          </details>
         </div>
 
         <form id={formId} onSubmit={submit} noValidate className="space-y-4 px-5 py-4">
@@ -588,7 +599,7 @@ function PreviewNotice({
   tenant: Tenant;
 }) {
   const text: Record<PreviewState, string> = {
-    none: `Eerst een WhatIf-preview: JorShell laat zien wat er in ${tenant.displayName} zou veranderen en wijzigt nog niets.`,
+    none: `Eerst een preview: JorShell laat zien wat er in ${tenant.displayName} zou veranderen en wijzigt nog niets.`,
     running: 'De preview loopt. Volg hem op het tabblad Log; er wordt niets gewijzigd.',
     failed: 'De preview is niet gelukt. Bekijk het tabblad Log, pas zo nodig de parameters aan en maak een nieuwe preview.',
     stale: 'Je hebt de parameters gewijzigd na de preview. Maak een nieuwe preview om met deze waarden uit te voeren.',

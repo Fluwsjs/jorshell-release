@@ -161,14 +161,9 @@ if (-not $SkipModules) {
 # 4. Startmenu --------------------------------------------------------------------------------
 $launcher = Join-Path $InstallPath 'JorShell.ps1'
 if (-not $NoShortcut) {
-    $programs = [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)
-    $shell = New-Object -ComObject WScript.Shell
-    $shortcut = $shell.CreateShortcut((Join-Path $programs 'JorShell.lnk'))
-    $shortcut.TargetPath = (Get-Process -Id $PID).Path
-    $shortcut.Arguments = "-NoProfile -File `"$launcher`""
-    $shortcut.WorkingDirectory = $InstallPath
-    $shortcut.Description = 'JorShell: beheer van Microsoft 365-tenants'
-    $shortcut.Save()
+    # The launcher makes the shortcut: it opens JorShell in its own window, without a console.
+    & (Get-Process -Id $PID).Path -NoProfile -File $launcher -InstallShortcut
+    if ($LASTEXITCODE -ne 0) { throw 'De snelkoppeling in het Startmenu is niet gemaakt.' }
     Write-Host '  JorShell staat in het Startmenu.' -ForegroundColor Green
 }
 

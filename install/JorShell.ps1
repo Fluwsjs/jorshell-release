@@ -10,7 +10,12 @@
 .PARAMETER Rollback
     Go back to the previous version (app\previous.txt) and start it.
 .PARAMETER NoBrowser
-    Do not open the browser; the sign-in link is printed in the console.
+    Do not open the JorShell window; the sign-in link is printed in the console.
+.PARAMETER Hidden
+    Started from the Start menu without a console window: a problem at the start is shown in
+    a message box. JorShell stops when its window is closed.
+.PARAMETER InstallShortcut
+    Only create or update the Start menu shortcut (Install-JorShell.ps1 uses this).
 .EXAMPLE
     & "$env:LOCALAPPDATA\JorShell\JorShell.ps1"
 #>
@@ -21,7 +26,13 @@ param(
     $Rollback,
 
     [switch]
-    $NoBrowser
+    $NoBrowser,
+
+    [switch]
+    $Hidden,
+
+    [switch]
+    $InstallShortcut
 )
 
 Set-StrictMode -Version 3.0
@@ -42,6 +53,46 @@ function Get-VersionFromFile {
     $value
 }
 
+function Install-StartMenuShortcut {
+    # The icon lives next to this launcher: app\<version> is removed after later updates.
+    $version = Get-VersionFromFile $currentFile
+    $icon = Join-Path $installHome 'JorShell.ico'
+    if ($version -and (Test-Path -LiteralPath (Join-Path $appPath $version 'install' 'JorShell.ico'))) {
+        Copy-Item -LiteralPath (Join-Path $appPath $version 'install' 'JorShell.ico') -Destination $icon -Force
+    }
+    # PowerShell from the Store lives in a folder per version; its alias keeps working after updates.
+    $alias = Join-Path $env:LOCALAPPDATA 'Microsoft' 'WindowsApps' 'pwsh.exe'
+    $shell = if ($pwsh -like '*\WindowsApps\*' -and (Test-Path -LiteralPath $alias)) { $alias } else { $pwsh }
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
+    # conhost: a classic console that -WindowStyle Hidden can hide, also when Windows Terminal is the default terminal.
+    $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32' 'conhost.exe'
+    $shortcut.Arguments = "`"$shell`" -NoProfile -NonInteractive -WindowStyle Hidden -File `"$PSCommandPath`" -Hidden"
+    $shortcut.WindowStyle = 7
+    $shortcut.WorkingDirectory = $installHome
+    $shortcut.Description = 'JorShell: beheer van Microsoft 365-tenants'
+    if (Test-Path -LiteralPath $icon) {
+        $shortcut.IconLocation = "$icon,0"
+    }
+    $shortcut.Save()
+}
+
+function Show-StartError {
+    param([string]$Message)
+    Add-Type -AssemblyName System.Windows.Forms
+    $null = [System.Windows.Forms.MessageBox]::Show($Message, 'JorShell', 'OK', 'Error')
+}
+
+$pwsh = (Get-Process -Id $PID).Path
+$shortcutPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)) 'JorShell.lnk'
+if ($InstallShortcut) {
+    Install-StartMenuShortcut
+    return
+}
+# A shortcut of an older version opens a console: give it the windowless start.
+if (-not $Hidden -and (Test-Path -LiteralPath $shortcutPath)) {
+    try { Install-StartMenuShortcut } catch { Write-Warning "Snelkoppeling niet bijgewerkt: $($_.Exception.Message)" }
+}
+
 if ($Rollback) {
     $current = Get-VersionFromFile $currentFile
     $previous = Get-VersionFromFile $previousFile
@@ -56,8 +107,9 @@ if ($Rollback) {
 # One session for every restart, so the browser tab stays signed in after an update.
 $env:JORSHELL_HOME = $installHome
 $env:JORSHELL_SESSION_TOKEN = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-$pwsh = (Get-Process -Id $PID).Path
 $restarted = $false
+# Without a console the error of a failed start goes to a file and then to a message box.
+$errorFile = Join-Path $installHome 'data' 'logs' 'start-error.txt'
 try {
     while ($true) {
         $version = Get-VersionFromFile $currentFile
@@ -66,14 +118,35 @@ try {
         }
         $arguments = @('-NoProfile', '-File', (Join-Path $appPath $version 'Start-JorShell.ps1'))
         if ($NoBrowser -or $restarted) { $arguments += '-NoBrowser' }
-        & $pwsh @arguments
+        if ($Hidden) {
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $errorFile) -Force
+            & $pwsh -NonInteractive @arguments 2> $errorFile
+        }
+        else {
+            & $pwsh @arguments
+        }
         if ($LASTEXITCODE -ne 75) {
+            if ($Hidden -and $LASTEXITCODE -ne 0) {
+                $detail = if (Test-Path -LiteralPath $errorFile) { "$(Get-Content -LiteralPath $errorFile -Raw)".Trim() } else { '' }
+                # PowerShell frames the error with "Line |": show only the message itself.
+                $reason = @($detail -split '\r?\n' | Where-Object { $_ -match '^\s+\|\s+[^~\s]' }) | Select-Object -Last 1
+                throw $(if ($reason) { $reason -replace '^\s+\|\s+' } elseif ($detail) { $detail } else { "Afgesloten met code $LASTEXITCODE." })
+            }
             exit $LASTEXITCODE
         }
         $restarted = $true
         Write-Host ''
         Write-Host '  JorShell herstart met de nieuwe versie...' -ForegroundColor Cyan
     }
+}
+catch {
+    if (-not $Hidden) {
+        throw
+    }
+    $message = $_.Exception.Message
+    if ($message.Length -gt 1500) { $message = $message.Substring(0, 1500) + '...' }
+    Show-StartError "JorShell kon niet starten.`n`n$message`n`nDetails: $errorFile"
+    exit 1
 }
 finally {
     Remove-Item -Path Env:JORSHELL_SESSION_TOKEN -ErrorAction SilentlyContinue

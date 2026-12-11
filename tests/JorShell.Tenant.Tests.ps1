@@ -691,3 +691,19 @@ Describe 'Connect-JorTenant with optional services' {
         Should -Invoke -ModuleName JorShell.Core Write-JorLog -ParameterFilter { $Level -eq 'Warn' -and $Message -match 'Exchange wordt overgeslagen' } -Times 1 -Exactly
     }
 }
+
+Describe 'Sign-in library' {
+    It 'loads the newest MSAL libraries of Graph and Exchange, so Exchange still connects after a console sign-in' {
+        $modules = @(foreach ($name in 'Microsoft.Graph.Authentication', 'ExchangeOnlineManagement') { Get-Module -ListAvailable -Name $name | Sort-Object -Property Version -Descending | Select-Object -First 1 })
+        if ($modules.Count -lt 2) { Set-ItResult -Skipped -Because 'Microsoft.Graph.Authentication en ExchangeOnlineManagement zijn niet allebei aanwezig.' }
+        # A fresh process: this one already holds the Graph module's libraries (BeforeAll).
+        $core = Join-Path $repoRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1'
+        $loaded = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -Command "Import-Module '$core'; & (Get-Module JorShell.Core) { Import-JorMsal }; [AppDomain]::CurrentDomain.GetAssemblies().GetName() | Where-Object Name -Like 'Microsoft.Identity*' | ForEach-Object { `$_.Name + '=' + `$_.Version }"
+        $LASTEXITCODE | Should -Be 0
+        foreach ($name in 'Microsoft.Identity.Client', 'Microsoft.IdentityModel.Abstractions') {
+            $newest = Get-ChildItem -LiteralPath $modules.ModuleBase -Recurse -Filter "$name.dll" -File | Where-Object FullName -NotMatch '[\\/](Desktop|netFramework)[\\/]' |
+                ForEach-Object { [System.Reflection.AssemblyName]::GetAssemblyName($_.FullName).Version } | Sort-Object -Descending | Select-Object -First 1
+            $loaded | Should -Contain "$name=$newest"
+        }
+    }
+}

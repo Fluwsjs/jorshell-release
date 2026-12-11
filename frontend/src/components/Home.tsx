@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Activity, ArrowRight, Building2, ClipboardCheck, PencilLine, ShieldAlert, ShieldCheck, UserSearch } from 'lucide-react';
 import { api } from '../api';
 import type { ActionManifest, AssessmentSummary, RunRecord, Tenant, View } from '../types';
-import { SERVICE_LABEL, STATUS_LABEL, formatDate, formatDateTime, servicesFor } from '../lib/connection';
+import { SERVICE_LABEL, STATUS_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { productInfo } from '../lib/products';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
 import { cx, personName, safeColor } from '../lib/util';
@@ -159,14 +159,17 @@ export function Home({ tenant, actions, favorites, refreshKey, signIn, onSignIn,
             <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
               {servicesFor(tenant).map((service) => {
                 const check = tenant.connection.services[service];
+                const shown = serviceStatus(tenant, service);
                 return (
                   <li key={service} className="flex items-center gap-3 px-3 py-2 text-xs">
                     <span className="w-20 font-medium text-fg-2">{SERVICE_LABEL[service]}</span>
-                    <span className="flex flex-1 items-center gap-1.5 text-fg-3">
-                      <StatusDot status={check.status} />
-                      {STATUS_LABEL[check.status]}
+                    <span className="flex flex-1 items-center gap-1.5 whitespace-nowrap text-fg-3">
+                      <StatusDot status={shown.status} />
+                      {shown.label}
                     </span>
-                    <span className="text-subtle">{formatDateTime(check.testedAt)}</span>
+                    <span className="whitespace-nowrap text-subtle" title={`Laatste test: ${STATUS_LABEL[check.status]}`}>
+                      {formatDateTime(check.testedAt)}
+                    </span>
                   </li>
                 );
               })}

@@ -2,14 +2,15 @@
 <#
 .SYNOPSIS
     Starts JorShell: checks modules, builds the frontend when needed, starts the local
-    server on 127.0.0.1 and opens the browser with a one-time sign-in link.
+    server on 127.0.0.1 and opens JorShell in its own window with a one-time sign-in link.
 .DESCRIPTION
     1. Checks the required and recommended PowerShell modules and offers to install missing
        ones from the PowerShell Gallery (CurrentUser scope, via PSResourceGet).
     2. Builds the frontend (frontend/dist) when it is missing or older than its sources.
        Node.js is only needed for this build step.
-    3. Starts the Pode server on 127.0.0.1 with a new random session token and opens the
-       default browser. Stop the server with Ctrl+C.
+    3. Starts the Pode server on 127.0.0.1 with a new random session token and opens an app
+       window (Edge or Chrome; else the default browser). Closing the window, or Ctrl+C, stops
+       the server.
 .PARAMETER Port
     Preferred port. Default: server.port in config/jorshell.json (8765). When the port is in
     use, the next free port is taken.
@@ -219,13 +220,15 @@ if ($Dev) {
 else {
     Write-Host ("  Aanmelden : {0}/auth?token={1}" -f $baseUrl, $token)
     if (-not $NoBrowser) {
-        Write-Host '  De browser opent automatisch met deze eenmalige link.'
+        Write-Host '  JorShell opent in een eigen venster met deze eenmalige link.'
     }
 }
-Write-Host '  Stoppen   : Ctrl+C'
+Write-Host '  Stoppen   : sluit het JorShell-venster, of Ctrl+C'
 Write-Host ''
 
-Start-JorShellServer -Port $serverPort -Token $token -FrontendPath $distPath -OpenBrowser:(-not $NoBrowser -and -not $Dev)
+# JorShell.ps1 restarts after an update with -NoBrowser and the same session: keep its window.
+$keepWindow = $NoBrowser -and -not $Dev -and [bool]$env:JORSHELL_SESSION_TOKEN
+Start-JorShellServer -Port $serverPort -Token $token -FrontendPath $distPath -OpenBrowser:(-not $NoBrowser -and -not $Dev) -KeepWindow:$keepWindow
 
 # Stopped to restart after an update: JorShell.ps1 starts the new version (exit code 75).
 if ($config.InstallHome) {

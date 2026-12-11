@@ -94,6 +94,65 @@ Describe 'Find-JorFreePort' {
     }
 }
 
+Describe 'App window' {
+    BeforeAll {
+        # Open-JorAppWindow waits until the server takes connections: a listener stands in for it.
+        $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+        $listener.Start()
+        $url = 'http://127.0.0.1:{0}/auth?token=x' -f $listener.LocalEndpoint.Port
+        $profilePath = Join-Path $TestDrive 'browser'
+        $recordFile = Join-Path $profilePath 'jorshell-window.json'
+        $self = Get-Process -Id $PID
+        $selfRecord = @{ id = $PID; started = $self.StartTime.ToUniversalTime().Ticks } | ConvertTo-Json -Compress
+    }
+
+    AfterAll {
+        $listener.Stop()
+    }
+
+    BeforeEach {
+        Remove-Item -LiteralPath $profilePath -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    It 'opens the default browser without Edge or Chrome, and then has nothing to watch' {
+        Mock -ModuleName JorShell.Server Find-JorAppBrowser { }
+        Mock -ModuleName JorShell.Server Start-Process { }
+        Open-JorAppWindow -Url $url -ProfilePath $profilePath | Should -BeNullOrEmpty
+        Should -Invoke -ModuleName JorShell.Server Start-Process -Times 1 -Exactly -ParameterFilter { $FilePath -eq $url }
+    }
+
+    It 'opens an app window with its own profile, without browser sign-in, and records its process' {
+        Mock -ModuleName JorShell.Server Find-JorAppBrowser { 'C:\Edge\msedge.exe' }
+        Mock -ModuleName JorShell.Server Start-Process { Get-Process -Id $PID }
+        (Open-JorAppWindow -Url $url -ProfilePath $profilePath).Id | Should -Be $PID
+        Should -Invoke -ModuleName JorShell.Server Start-Process -Times 1 -Exactly -ParameterFilter {
+            $FilePath -eq 'C:\Edge\msedge.exe' -and $PassThru -and $ArgumentList -contains "--app=$url" -and $ArgumentList -contains '--disable-sync'
+        }
+        (Get-Content -LiteralPath (Join-Path $profilePath 'Default' 'Preferences') -Raw | ConvertFrom-Json).signin.allowed | Should -BeFalse
+        (Get-Content -LiteralPath $recordFile -Raw | ConvertFrom-Json).id | Should -Be $PID
+    }
+
+    It 'keeps watching the browser that already runs the profile (a second JorShell or a restart)' {
+        $null = New-Item -ItemType Directory -Path $profilePath -Force
+        Set-Content -LiteralPath $recordFile -Value $selfRecord
+        Mock -ModuleName JorShell.Server Find-JorAppBrowser { 'C:\Edge\msedge.exe' }
+        Mock -ModuleName JorShell.Server Start-Process { [pscustomobject]@{ Id = 1; StartTime = Get-Date } }
+        (Open-JorAppWindow -Url $url -ProfilePath $profilePath).Id | Should -Be $PID
+        Get-Content -LiteralPath $recordFile -Raw | Should -BeLike "*$PID*"
+        InModuleScope JorShell.Server -Parameters @{ ProfilePath = $profilePath } {
+            (Get-JorAppWindow -ProfilePath $ProfilePath).Id | Should -Be $PID
+        }
+    }
+
+    It 'ignores a recorded window whose process id now belongs to another program' {
+        $null = New-Item -ItemType Directory -Path $profilePath -Force
+        Set-Content -LiteralPath $recordFile -Value (@{ id = $PID; started = 0 } | ConvertTo-Json -Compress)
+        InModuleScope JorShell.Server -Parameters @{ ProfilePath = $profilePath } {
+            Get-JorAppWindow -ProfilePath $ProfilePath | Should -BeNullOrEmpty
+        }
+    }
+}
+
 Describe 'Sign-ins and the server lifetime' {
     It 'signs out of every tenant when the server starts and when it stops' {
         # Ctrl+C stops the server but not the PowerShell window: sign-ins must not survive into a next start.

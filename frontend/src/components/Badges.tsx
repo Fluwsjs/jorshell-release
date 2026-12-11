@@ -27,7 +27,7 @@ const RISK: Record<Risk, { label: string; icon: LucideIcon; className: string; t
     label: 'Wijzigen',
     icon: PencilLine,
     className: 'text-risk-change bg-risk-change/10 ring-risk-change/35',
-    title: 'Wijzigt de tenant: eerst een WhatIf-preview',
+    title: 'Wijzigt de tenant: eerst een preview',
   },
   destructive: {
     label: 'Destructief',
@@ -131,11 +131,11 @@ export function TenantChip({ tenant, className }: { tenant: Pick<Tenant, 'accent
   );
 }
 
-/** Marks a WhatIf preview: the run planned its changes but changed nothing. */
+/** Marks a preview (a -WhatIf run): the run planned its changes but changed nothing. */
 export function WhatIfBadge({ className }: { className?: string }) {
   return (
     <span
-      title="WhatIf-preview: er is niets gewijzigd"
+      title="Preview: er is niets gewijzigd"
       className={cx(
         'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-px text-[10px] font-semibold tracking-wide uppercase',
         'bg-preview/10 text-preview ring-preview/35',
@@ -143,7 +143,7 @@ export function WhatIfBadge({ className }: { className?: string }) {
       )}
     >
       <FlaskConical className="size-3" aria-hidden="true" />
-      WhatIf
+      Preview
     </span>
   );
 }

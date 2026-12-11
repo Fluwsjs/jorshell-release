@@ -71,6 +71,7 @@ $workflow = New-JorWorkflow -JorContext $JorContext -Name 'Onboarding' -Subject 
 # Values set by the steps (the steps are dot-sourced, so they share this scope).
 $upn = $null
 $user = $null
+$created = $false
 $managerUser = $null
 $objects = $null
 $adUser = $null
@@ -301,6 +302,7 @@ else {
         }
         if ($change.Status -eq 'done') {
             $script:user = $change.Output
+            $script:created = $true
         }
         else {
             # Not created (preview, or not in the preview): no password to show.
@@ -309,8 +311,9 @@ else {
     }
 
     Invoke-JorWorkflowStep -Workflow $workflow -Name 'Attributen' -ScriptBlock {
-        if (-not $user) {
-            return @{ Status = 'Skipped'; Detail = 'Worden gezet bij het aanmaken.' }
+        # Graph returns a new user without department, usageLocation and the like: comparing would plan a change the preview never had.
+        if (-not $user -or $created) {
+            return @{ Status = 'Skipped'; Detail = 'Gezet bij het aanmaken.' }
         }
         $different = @($attributes.Keys | Where-Object {
                 $current = $user.$_

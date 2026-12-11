@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, LoaderCircle, LogIn, Monitor, Moon, RefreshCw, Search, Sun, UserRound } from 'lucide-react';
 import { api } from '../api';
 import type { SessionInfo, Tenant } from '../types';
-import { SERVICE_LABEL, STATUS_LABEL, formatDateTime, servicesFor } from '../lib/connection';
+import { SERVICE_LABEL, STATUS_LABEL, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
 import { AuthModeBadge, StatusDot } from './Badges';
 import { Logo, Wordmark } from './Logo';
@@ -44,17 +44,18 @@ export function TopBar({ session, tenants, tenant, testing, signIn, onSelectTena
             <ul className="flex items-center" aria-label="Status van de laatste verbindingstest per dienst">
               {servicesFor(tenant).map((service) => {
                 const check = tenant.connection.services[service];
+                const shown = serviceStatus(tenant, service);
                 const when = formatDateTime(check.testedAt);
-                const label = `${SERVICE_LABEL[service]}: ${STATUS_LABEL[check.status]}`;
+                const lastTest = when ? `Laatste test (${when}): ${STATUS_LABEL[check.status]}` : STATUS_LABEL[check.status];
                 return (
                   <li
                     key={service}
-                    title={`${label}${when ? ` (getest ${when})` : ''}\n${check.message}`}
+                    title={`${SERVICE_LABEL[service]}: ${shown.label}\n${lastTest}\n${check.message}`}
                     className="flex items-center gap-1.5 px-1.5 text-xs text-muted"
                   >
-                    <StatusDot status={check.status} busy={testing} />
+                    <StatusDot status={shown.status} busy={testing} />
                     {SERVICE_LABEL[service]}
-                    <span className="sr-only">: {testing ? 'wordt getest' : STATUS_LABEL[check.status]}</span>
+                    <span className="sr-only">: {testing ? 'wordt getest' : shown.label}</span>
                   </li>
                 );
               })}

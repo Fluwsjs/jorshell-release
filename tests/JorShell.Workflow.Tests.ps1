@@ -170,7 +170,8 @@ BeforeAll {
                 $user = [ordered]@{ id = $id; createdDateTime = [datetime]::UtcNow.ToString('o'); onPremisesSyncEnabled = $null; mail = $Body.userPrincipalName; assignedLicenses = @(); licenseAssignmentStates = @() }
                 foreach ($key in $Body.Keys) { if ($key -ne 'passwordProfile') { $user[$key] = $Body[$key] } }
                 $s.Users[$id] = [pscustomobject]$user
-                return $s.Users[$id]
+                # Like Graph: the response has only the default properties (no department, usageLocation...).
+                return $s.Users[$id] | Select-Object -Property id, displayName, givenName, surname, userPrincipalName, jobTitle, mail, officeLocation
             }
             '^users/([^/]+)/memberOf/microsoft.graph.group$' {
                 $id = (& $findUser $Matches[1]).id
@@ -479,7 +480,7 @@ Describe 'On- and offboarding (phase 6)' {
             $approved = @(Get-TestChange planned | Where-Object { $_.operation -notlike '*gedeelde mailbox*' })
             $rows = Invoke-TestWorkflow 'workflow.onboarding' $parameters -Approved $approved
             $lastError | Should -BeNullOrEmpty
-            ($rows | Where-Object Onderdeel -EQ 'Gedeelde mailboxen').Details | Should -Match 'niet in de preview'
+            @($rows | Where-Object Details -Match 'niet in de preview').Onderdeel | Should -Be @('Gedeelde mailboxen')
             $state.Exchange | Should -Not -Contain 'FullAccess jan.jansen2@contoso.example -> info@contoso.example'
             $state.Members['g-dl'].Count | Should -Be 2
         }

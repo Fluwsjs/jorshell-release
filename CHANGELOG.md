@@ -3,6 +3,20 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.15.0
+
+- JorShell opent in een eigen venster met eigen taakbalkknop, zonder tabbladen of adresbalk.
+  Sluit je het venster, dan stopt JorShell ook; het consolevenster is weg.
+- De snelkoppeling in het Startmenu heeft het JorShell-icoon. Lukt het starten niet, dan zie
+  je een melding met de reden. Een bestaande snelkoppeling wordt bij de eerste start bijgewerkt.
+- Gewone taal in plaats van PowerShell-termen: de knop heet "Bekijk wat er verandert", runs
+  tonen "Preview" in plaats van "WhatIf". Actie- en parameternamen staan onder Technische details.
+- Met je eigen account tonen Graph en Exchange "Niet aangemeld" tot je bent aangemeld, in plaats
+  van het groene resultaat van een oude verbindingstest.
+- Onboarding meldt niet langer een overgeslagen wijziging bij "Attributen": die gegevens worden
+  al gezet bij het aanmaken van het account.
+- In de PowerShell-console werken Exchange-acties nu ook nadat je je met je eigen account hebt aangemeld.
+
 ## 0.14.0
 
 - Op smallere schermen klapt de zijbalk vanzelf in, past de balk boven het resultaat zich aan

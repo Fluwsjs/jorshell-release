@@ -44,6 +44,12 @@ installeert het JorShell voor jouw account in `%LOCALAPPDATA%\JorShell`, met de 
 versies van de modules uit `config/modules.json`. JorShell komt in het Startmenu. Je hebt geen
 beheerdersrechten nodig.
 
+Vanuit het Startmenu opent JorShell in een eigen venster (Microsoft Edge in app-modus, met een
+eigen profiel in `data\browser` waarin niet wordt aangemeld of gesynchroniseerd), zonder
+consolevenster. Sluit je het venster, dan stopt JorShell. Lukt het starten niet, dan zie je een
+melding; de volledige fout staat in `data\logs\start-error.txt`. Zonder Edge of Chrome opent je
+standaardbrowser en blijft JorShell draaien tot je afmeldt.
+
 | Map in `%LOCALAPPDATA%\JorShell` | Inhoud |
 |---|---|
 | `app\<versie>` | het programma; de huidige en de vorige versie |
@@ -144,12 +150,12 @@ Haal de map op (bijvoorbeeld naar `C:\JorShell`) en start:
 ```
 
 Het script controleert de modules en biedt aan de ontbrekende te installeren (voor jouw account),
-bouwt de frontend als dat nodig is, start de server op `http://127.0.0.1:8765` en opent de
-browser met een eenmalige aanmeldlink. Stoppen met `Ctrl+C`.
+bouwt de frontend als dat nodig is, start de server op `http://127.0.0.1:8765` en opent JorShell
+in een eigen venster met een eenmalige aanmeldlink. Stoppen: sluit het venster, of `Ctrl+C`.
 
 | Optie | Wat het doet |
 |---|---|
-| `-NoBrowser` | Browser niet openen; de aanmeldlink staat in de console. |
+| `-NoBrowser` | Geen venster openen; de aanmeldlink staat in de console. |
 | `-Build` / `-SkipBuild` | Frontend altijd / nooit opnieuw bouwen. |
 | `-InstallMissing` | Ontbrekende modules zonder vragen installeren (CurrentUser). |
 | `-Port 9000` | Andere voorkeurspoort; bij bezetting wordt de volgende vrije gekozen. |

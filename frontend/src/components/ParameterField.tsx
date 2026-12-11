@@ -346,7 +346,6 @@ export function ParameterField({ tenantId, parameter, value, error, onChange }: 
             </span>
           )}
         </label>
-        {!inline && <code className="ml-auto font-mono text-[11px] text-subtle">-{parameter.name}</code>}
       </div>
       {control}
       {parameter.help && (

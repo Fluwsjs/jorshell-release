@@ -158,15 +158,21 @@ function Import-JorMsal {
     if (-not $module) {
         throw 'Module Microsoft.Graph.Authentication is nodig om aan te melden. Installeer met: Install-PSResource Microsoft.Graph.Authentication -Scope CurrentUser'
     }
-    $libraries = @(Get-ChildItem -LiteralPath $module.ModuleBase -Recurse -Filter 'Microsoft.Identity.Client.dll' -File)
-    $msal = $libraries | Where-Object { $_.FullName -match '[\\/](Core|netcore[^\\/]*|net\d[^\\/]*)[\\/]' } | Select-Object -First 1
-    if (-not $msal) {
-        $msal = $libraries | Select-Object -First 1
+    # A process holds one version of a library, and an older one makes Connect-ExchangeOnline fail
+    # later in this process (ExchangeOnlineManagement ships newer ones): take the newest of both.
+    $roots = @($module.ModuleBase) + @(Get-Module -ListAvailable -Name 'ExchangeOnlineManagement' | Sort-Object -Property Version -Descending | Select-Object -First 1 -ExpandProperty ModuleBase)
+    $newest = {
+        param($Name)
+        Get-ChildItem -LiteralPath $roots -Recurse -Filter $Name -File |
+            Where-Object { $_.FullName -notmatch '[\\/](Desktop|netFramework)[\\/]' } |
+            Sort-Object -Property { [System.Reflection.AssemblyName]::GetAssemblyName($_.FullName).Version } -Descending |
+            Select-Object -First 1
     }
+    $msal = & $newest 'Microsoft.Identity.Client.dll'
     if (-not $msal) {
         throw "MSAL (Microsoft.Identity.Client.dll) niet gevonden in $($module.ModuleBase)."
     }
-    $abstractions = Get-ChildItem -LiteralPath $module.ModuleBase -Recurse -Filter 'Microsoft.IdentityModel.Abstractions.dll' -File | Select-Object -First 1
+    $abstractions = & $newest 'Microsoft.IdentityModel.Abstractions.dll'
     try {
         if ($abstractions -and -not ('Microsoft.IdentityModel.Abstractions.IIdentityLogger' -as [type])) {
             Add-Type -LiteralPath $abstractions.FullName

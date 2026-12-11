@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, LayoutDashboard, Plus } from 'lucide-react';
 import { api } from '../api';
 import type { AssessmentSummary, RunRecord, Tenant } from '../types';
-import { SERVICE_LABEL, STATUS_LABEL, formatDate, formatDateTime, servicesFor } from '../lib/connection';
+import { SERVICE_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, type SignInControl } from '../lib/useSignIn';
 import { cx, safeColor } from '../lib/util';
 import { StatusDot } from './Badges';
@@ -136,9 +136,9 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                       <span
                         key={service}
                         className="flex items-center gap-1.5"
-                        title={STATUS_LABEL[tenant.connection.services[service].status]}
+                        title={serviceStatus(tenant, service).label}
                       >
-                        <StatusDot status={tenant.connection.services[service].status} />
+                        <StatusDot status={serviceStatus(tenant, service).status} />
                         {SERVICE_LABEL[service]}
                       </span>
                     ))}

@@ -26,6 +26,19 @@ export function servicesFor(tenant: Tenant): ServiceKey[] {
   return services;
 }
 
+/**
+ * A service as shown: with your own account Graph and Exchange only work once you are signed in
+ * to them, so until then they read "Niet aangemeld" instead of the result of the last test.
+ */
+export function serviceStatus(tenant: Tenant, service: ServiceKey): { status: CheckStatus; label: string } {
+  const check = tenant.connection.services[service];
+  const signedIn = tenant.session?.state === 'signed-in' && tenant.session.services.some((s) => s === service);
+  if (tenant.authMode === 'delegated' && (service === 'graph' || service === 'exchange') && !signedIn) {
+    return { status: 'untested', label: 'Niet aangemeld' };
+  }
+  return { status: check.status, label: STATUS_LABEL[check.status] };
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) {
     return '';

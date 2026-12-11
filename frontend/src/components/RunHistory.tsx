@@ -160,13 +160,13 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                         data-row-focus
                         aria-current={selected ? 'true' : undefined}
                         className={cx(tableClass.rowButton, 'block max-w-full truncate font-medium text-fg hover:underline')}
+                        title={run.action}
                       >
                         {run.actionName}
                       </button>
                       <span className="flex min-w-0 items-center gap-1.5">
                         {run.risk !== 'read' && <RiskBadge risk={run.risk} />}
                         {run.whatIf && <WhatIfBadge />}
-                        <span className="truncate font-mono text-[11px] text-subtle">{run.action}</span>
                       </span>
                     </td>
                     <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap">

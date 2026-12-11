@@ -20,6 +20,7 @@
         'Invoke-JorApiHandler'
         'Invoke-JorRunWorker'
         'Get-JorRunStreamSnapshot'
+        'Open-JorAppWindow'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()

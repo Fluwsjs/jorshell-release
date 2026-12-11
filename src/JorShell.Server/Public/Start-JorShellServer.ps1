@@ -13,7 +13,11 @@ function Start-JorShellServer {
     .PARAMETER FrontendPath
         Folder with the built frontend (index.html). When missing, a notice page is served.
     .PARAMETER OpenBrowser
-        Open the default browser on the sign-in link once the server is listening.
+        Open JorShell in its own app window (Open-JorAppWindow) once the server is listening.
+        Closing that window stops the server.
+    .PARAMETER KeepWindow
+        Without OpenBrowser: keep the app window an earlier server opened and stop when it
+        closes (JorShell.ps1 restarts the server after an update; the window carries on).
     .PARAMETER Threads
         Number of Pode request threads. Default 4.
     .EXAMPLE
@@ -37,6 +41,9 @@ function Start-JorShellServer {
         [switch]
         $OpenBrowser,
 
+        [switch]
+        $KeepWindow,
+
         [ValidateRange(1, 32)]
         [int]
         $Threads = 4
@@ -49,6 +56,8 @@ function Start-JorShellServer {
     $authUrl = 'http://127.0.0.1:{0}/auth?token={1}' -f $Port, $Token
     $hasFrontend = -not [string]::IsNullOrEmpty($FrontendPath) -and (Test-Path -LiteralPath (Join-Path $FrontendPath 'index.html'))
     $openBrowserOnStart = $OpenBrowser.IsPresent
+    $windowProfile = Join-Path $config.DataPath 'browser'
+    $keptWindow = if ($KeepWindow -and -not $OpenBrowser) { Get-JorAppWindow -ProfilePath $windowProfile }
 
     if (-not $PSCmdlet.ShouldProcess("http://127.0.0.1:$Port", 'JorShell-server starten')) {
         return
@@ -379,10 +388,37 @@ function Start-JorShellServer {
                 }
             }
 
+            # The app window is JorShell for the user, who has no console to stop it in: closing
+            # the window stops the server.
+            $null = Set-PodeState -Name 'JorWindow' -Value @{ Process = $keptWindow; Seen = $false; Missing = 0 }
             if ($openBrowserOnStart) {
-                Register-PodeEvent -Type Start -Name 'JorOpenBrowser' -ArgumentList $authUrl -ScriptBlock {
-                    param($Url)
-                    Start-Process -FilePath $Url
+                # Not a Start event: Pode raises that before it listens. Timers run once it does.
+                Add-PodeTimer -Name 'JorOpenWindow' -Interval 1 -Limit 1 -OnStart -ArgumentList $authUrl, $windowProfile -ScriptBlock {
+                    param($Url, $ProfilePath)
+                    (Get-PodeState -Name 'JorWindow').Process = Open-JorAppWindow -Url $Url -ProfilePath $ProfilePath
+                }
+            }
+            Add-PodeTimer -Name 'JorWindowWatch' -Interval 2 -ScriptBlock {
+                $window = Get-PodeState -Name 'JorWindow'
+                if (-not $window.Process) {
+                    return
+                }
+                $window.Process.Refresh()
+                if ($window.Process.HasExited) {
+                    Close-PodeServer
+                    return
+                }
+                if ($window.Process.MainWindowHandle -ne [IntPtr]::Zero) {
+                    $window.Seen = $true
+                    $window.Missing = 0
+                    return
+                }
+                # A browser can outlive its last window (background mode); count only after a window was seen.
+                if ($window.Seen) {
+                    $window.Missing++
+                    if ($window.Missing -ge 2) {
+                        Close-PodeServer
+                    }
                 }
             }
         }
