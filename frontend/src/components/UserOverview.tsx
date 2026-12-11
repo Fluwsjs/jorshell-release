@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, CircleAlert, CircleCheck, Info, LoaderCircle, RefreshCw, TriangleAlert, UserSearch } from 'lucide-react';
+import { HeaderIcon } from './ui';
 import { ApiError, api } from '../api';
 import type { ActionManifest, FindingSeverity360, Tenant, UserFinding, UserOverview as Overview, UserSignIn } from '../types';
 import { formatDateTime } from '../lib/connection';
@@ -71,10 +72,11 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
 
   return (
     <section aria-label="Gebruiker 360°" className="flex min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-6 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
+        <HeaderIcon icon={UserSearch} />
         <div className="min-w-0">
-          <h1 className="text-[15px] font-semibold">Gebruiker 360°</h1>
-          <p className="text-xs text-muted">Alles over één gebruiker, en waarom aanmelden mislukt.</p>
+          <h1 className="text-xl leading-7 font-semibold tracking-tight text-fg">Gebruiker 360°</h1>
+          <p className="mt-0.5 text-[13px] text-muted">Alles over één gebruiker, en waarom aanmelden mislukt.</p>
         </div>
         <form
           className="ml-auto flex items-center gap-2"

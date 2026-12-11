@@ -55,9 +55,9 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
       <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line/60 bg-panel/40">
-        <div className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-3.5">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 pt-5 pb-4">
           <div>
-            <h1 className="text-[15px] font-semibold text-fg">Tenants</h1>
+            <h1 className="text-xl leading-7 font-semibold tracking-tight text-fg">Tenantbeheer</h1>
             <p className="text-xs text-subtle">{tenants.length === 1 ? '1 tenant' : `${tenants.length} tenants`}</p>
           </div>
           <button
@@ -266,7 +266,7 @@ function TenantDetail({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-line/60 px-6 py-4" style={{ boxShadow: `inset 3px 0 0 ${safeColor(tenant.accentColor)}` }}>
+      <header className="border-b border-line bg-canvas px-6 pt-5 pb-4" style={{ boxShadow: `inset 3px 0 0 ${safeColor(tenant.accentColor)}` }}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">

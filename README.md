@@ -161,6 +161,16 @@ Instellingen staan in `config/jorshell.json`: de poort en hoe lang runs bewaard 
 `.\Start-JorShell.ps1 -Build`. Die gebruikt de eigen mappen `config/` en `data/`, los van een
 installatie in `%LOCALAPPDATA%\JorShell`.
 
+## Het scherm in het kort
+
+- **Start** geeft per tenant de beveiligingsscore, wat niet in orde is, de runs en wijzigingen
+  van de laatste 7 dagen en veelgebruikte acties.
+- **Alle tenants** (zichtbaar vanaf twee tenants) zet al je klanten naast elkaar; klik op een kaart
+  om die tenant te openen.
+- De zijbalk is ingedeeld in Overzicht, Werken, Acties per onderdeel, Bibliotheek en Logboek, en
+  klap je in met *Zijbalk inklappen*. Thema (licht, donker of volgens Windows) kies je in het menu
+  onder je naam rechtsboven.
+
 ## Eerste tenant toevoegen
 
 Begin altijd met een testtenant. Er zijn twee manieren om te verbinden; je kiest per tenant.

@@ -24,6 +24,7 @@ import { AuditLog } from './components/AuditLog';
 import { CommandPalette } from './components/CommandPalette';
 import { Home } from './components/Home';
 import { PackageLibrary } from './components/PackageLibrary';
+import { Portfolio } from './components/Portfolio';
 import { UserOverview } from './components/UserOverview';
 import { ResultPanel, type ResultTab } from './components/ResultPanel';
 import { RoleTemplateEditor } from './components/RoleTemplateEditor';
@@ -384,6 +385,7 @@ function Workspace({
           totalCount={actions.length}
           favoriteCount={favorites.filter((id) => actions.some((a) => a.id === id)).length}
           isHybrid={tenant.isHybrid}
+          tenantCount={tenants.length}
         />
 
         {view.kind === 'tenants' ? (
@@ -397,6 +399,19 @@ function Workspace({
               signIn={signIn}
               onChanged={onTenantsChanged}
               onActivate={selectTenant}
+            />
+          </main>
+        ) : view.kind === 'portfolio' ? (
+          <main className="flex min-w-0 flex-1">
+            <Portfolio
+              tenants={tenants}
+              activeId={tenant.id}
+              signIn={signIn}
+              onOpen={(id) => {
+                selectTenant(id);
+                setView({ kind: 'home' });
+              }}
+              onManage={() => setView({ kind: 'tenants' })}
             />
           </main>
         ) : view.kind === 'home' ? (

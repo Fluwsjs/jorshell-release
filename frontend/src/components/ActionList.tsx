@@ -1,5 +1,7 @@
 import { forwardRef, type KeyboardEvent } from 'react';
-import { Search, SearchX, ServerOff, Star, X } from 'lucide-react';
+import { Search, SearchX, ServerOff, Star, X, LayoutGrid } from 'lucide-react';
+import { HeaderIcon } from './ui';
+import { productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
 import { cx } from '../lib/util';
 import { RiskBadge } from './Badges';
@@ -64,10 +66,11 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
 
   return (
     <section aria-label="Acties" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-line/60 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
+        <HeaderIcon icon={productInfo(title)?.icon ?? LayoutGrid} />
         <div className="mr-auto min-w-0">
-          <h1 className="truncate text-base font-semibold text-fg">{title}</h1>
-          <p className="text-xs text-muted">
+          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">{title}</h1>
+          <p className="mt-0.5 text-[13px] text-muted">
             {actions.length} {actions.length === 1 ? 'actie' : 'acties'}
           </p>
         </div>

@@ -3,6 +3,15 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.13.0
+
+- Nieuw ontwerp: rustiger kleuren, duidelijke paginakoppen en kaarten, en een licht thema met
+  meer contrast.
+- Start toont de beveiligingsscore, bevindingen, runs en wijzigingen van de laatste week in één
+  overzicht.
+- Nieuw scherm Alle tenants: per klant de score, bevindingen, verbinding en laatste run.
+- De zijbalk is in groepen ingedeeld en in te klappen; het thema kies je nu in het menu onder je naam.
+
 ## 0.12.1
 
 - Installeren met een dubbelklik: JorShell-Setup.cmd regelt PowerShell 7 en installeert JorShell.

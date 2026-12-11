@@ -25,3 +25,8 @@ export function formatDuration(ms: number): string {
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
+
+/** DESKTOP-123\jordy -> jordy: the person, without the computer or domain. */
+export function personName(user: string): string {
+  return user.includes('\\') ? user.slice(user.lastIndexOf('\\') + 1) : user;
+}

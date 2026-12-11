@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { LoaderCircle, Package, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { HeaderIcon } from './ui';
 import { api } from '../api';
 import type { IntunePackage, Tenant } from '../types';
 import { formatDateTime } from '../lib/connection';
@@ -55,10 +56,11 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
 
   return (
     <section aria-label="Pakketten" className="flex min-w-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-line px-6 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
+        <HeaderIcon icon={Package} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-[15px] font-semibold">Pakketten</h1>
-          <p className="text-xs text-muted">Win32-pakketten op deze computer, voor elke tenant te publiceren.</p>
+          <h1 className="text-xl leading-7 font-semibold tracking-tight text-fg">Pakketten</h1>
+          <p className="mt-0.5 text-[13px] text-muted">Win32-pakketten op deze computer, voor elke tenant te publiceren.</p>
         </div>
         <button
           type="button"

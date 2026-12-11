@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LoaderCircle, Plus, RotateCcw, Save, Trash2, TriangleAlert, UserCog } from 'lucide-react';
+import { HeaderIcon } from './ui';
 import { api, ApiError } from '../api';
 import type { RoleTemplate, RoleTemplateDefaults, SharedMailboxGrant, Tenant } from '../types';
 import { cx } from '../lib/util';
@@ -271,10 +272,13 @@ export function RoleTemplateEditor({ tenant }: Props) {
 
   return (
     <section aria-label="Functieprofielen" className="flex min-w-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-line/60 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
+        <HeaderIcon icon={UserCog} />
         <div className="mr-auto min-w-0">
-          <h1 className="truncate text-base font-semibold text-fg">Functieprofielen</h1>
-          <p className="text-xs text-muted">{tenant.displayName} · voor de onboarding · opgeslagen in config/roletemplates.json</p>
+          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Functieprofielen</h1>
+          <p className="mt-0.5 text-[13px] text-muted">
+            {tenant.displayName} · groepen, licenties en mailboxen per functie, voor de onboarding
+          </p>
         </div>
         {notice && !dirty && (
           <span role="status" className="text-xs text-risk-read">

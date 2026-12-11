@@ -1,11 +1,14 @@
-import { LoaderCircle, LogIn, Monitor, Moon, Search, Sun, UserRound } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, LoaderCircle, LogIn, Monitor, Moon, Search, Sun, UserRound } from 'lucide-react';
 import type { SessionInfo, Tenant } from '../types';
 import { SERVICE_LABEL, STATUS_LABEL, formatDateTime, servicesFor } from '../lib/connection';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
 import { AuthModeBadge, StatusDot } from './Badges';
 import { Logo, Wordmark } from './Logo';
 import { TenantSwitcher } from './TenantSwitcher';
-import { THEME_LABEL, useTheme } from '../lib/theme';
+import { useTheme, type ThemeChoice } from '../lib/theme';
+import { cx } from '../lib/util';
+import { Avatar } from './ui';
 import { UpdateNotice } from './UpdateNotice';
 
 interface Props {
@@ -21,24 +24,21 @@ interface Props {
 }
 
 export function TopBar({ session, tenants, tenant, testing, signIn, onSelectTenant, onManageTenants, onSignIn, onOpenSearch }: Props) {
-  const [theme, cycleTheme] = useTheme();
-  const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
   return (
-    <header className="flex h-13 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-4">
-      <div className="flex w-45 shrink-0 items-center gap-2" title={`JorShell ${session.version} op ${session.computer}`}>
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-4">
+      <div className="flex shrink-0 items-center gap-2 pr-2" title={`JorShell ${session.version}`}>
         <Logo className="size-6" />
         <Wordmark />
       </div>
 
       {tenant ? (
-        <>
+        <div className="flex min-w-0 items-center gap-2 border-l border-line pl-3">
           <TenantSwitcher tenants={tenants} active={tenant} onSelect={onSelectTenant} onManage={onManageTenants} />
-
           <button
             type="button"
             onClick={onManageTenants}
             title="Verbindingen beheren en testen"
-            className="flex items-center rounded-md border border-line px-1 transition hover:bg-raised"
+            className="hidden h-9 items-center rounded-md px-1 transition hover:bg-raised lg:flex"
           >
             <ul className="flex items-center" aria-label="Status van de laatste verbindingstest per dienst">
               {servicesFor(tenant).map((service) => {
@@ -49,7 +49,7 @@ export function TopBar({ session, tenants, tenant, testing, signIn, onSelectTena
                   <li
                     key={service}
                     title={`${label}${when ? ` (getest ${when})` : ''}\n${check.message}`}
-                    className="flex h-7 items-center gap-1.5 px-1.5 text-xs text-fg-3"
+                    className="flex items-center gap-1.5 px-1.5 text-xs text-muted"
                   >
                     <StatusDot status={check.status} busy={testing} />
                     {SERVICE_LABEL[service]}
@@ -59,51 +59,109 @@ export function TopBar({ session, tenants, tenant, testing, signIn, onSelectTena
               })}
             </ul>
           </button>
-
           {tenant.authMode === 'delegated' ? (
             <SessionControl tenant={tenant} signIn={signIn} onManage={onManageTenants} onSignIn={onSignIn} />
           ) : (
             <AuthModeBadge mode="app" />
           )}
-        </>
+        </div>
       ) : (
-        <span className="text-sm text-muted">Nog geen tenant</span>
+        <span className="border-l border-line pl-3 text-sm text-muted">Nog geen tenant</span>
       )}
 
-      <div className="flex-1" />
-
-      {onOpenSearch && (
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          aria-label="Zoek acties (Ctrl+K)"
-          className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-line bg-canvas px-2.5 text-sm text-muted transition hover:border-line-strong hover:text-fg-3 xl:w-64"
-        >
-          <Search className="size-4" aria-hidden="true" />
-          <span className="hidden flex-1 text-left xl:inline">Zoek acties…</span>
-          <kbd className="rounded border border-line bg-raised px-1.5 font-sans text-[11px] text-muted">Ctrl K</kbd>
-        </button>
-      )}
+      <div className="flex min-w-4 flex-1 justify-center">
+        {onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Zoek acties, tenants en schermen (Ctrl+K)"
+            className="flex h-9 w-full max-w-sm items-center gap-2 rounded-lg border border-line bg-canvas px-3 text-[13px] text-muted transition hover:border-line-strong hover:text-fg-3"
+          >
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            <span className="hidden flex-1 truncate text-left md:inline">Zoek acties, tenants en schermen…</span>
+            <kbd className="ml-auto rounded border border-line bg-raised px-1.5 font-sans text-[11px] text-muted">Ctrl K</kbd>
+          </button>
+        )}
+      </div>
 
       <UpdateNotice />
+      <UserMenu session={session} />
+    </header>
+  );
+}
 
+const THEMES: { choice: ThemeChoice; label: string; icon: typeof Sun }[] = [
+  { choice: 'system', label: 'Volgt Windows', icon: Monitor },
+  { choice: 'light', label: 'Licht', icon: Sun },
+  { choice: 'dark', label: 'Donker', icon: Moon },
+];
+
+/** The person working, with the theme and the version of JorShell. */
+function UserMenu({ session }: { session: SessionInfo }) {
+  const [theme, , setTheme] = useTheme();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  // DESKTOP-123\jordy -> jordy: the computer is shown in the menu.
+  const name = session.user.includes('\\') ? session.user.slice(session.user.lastIndexOf('\\') + 1) : session.user;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative shrink-0">
       <button
         type="button"
-        onClick={cycleTheme}
-        title={`${THEME_LABEL[theme]}. Klik om te wisselen.`}
-        aria-label={THEME_LABEL[theme]}
-        className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition hover:bg-raised hover:text-fg"
-      >
-        <ThemeIcon className="size-4" aria-hidden="true" />
-      </button>
-
-      <span
-        className="hidden max-w-56 shrink-0 truncate text-xs text-muted xl:inline"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-haspopup="menu"
         title={`Je werkt als ${session.user} op ${session.computer}`}
+        className="flex h-9 items-center gap-2 rounded-lg pr-2 pl-1 transition hover:bg-raised"
       >
-        {session.user}
-      </span>
-    </header>
+        <Avatar name={name} />
+        <span className="hidden max-w-36 truncate text-[13px] font-medium text-fg-2 xl:inline">{name}</span>
+        <ChevronDown className={cx('size-3.5 text-muted transition', open && 'rotate-180')} aria-hidden="true" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute top-11 right-0 z-40 w-64 rounded-xl border border-line bg-card p-1.5 shadow-(--shadow-pop)">
+          <div className="flex items-center gap-3 px-2.5 py-2">
+            <Avatar name={name} className="size-9 text-xs" />
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold text-fg">{name}</p>
+              <p className="truncate text-xs text-muted">{session.computer}</p>
+            </div>
+          </div>
+          <div className="my-1 border-t border-line" />
+          <p className="eyebrow px-2.5 pt-1.5 pb-1">Thema</p>
+          {THEMES.map(({ choice, label, icon: Icon }) => (
+            <button
+              key={choice}
+              type="button"
+              role="menuitemradio"
+              aria-checked={theme === choice}
+              onClick={() => setTheme(choice)}
+              className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-2 transition hover:bg-raised"
+            >
+              <Icon className="size-4 text-muted" aria-hidden="true" />
+              <span className="flex-1 text-left">{label}</span>
+              {theme === choice && <Check className="size-4 text-accent" aria-hidden="true" />}
+            </button>
+          ))}
+          <div className="my-1 border-t border-line" />
+          <p className="px-2.5 py-1.5 text-xs text-subtle">JorShell {session.version} · alleen op deze computer</p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -119,7 +177,7 @@ function SessionControl({
   onManage: () => void;
   onSignIn?: () => void;
 }) {
-  const pill = 'flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs whitespace-nowrap transition';
+  const pill = 'flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs whitespace-nowrap transition';
 
   if (isSigningIn(tenant, signIn)) {
     return (

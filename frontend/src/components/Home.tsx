@@ -1,11 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, LoaderCircle } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  ClipboardCheck,
+  LoaderCircle,
+  PencilLine,
+  ShieldAlert,
+  ShieldCheck,
+  UserSearch,
+} from 'lucide-react';
 import { api } from '../api';
-import type { ActionManifest, AssessmentSummary, RunRecord, RunStatus, Tenant, View } from '../types';
+import type { ActionManifest, AssessmentSummary, RunRecord, Tenant, View } from '../types';
 import { SERVICE_LABEL, STATUS_LABEL, formatDate, formatDateTime, servicesFor } from '../lib/connection';
+import { productInfo } from '../lib/products';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
-import { cx, safeColor } from '../lib/util';
+import { cx, personName, safeColor } from '../lib/util';
 import { RiskBadge, StatusDot } from './Badges';
+import { EmptyState } from './EmptyState';
+import { Card, CardLink, PageHeader, RunStatusBadge, Stat, buttonClass } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen when they exist. */
 const COMMON_ACTIONS = [
@@ -19,13 +32,7 @@ const COMMON_ACTIONS = [
   'exo.messagetrace',
 ];
 
-const RUN_STATUS: Record<RunStatus, { label: string; className: string }> = {
-  running: { label: 'loopt', className: 'text-accent' },
-  success: { label: 'gereed', className: 'text-risk-read' },
-  failed: { label: 'mislukt', className: 'text-risk-destructive' },
-  cancelled: { label: 'gestopt', className: 'text-muted' },
-  interrupted: { label: 'onderbroken', className: 'text-risk-change' },
-};
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface Props {
   tenant: Tenant;
@@ -39,9 +46,9 @@ interface Props {
   onOpenRun: (run: RunRecord) => void;
 }
 
-type Load<T> = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; value: T };
+export type Load<T> = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; value: T };
 
-function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Load<T> {
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Load<T> {
   const [state, setState] = useState<Load<T>>({ kind: 'loading' });
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +66,12 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Load<T> {
   return state;
 }
 
-/** The start screen of a tenant: connection, last assessment, recent runs and the actions you use most. */
+export function scoreTone(score: number | null): 'default' | 'good' | 'warn' | 'bad' {
+  if (score === null) return 'default';
+  return score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
+}
+
+/** The start screen of a tenant: key figures, connection, last assessment, recent runs and quick actions. */
 export function Home({ tenant, actions, favorites, refreshKey, signIn, onSignIn, onView, onSelectAction, onOpenRun }: Props) {
   const runs = useLoad(() => api.runs(tenant.id), [tenant.id, refreshKey]);
   const assessments = useLoad(() => api.assessments(tenant.id), [tenant.id, refreshKey]);
@@ -67,147 +79,228 @@ export function Home({ tenant, actions, favorites, refreshKey, signIn, onSignIn,
   const quick = [...favorites, ...COMMON_ACTIONS.filter((id) => !favorites.includes(id))]
     .map((id) => actions.find((a) => a.id === id))
     .filter((a): a is ActionManifest => a !== undefined)
-    .slice(0, 10);
+    .slice(0, 8);
+
+  const latest = assessments.kind === 'ready' ? (assessments.value[0] ?? null) : null;
+  const weekRuns = runs.kind === 'ready' ? runs.value.filter((run) => Date.now() - Date.parse(run.startedAt) < WEEK_MS) : [];
+  const weekFailed = weekRuns.filter((run) => run.status === 'failed').length;
+  const weekChanges = weekRuns.filter((run) => run.risk !== 'read' && !run.whatIf && run.status === 'success').length;
+  const score = latest?.summary.score ?? null;
+  const previous = latest?.comparison?.previousScore ?? null;
+  const delta = score !== null && previous !== null ? score - previous : null;
+  const loading = runs.kind === 'loading' || assessments.kind === 'loading';
 
   return (
-    <section aria-label="Start" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-      <header className="border-b border-line px-6 pt-5 pb-4">
-        <div className="flex items-center gap-3">
-          <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: safeColor(tenant.accentColor) }} aria-hidden="true" />
-          <h1 className="text-lg font-semibold">{tenant.displayName}</h1>
-        </div>
-        <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 pl-6 text-xs text-muted">
-          <Fact label="Domein" mono>
-            {tenant.primaryDomain}
-          </Fact>
-          <Fact label="Tenant-ID" mono>
-            {tenant.tenantId}
-          </Fact>
-          <Fact label="Verbinden">{tenant.authMode === 'delegated' ? 'met je eigen account' : 'met app-registraties'}</Fact>
-          {tenant.isHybrid && <Fact label="Soort">hybride (on-prem AD)</Fact>}
-        </dl>
-      </header>
+    <section aria-label="Start" className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
+      <PageHeader
+        title={tenant.displayName}
+        leading={<TenantMark color={tenant.accentColor} />}
+        description={
+          <span className="flex flex-wrap gap-x-4 gap-y-0.5">
+            <span className="font-mono text-xs">{tenant.primaryDomain}</span>
+            <span className="font-mono text-xs text-subtle">{tenant.tenantId}</span>
+            <span>{tenant.authMode === 'delegated' ? 'Verbindt met je eigen account' : 'Verbindt met app-registraties'}</span>
+            {tenant.isHybrid && <span>Hybride (on-prem AD)</span>}
+          </span>
+        }
+        actions={
+          <>
+            <button type="button" onClick={() => onView({ kind: 'user' })} className={buttonClass.secondary}>
+              <UserSearch className="size-3.5" aria-hidden="true" />
+              Gebruiker zoeken
+            </button>
+            <button type="button" onClick={() => onView({ kind: 'assessments' })} className={buttonClass.secondary}>
+              <ClipboardCheck className="size-3.5" aria-hidden="true" />
+              Assessments
+            </button>
+          </>
+        }
+      />
 
-      <div className="grid gap-px bg-line xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
-        <Block title="Verbinding" action={{ label: 'Tenants beheren', onClick: () => onView({ kind: 'tenants' }) }}>
-          <SessionLine tenant={tenant} signIn={signIn} onSignIn={onSignIn} />
-          <table className="mt-3 w-full text-xs">
-            <tbody>
+      <div className="mx-auto w-full max-w-[1500px] space-y-5 p-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Stat
+            label="Beveiligingsscore"
+            icon={ShieldCheck}
+            value={loading ? '…' : (score ?? '–')}
+            unit={score !== null ? '/ 100' : undefined}
+            tone={scoreTone(score)}
+            hint={
+              latest ? (
+                <>
+                  {delta !== null && delta !== 0 && (
+                    <span className={delta > 0 ? 'text-risk-read' : 'text-risk-destructive'}>
+                      {delta > 0 ? '+' : ''}
+                      {delta} sinds vorige ·{' '}
+                    </span>
+                  )}
+                  assessment van {formatDate(latest.finishedAt)}
+                </>
+              ) : (
+                'Nog geen assessment'
+              )
+            }
+          />
+          <Stat
+            label="Niet in orde"
+            icon={ShieldAlert}
+            value={loading ? '…' : latest ? latest.summary.counts.Fail : '–'}
+            tone={latest && latest.summary.counts.Fail > 0 ? 'bad' : 'default'}
+            hint={latest ? `${latest.summary.counts.Warning} vragen aandacht` : 'Uit het laatste assessment'}
+          />
+          <Stat
+            label="Runs, laatste 7 dagen"
+            icon={Activity}
+            value={loading ? '…' : weekRuns.length}
+            hint={weekFailed > 0 ? <span className="text-risk-destructive">{weekFailed} mislukt</span> : 'Geen mislukte runs'}
+          />
+          <Stat
+            label="Wijzigingen, laatste 7 dagen"
+            icon={PencilLine}
+            value={loading ? '…' : weekChanges}
+            hint="Uitgevoerd, previews niet meegeteld"
+          />
+        </div>
+
+        <div className="grid gap-4 xl:grid-cols-3">
+          <Card title="Verbinding" action={<CardLink onClick={() => onView({ kind: 'tenants' })}>Beheren</CardLink>}>
+            <SessionLine tenant={tenant} signIn={signIn} onSignIn={onSignIn} />
+            <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
               {servicesFor(tenant).map((service) => {
                 const check = tenant.connection.services[service];
                 return (
-                  <tr key={service} className="border-t border-line/70">
-                    <td className="w-24 py-1.5 font-medium text-fg-2">{SERVICE_LABEL[service]}</td>
-                    <td className="py-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-fg-3">
-                        <StatusDot status={check.status} />
-                        {STATUS_LABEL[check.status]}
-                      </span>
-                    </td>
-                    <td className="py-1.5 text-right text-subtle">{formatDateTime(check.testedAt)}</td>
-                  </tr>
+                  <li key={service} className="flex items-center gap-3 px-3 py-2 text-xs">
+                    <span className="w-20 font-medium text-fg-2">{SERVICE_LABEL[service]}</span>
+                    <span className="flex flex-1 items-center gap-1.5 text-fg-3">
+                      <StatusDot status={check.status} />
+                      {STATUS_LABEL[check.status]}
+                    </span>
+                    <span className="text-subtle">{formatDateTime(check.testedAt)}</span>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </Block>
+            </ul>
+          </Card>
 
-        <Block title="Laatste assessment" action={{ label: 'Assessments', onClick: () => onView({ kind: 'assessments' }) }}>
-          {assessments.kind === 'loading' ? (
-            <Loading />
-          ) : assessments.kind === 'error' ? (
-            <p className="text-xs text-risk-destructive">{assessments.message}</p>
-          ) : assessments.value.length === 0 ? (
-            <p className="text-xs leading-relaxed text-muted">
-              Nog geen assessment. Het assessment leest de tenant door op MFA, beheerders, Conditional Access, apps, Exchange en Intune, en
-              wijzigt niets.
-            </p>
-          ) : (
-            <AssessmentSummaryView summary={assessments.value[0]} />
-          )}
-        </Block>
+          <Card title="Laatste assessment" action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}>
+            {assessments.kind === 'loading' ? (
+              <Loading />
+            ) : assessments.kind === 'error' ? (
+              <p className="text-xs text-risk-destructive">{assessments.message}</p>
+            ) : latest === null ? (
+              <EmptyState
+                compact
+                icon={ClipboardCheck}
+                title="Nog geen assessment"
+                action={
+                  <button type="button" onClick={() => onView({ kind: 'assessments' })} className={buttonClass.primary}>
+                    Assessment starten
+                  </button>
+                }
+              >
+                Leest MFA, beheerders, Conditional Access, apps, Exchange en Intune, en wijzigt niets.
+              </EmptyState>
+            ) : (
+              <AssessmentBreakdown summary={latest} />
+            )}
+          </Card>
 
-        <Block title="Recente runs" action={{ label: 'Run-historie', onClick: () => onView({ kind: 'history' }) }}>
-          {runs.kind === 'loading' ? (
-            <Loading />
-          ) : runs.kind === 'error' ? (
-            <p className="text-xs text-risk-destructive">{runs.message}</p>
-          ) : runs.value.length === 0 ? (
-            <p className="text-xs text-muted">Nog geen runs voor deze tenant.</p>
-          ) : (
-            <ul className="-mx-2">
-              {runs.value.slice(0, 7).map((run) => (
-                <li key={run.runId}>
+          <Card title="Recente runs" action={<CardLink onClick={() => onView({ kind: 'history' })}>Run-historie</CardLink>}>
+            {runs.kind === 'loading' ? (
+              <Loading />
+            ) : runs.kind === 'error' ? (
+              <p className="text-xs text-risk-destructive">{runs.message}</p>
+            ) : runs.value.length === 0 ? (
+              <EmptyState compact icon={Activity} title="Nog geen runs">
+                Voer een actie uit; hier zie je wat er recent gebeurde.
+              </EmptyState>
+            ) : (
+              <ul className="-mx-2">
+                {runs.value.slice(0, 6).map((run) => (
+                  <li key={run.runId}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenRun(run)}
+                      className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] text-fg-2">
+                          {run.actionName}
+                          {run.whatIf && <span className="text-preview"> · preview</span>}
+                        </span>
+                        <span className="block truncate text-[11px] text-subtle">
+                          {formatDateTime(run.startedAt)} · {personName(run.user)}
+                        </span>
+                      </span>
+                      <RunStatusBadge status={run.status} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        <Card
+          title={favorites.length ? 'Favorieten en veelgebruikt' : 'Veelgebruikte acties'}
+          action={<CardLink onClick={() => onView({ kind: 'all' })}>Alle acties</CardLink>}
+        >
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {quick.map((action) => {
+              const Icon = productInfo(action.product)?.icon ?? Building2;
+              return (
+                <li key={action.id}>
                   <button
                     type="button"
-                    onClick={() => onOpenRun(run)}
-                    className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-xs transition hover:bg-raised"
+                    onClick={() => onSelectAction(action)}
+                    className="group flex h-full w-full items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-left transition hover:border-line-strong hover:bg-raised"
                   >
-                    <span className="w-24 shrink-0 font-mono text-[11px] text-subtle">{formatDateTime(run.startedAt)}</span>
-                    <span className="min-w-0 flex-1 truncate text-fg-2">
-                      {run.actionName}
-                      {run.whatIf && <span className="text-preview"> · preview</span>}
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md bg-raised text-fg-3 group-hover:bg-raised-2">
+                      <Icon className="size-4" aria-hidden="true" />
                     </span>
-                    <span className={cx('shrink-0', RUN_STATUS[run.status].className)}>{RUN_STATUS[run.status].label}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-fg">{action.name}</span>
+                      <span className="mt-1 flex items-center gap-2">
+                        <span className="text-[11px] text-subtle">{action.product}</span>
+                        <RiskBadge risk={action.risk} />
+                      </span>
+                    </span>
+                    <ArrowRight
+                      className="mt-1 size-3.5 shrink-0 text-subtle opacity-0 transition group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
                   </button>
                 </li>
-              ))}
-            </ul>
-          )}
-        </Block>
-      </div>
-
-      <div className="border-t border-line px-6 py-4">
-        <h2 className="text-[13px] font-semibold text-fg-2">{favorites.length ? 'Favorieten en veelgebruikt' : 'Veelgebruikt'}</h2>
-        <ul className="mt-2 grid gap-x-6 md:grid-cols-2">
-          {quick.map((action) => (
-            <li key={action.id}>
-              <button
-                type="button"
-                onClick={() => onSelectAction(action)}
-                className="group flex w-full items-center gap-3 border-b border-line/70 py-2 text-left text-[13px] transition hover:text-fg"
-              >
-                <span className="w-20 shrink-0 text-xs text-subtle">{action.product}</span>
-                <span className="min-w-0 flex-1 truncate text-fg-2 group-hover:text-fg">{action.name}</span>
-                <RiskBadge risk={action.risk} />
-                <ArrowRight className="size-3.5 shrink-0 text-subtle opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
+              );
+            })}
+          </ul>
+        </Card>
       </div>
     </section>
   );
 }
 
-function Fact({ label, mono = false, children }: { label: string; mono?: boolean; children: ReactNode }) {
+/** The tenant's own color as a block with a building: recognisable at a glance. */
+export function TenantMark({ color, className }: { color: string; className?: string }) {
+  const tint = safeColor(color);
   return (
-    <div className="flex gap-1.5">
-      <dt>{label}</dt>
-      <dd className={cx('text-fg-3', mono && 'font-mono text-[11.5px]')}>{children}</dd>
-    </div>
-  );
-}
-
-function Block({ title, action, children }: { title: string; action?: { label: string; onClick: () => void }; children: ReactNode }) {
-  return (
-    <div className="bg-canvas px-6 py-4">
-      <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h2 className="text-[13px] font-semibold text-fg-2">{title}</h2>
-        {action && (
-          <button type="button" onClick={action.onClick} className="text-xs text-accent hover:underline">
-            {action.label}
-          </button>
-        )}
-      </div>
-      {children}
-    </div>
+    <span
+      className={cx('grid size-10 shrink-0 place-items-center rounded-lg border', className)}
+      style={{
+        backgroundColor: `color-mix(in srgb, ${tint} 16%, transparent)`,
+        borderColor: `color-mix(in srgb, ${tint} 45%, transparent)`,
+        color: tint,
+      }}
+      aria-hidden="true"
+    >
+      <Building2 className="size-5" />
+    </span>
   );
 }
 
 function Loading() {
   return (
-    <p className="flex items-center gap-2 text-xs text-muted">
+    <p className="flex items-center gap-2 py-2 text-xs text-muted">
       <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
       Laden…
     </p>
@@ -215,62 +308,71 @@ function Loading() {
 }
 
 function SessionLine({ tenant, signIn, onSignIn }: { tenant: Tenant; signIn: SignInControl; onSignIn: () => void }) {
+  let text: ReactNode;
+  let button = false;
   if (tenant.authMode !== 'delegated') {
-    return <p className="text-xs text-fg-3">Verbindt met de app-registraties JorShell-Reader en JorShell-Operator.</p>;
-  }
-  if (isSigningIn(tenant, signIn)) {
-    return <p className="text-xs text-fg-3">Bezig met aanmelden in je browser…</p>;
-  }
-  if (isSignedIn(tenant, signIn) && tenant.session) {
-    return (
-      <p className="text-xs text-fg-3">
+    text = 'Verbindt met de app-registraties JorShell-Reader en JorShell-Operator.';
+  } else if (isSigningIn(tenant, signIn)) {
+    text = 'Bezig met aanmelden in je browser…';
+  } else if (isSignedIn(tenant, signIn) && tenant.session) {
+    text = (
+      <>
         Aangemeld als <span className="font-mono text-[11.5px] text-fg-2">{tenant.session.account}</span>
         {tenant.session.access === 'change' ? ', met wijzigrechten' : ', alleen lezen'}
         {tenant.session.services.includes('exchange') ? ', met Exchange Online.' : ', zonder Exchange Online.'}
-      </p>
+      </>
     );
+  } else {
+    text = 'Niet aangemeld. Meld je aan met je beheerdersaccount om acties uit te voeren.';
+    button = true;
   }
   return (
     <div className="flex items-center justify-between gap-3">
-      <p className="text-xs text-fg-3">Niet aangemeld.</p>
-      <button
-        type="button"
-        onClick={onSignIn}
-        disabled={signIn.signingInId !== null}
-        className="h-7 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover disabled:opacity-50"
-      >
-        Aanmelden
-      </button>
+      <p className="text-xs leading-relaxed text-fg-3">{text}</p>
+      {button && (
+        <button type="button" onClick={onSignIn} disabled={signIn.signingInId !== null} className={buttonClass.primary}>
+          Aanmelden
+        </button>
+      )}
     </div>
   );
 }
 
-function AssessmentSummaryView({ summary }: { summary: AssessmentSummary }) {
-  const score = summary.summary.score;
+function AssessmentBreakdown({ summary }: { summary: AssessmentSummary }) {
   const counts = summary.summary.counts;
-  const previous = summary.comparison?.previousScore ?? null;
-  const delta = score !== null && previous !== null ? score - previous : null;
+  const categories = summary.summary.categories.filter((category) => category.score !== null);
   return (
     <div>
-      <div className="flex items-baseline gap-2">
-        <span className="font-mono text-3xl font-semibold tabular-nums">{score ?? '–'}</span>
-        <span className="text-xs text-muted">/ 100</span>
-        {delta !== null && delta !== 0 && (
-          <span className={cx('text-xs font-medium', delta > 0 ? 'text-risk-read' : 'text-risk-destructive')}>
-            {delta > 0 ? '+' : ''}
-            {delta} sinds vorige
-          </span>
-        )}
-      </div>
-      <p className="mt-1 text-xs text-subtle">
-        {formatDate(summary.finishedAt)}
-        {summary.partial && ' · niet alle onderdelen'}
-      </p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+      <dl className="grid grid-cols-3 gap-2 text-xs">
         <Count label="Niet in orde" value={counts.Fail} className="text-risk-destructive" />
         <Count label="Aandacht" value={counts.Warning} className="text-risk-change" />
         <Count label="In orde" value={counts.Pass} className="text-risk-read" />
       </dl>
+      {categories.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {categories.map((category) => (
+            <li key={category.key} className="text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="truncate text-fg-3">{category.name}</span>
+                <span className="text-fg-2 tabular-nums">{category.score}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-raised-2">
+                <div
+                  className={cx(
+                    'h-full rounded-full',
+                    scoreTone(category.score) === 'good'
+                      ? 'bg-risk-read'
+                      : scoreTone(category.score) === 'warn'
+                        ? 'bg-risk-change'
+                        : 'bg-risk-destructive',
+                  )}
+                  style={{ width: `${category.score ?? 0}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {summary.comparison && (
         <p className="mt-3 text-xs text-muted">
           {summary.comparison.new} nieuw, {summary.comparison.resolved} opgelost sinds {formatDate(summary.comparison.previousAt)}.
@@ -282,9 +384,9 @@ function AssessmentSummaryView({ summary }: { summary: AssessmentSummary }) {
 
 function Count({ label, value, className }: { label: string; value: number; className: string }) {
   return (
-    <div className="border-l-2 border-line pl-2">
+    <div className="rounded-lg bg-raised px-3 py-2">
       <dt className="text-subtle">{label}</dt>
-      <dd className={cx('font-mono text-base font-semibold tabular-nums', className)}>{value}</dd>
+      <dd className={cx('mt-0.5 text-lg font-semibold tabular-nums', className)}>{value}</dd>
     </div>
   );
 }

@@ -3,16 +3,22 @@ import {
   ClipboardCheck,
   History,
   House,
+  LayoutDashboard,
   LayoutGrid,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScrollText,
+  Settings2,
   Star,
   UserCog,
   UserSearch,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import type { View } from '../types';
 import { PRODUCTS } from '../lib/products';
+import { useLocalStorage } from '../lib/useLocalStorage';
 import { cx } from '../lib/util';
 
 interface Props {
@@ -22,7 +28,11 @@ interface Props {
   totalCount: number;
   favoriteCount: number;
   isHybrid: boolean;
+  tenantCount: number;
 }
+
+/** Products that have a screen of their own elsewhere in the navigation. */
+const OWN_PLACE = new Set(['Assessment', 'Workflows']);
 
 function sameView(a: View, b: View): boolean {
   if (a.kind !== b.kind) {
@@ -31,7 +41,11 @@ function sameView(a: View, b: View): boolean {
   return a.kind !== 'product' || (b.kind === 'product' && a.product === b.product);
 }
 
-export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isHybrid }: Props) {
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isHybrid, tenantCount }: Props) {
+  const [collapsed, setCollapsed] = useLocalStorage('jorshell.sidebarCollapsed', false, isBoolean);
+
   const item = (target: View, label: string, Icon: LucideIcon, count?: number) => {
     const active = sameView(view, target);
     return (
@@ -39,48 +53,112 @@ export function Sidebar({ view, onChange, counts, totalCount, favoriteCount, isH
         <button
           type="button"
           aria-current={active ? 'page' : undefined}
+          title={collapsed ? label : undefined}
           onClick={() => onChange(target)}
           className={cx(
-            'flex h-7.5 w-full items-center gap-2.5 rounded-md px-2 text-[13px] transition',
+            'group flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] transition',
+            collapsed ? 'justify-center px-0' : 'px-2.5',
             active ? 'bg-raised-2 font-medium text-fg' : 'text-fg-3 hover:bg-raised hover:text-fg',
           )}
         >
-          <Icon className={cx('size-4 shrink-0', active ? 'text-fg' : 'text-muted')} aria-hidden="true" />
-          <span className="flex-1 truncate text-left">{label}</span>
-          {count !== undefined && count > 0 && <span className="font-mono text-[11px] text-subtle tabular-nums">{count}</span>}
+          <Icon className={cx('size-4 shrink-0', active ? 'text-accent' : 'text-muted group-hover:text-fg-3')} aria-hidden="true" />
+          {!collapsed && (
+            <>
+              <span className="flex-1 truncate text-left">{label}</span>
+              {count !== undefined && count > 0 && <span className="text-[11px] text-subtle tabular-nums">{count}</span>}
+            </>
+          )}
+          {collapsed && <span className="sr-only">{label}</span>}
         </button>
       </li>
     );
   };
 
-  const sectionLabel = (text: string) => <div className="px-2 pt-5 pb-1 text-[11px] font-medium text-subtle">{text}</div>;
+  const section = (label: string, children: React.ReactNode) => (
+    <div className="mt-5 first:mt-0">
+      {collapsed ? (
+        <div className="mx-2 mb-2 border-t border-line" aria-hidden="true" />
+      ) : (
+        <div className="eyebrow px-2.5 pb-1.5">{label}</div>
+      )}
+      <ul className="space-y-0.5" aria-label={label}>
+        {children}
+      </ul>
+    </div>
+  );
 
   // Products without actions are left out; on-prem AD only shows on hybrid tenants.
-  const products = PRODUCTS.filter((product) => (counts[product.name] ?? 0) > 0 && (product.hybridOnly !== true || isHybrid));
+  const products = PRODUCTS.filter(
+    (product) => !OWN_PLACE.has(product.name) && (counts[product.name] ?? 0) > 0 && (product.hybridOnly !== true || isHybrid),
+  );
 
   return (
-    <nav aria-label="Navigatie" className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-line bg-panel px-2.5 py-3">
-      <ul className="space-y-px">
-        {item({ kind: 'home' }, 'Start', House)}
-        {item({ kind: 'user' }, 'Gebruiker 360°', UserSearch)}
-        {item({ kind: 'all' }, 'Alle acties', LayoutGrid, totalCount)}
-        {item({ kind: 'favorites' }, 'Favorieten', Star, favoriteCount)}
-      </ul>
+    <nav
+      aria-label="Navigatie"
+      className={cx('flex shrink-0 flex-col border-r border-line bg-panel transition-[width] duration-150', collapsed ? 'w-14' : 'w-56')}
+    >
+      <div className={cx('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')}>
+        {section(
+          'Overzicht',
+          <>
+            {item({ kind: 'home' }, 'Start', House)}
+            {tenantCount > 1 && item({ kind: 'portfolio' }, 'Alle tenants', LayoutDashboard, tenantCount)}
+          </>,
+        )}
+        {section(
+          'Werken',
+          <>
+            {item({ kind: 'user' }, 'Gebruiker 360°', UserSearch)}
+            {(counts.Workflows ?? 0) > 0 &&
+              item({ kind: 'product', product: 'Workflows' }, 'On- en offboarding', Workflow, counts.Workflows)}
+            {item({ kind: 'all' }, 'Alle acties', LayoutGrid, totalCount)}
+            {item({ kind: 'favorites' }, 'Favorieten', Star, favoriteCount)}
+          </>,
+        )}
+        {section(
+          'Acties per onderdeel',
+          products.map((product) => item({ kind: 'product', product: product.name }, product.name, product.icon, counts[product.name])),
+        )}
+        {section(
+          'Bibliotheek',
+          <>
+            {item({ kind: 'assessments' }, 'Assessments', ClipboardCheck)}
+            {item({ kind: 'packages' }, 'Pakketten', Package)}
+            {item({ kind: 'roletemplates' }, 'Functieprofielen', UserCog)}
+          </>,
+        )}
+        {section(
+          'Logboek',
+          <>
+            {item({ kind: 'history' }, 'Run-historie', History)}
+            {item({ kind: 'audit' }, 'Auditlog', ScrollText)}
+          </>,
+        )}
+      </div>
 
-      {sectionLabel('Acties per onderdeel')}
-      <ul className="space-y-px">
-        {products.map((product) => item({ kind: 'product', product: product.name }, product.name, product.icon, counts[product.name]))}
-      </ul>
-
-      {sectionLabel('Beheer')}
-      <ul className="space-y-px">
-        {item({ kind: 'assessments' }, 'Assessments', ClipboardCheck)}
-        {item({ kind: 'roletemplates' }, 'Functieprofielen', UserCog)}
-        {item({ kind: 'packages' }, 'Pakketten', Package)}
-        {item({ kind: 'history' }, 'Run-historie', History)}
-        {item({ kind: 'audit' }, 'Auditlog', ScrollText)}
-        {item({ kind: 'tenants' }, 'Tenants', Building2)}
-      </ul>
+      <div className={cx('border-t border-line py-2', collapsed ? 'px-2' : 'px-3')}>
+        <ul className="space-y-0.5">
+          {item({ kind: 'tenants' }, 'Tenantbeheer', collapsed ? Building2 : Settings2)}
+          <li>
+            <button
+              type="button"
+              onClick={() => setCollapsed((value) => !value)}
+              title={collapsed ? 'Zijbalk uitklappen' : undefined}
+              className={cx(
+                'flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] text-muted transition hover:bg-raised hover:text-fg',
+                collapsed ? 'justify-center' : 'px-2.5',
+              )}
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="size-4" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="size-4" aria-hidden="true" />
+              )}
+              {collapsed ? <span className="sr-only">Zijbalk uitklappen</span> : 'Zijbalk inklappen'}
+            </button>
+          </li>
+        </ul>
+      </div>
     </nav>
   );
 }

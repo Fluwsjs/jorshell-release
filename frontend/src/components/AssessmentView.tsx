@@ -15,6 +15,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
+import { HeaderIcon } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -132,11 +133,12 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
 
   return (
     <section aria-label="Assessments" className="flex min-w-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-line/60 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
+        <HeaderIcon icon={ClipboardCheck} />
         <div className="mr-auto min-w-0">
-          <h1 className="truncate text-base font-semibold text-fg">Assessments</h1>
-          <p className="text-xs text-muted">
-            {tenant.displayName} · alleen-lezen controles · rapporten in data/{tenant.id}/assessments
+          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Assessments</h1>
+          <p className="mt-0.5 text-[13px] text-muted">
+            {tenant.displayName} · controles die alleen lezen, met rapport in HTML, Excel en JSON
           </p>
         </div>
         <button
@@ -168,8 +170,8 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment }: Props) {
         </EmptyState>
       ) : list.items.length === 0 ? (
         <EmptyState icon={ClipboardCheck} title={`Nog geen assessment voor ${tenant.displayName}`}>
-          Start een assessment met <strong className="text-fg-2">Nieuw assessment</strong>. Het controleert identiteit, Conditional
-          Access, apps, licenties, Exchange, Intune, SharePoint en Secure Score, en wijzigt niets.
+          Start een assessment met <strong className="text-fg-2">Nieuw assessment</strong>. Het controleert identiteit, Conditional Access,
+          apps, licenties, Exchange, Intune, SharePoint en Secure Score, en wijzigt niets.
         </EmptyState>
       ) : (
         <div className="flex min-h-0 flex-1">

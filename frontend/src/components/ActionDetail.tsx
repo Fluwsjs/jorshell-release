@@ -342,15 +342,15 @@ function ActionForm({
 
   return (
     <>
-      <div className="border-b border-line/60 px-5 py-4">
+      <div className="border-b border-line px-5 pt-5 pb-4">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[15px] leading-snug font-semibold text-fg">{action.name}</h2>
+          <h2 className="text-lg leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
           <RiskBadge risk={action.risk} className="mt-0.5" />
         </div>
         <p className="mt-1 truncate text-xs text-subtle">
           {action.product} · {action.category} · <code className="font-mono">{action.id}</code>
         </p>
-        <p className="mt-2.5 text-sm leading-relaxed text-fg-3">{action.description}</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-fg-3">{action.description}</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {action.services.map((service) => (
             <span key={service} className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">

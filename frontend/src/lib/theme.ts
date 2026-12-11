@@ -28,8 +28,8 @@ export const THEME_LABEL: Record<ThemeChoice, string> = {
   dark: 'Thema: donker',
 };
 
-/** The chosen theme (light, dark or following Windows) and a function that cycles through them. */
-export function useTheme(): [ThemeChoice, () => void] {
+/** The chosen theme (light, dark or following Windows), a function that cycles through them, and a setter. */
+export function useTheme(): [ThemeChoice, () => void, (choice: ThemeChoice) => void] {
   const [choice, setChoice] = useState<ThemeChoice>(readChoice);
 
   useEffect(() => {
@@ -45,5 +45,5 @@ export function useTheme(): [ThemeChoice, () => void] {
   }, [choice]);
 
   const cycle = useCallback(() => setChoice((current) => NEXT[current]), []);
-  return [choice, cycle];
+  return [choice, cycle, setChoice];
 }

@@ -13,6 +13,8 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
+import { HeaderIcon } from './ui';
+import { personName } from '../lib/util';
 import { api } from '../api';
 import type { ActionManifest, AuditEntry, AuditKind, AuditPage, AuditResult, ChangeStatus, Tenant } from '../types';
 import { cx, formatDuration } from '../lib/util';
@@ -128,16 +130,16 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
   const actionName = (entry: AuditEntry) => actions.find((a) => a.id === entry.action)?.name ?? ADMIN_ACTIONS[entry.action] ?? entry.action;
   const tenantOf = (id: string | null) => (id ? tenants.find((t) => t.id === id) : undefined);
 
-  const selectClass =
-    'h-8 rounded-md border border-line bg-canvas px-2 text-xs text-fg-2 focus:border-accent/70 focus:outline-none';
+  const selectClass = 'h-8 rounded-md border border-line bg-canvas px-2 text-xs text-fg-2 focus:border-accent/70 focus:outline-none';
 
   return (
     <section aria-label="Auditlog" className="flex min-w-0 flex-1 flex-col">
-      <div className="border-b border-line/60 px-5 py-3">
+      <div className="border-b border-line bg-canvas px-6 pt-5 pb-4">
         <div className="flex items-center gap-3">
+          <HeaderIcon icon={ScrollText} />
           <div className="mr-auto min-w-0">
-            <h1 className="truncate text-base font-semibold text-fg">Auditlog</h1>
-            <p className="text-xs text-muted">Elke run, preview, weigering en beheeractie · data/audit · parameters zonder geheimen</p>
+            <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Auditlog</h1>
+            <p className="mt-0.5 text-[13px] text-muted">Elke run, preview, weigering en beheeractie, met wie en waar · zonder geheimen</p>
           </div>
           <button
             type="button"
@@ -290,7 +292,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey }: Props) 
                           {entry.durationMs === null || entry.durationMs === undefined ? '–' : formatDuration(entry.durationMs)}
                         </td>
                         <td className="border-b border-raised px-3 py-1.5 text-muted" title={`${entry.user} op ${entry.computer}`}>
-                          <span className="block max-w-36 truncate">{entry.user.split('\\').pop()}</span>
+                          <span className="block max-w-36 truncate">{personName(entry.user)}</span>
                         </td>
                         <td className="max-w-96 border-b border-raised px-3 py-1.5 text-fg-3">
                           <span className="line-clamp-2 break-words">{entry.detail ?? ''}</span>

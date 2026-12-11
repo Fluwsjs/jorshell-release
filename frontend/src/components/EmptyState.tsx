@@ -3,22 +3,26 @@ import type { LucideIcon } from 'lucide-react';
 import { cx } from '../lib/util';
 
 interface Props {
-  /** Kept for callers; the empty state shows text only, with the icon small beside the title. */
   icon: LucideIcon;
   title: string;
   children?: ReactNode;
+  /** A button or link that solves the emptiness, e.g. "Nieuw assessment". */
+  action?: ReactNode;
+  /** Compact: inside a card or a narrow panel. */
+  compact?: boolean;
   className?: string;
 }
 
-/** A quiet message where there is nothing to show yet: what is missing and what to do. */
-export function EmptyState({ icon: Icon, title, children, className }: Props) {
+/** Where there is nothing to show yet: what is missing and what to do, centered. */
+export function EmptyState({ icon: Icon, title, children, action, compact = false, className }: Props) {
   return (
-    <div className={cx('px-6 py-8', className)}>
-      <p className="flex items-center gap-2 text-[13px] font-medium text-fg-2">
-        <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />
-        {title}
-      </p>
-      {children && <div className="mt-1 max-w-md pl-6 text-xs leading-relaxed text-muted">{children}</div>}
+    <div className={cx('flex flex-col items-center text-center', compact ? 'px-4 py-6' : 'px-6 py-16', className)}>
+      <span className={cx('grid place-items-center rounded-xl border border-line bg-raised text-muted', compact ? 'size-9' : 'size-11')}>
+        <Icon className={compact ? 'size-4' : 'size-5'} aria-hidden="true" />
+      </span>
+      <p className={cx('mt-3 font-semibold text-fg-2', compact ? 'text-[13px]' : 'text-sm')}>{title}</p>
+      {children && <div className="mt-1 max-w-md text-xs leading-relaxed text-muted">{children}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

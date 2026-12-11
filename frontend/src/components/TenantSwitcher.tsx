@@ -45,9 +45,9 @@ export function TenantSwitcher({ tenants, active, onSelect, onManage }: Props) {
         aria-expanded={open}
         aria-label={`Actieve tenant: ${active.displayName}. Klik om te wisselen.`}
         onClick={() => setOpen((value) => !value)}
-        className="tenant-tint tenant-border flex h-10 min-w-64 items-center gap-2.5 rounded-lg border pr-2 pl-2.5 text-left transition hover:brightness-125"
+        className="tenant-tint tenant-border flex h-9 min-w-56 items-center gap-2.5 rounded-lg border pr-2 pl-1.5 text-left transition hover:brightness-125"
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-(--tenant)/20 text-(--tenant)">
+        <span className="grid size-6.5 shrink-0 place-items-center rounded-md bg-(--tenant)/20 text-(--tenant)">
           <Building2 className="size-4" aria-hidden="true" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
@@ -55,18 +55,14 @@ export function TenantSwitcher({ tenants, active, onSelect, onManage }: Props) {
           <span className="truncate text-[11px] text-muted">{active.primaryDomain}</span>
         </span>
         {active.isHybrid && (
-          <span className="rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-fg-3 uppercase">
-            Hybride
-          </span>
+          <span className="rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-fg-3 uppercase">Hybride</span>
         )}
         <ChevronDown className={cx('size-4 text-muted transition', open && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-40 mt-1.5 w-80 overflow-hidden rounded-lg border border-line bg-raised shadow-2xl shadow-black/50">
-          <div className="px-3 pt-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-subtle uppercase">
-            Tenant kiezen
-          </div>
+        <div className="absolute top-full left-0 z-40 mt-1.5 w-80 overflow-hidden rounded-xl border border-line bg-card shadow-(--shadow-pop)">
+          <div className="px-3 pt-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-subtle uppercase">Tenant kiezen</div>
           <ul role="listbox" aria-label="Tenants">
             {tenants.map((tenant) => {
               const selected = tenant.id === active.id;
@@ -85,10 +81,7 @@ export function TenantSwitcher({ tenants, active, onSelect, onManage }: Props) {
                       selected ? 'bg-raised-2' : 'hover:bg-raised-2/70',
                     )}
                   >
-                    <span
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: safeColor(tenant.accentColor) }}
-                    />
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
                       <span className="truncate text-[13px] font-medium text-fg">{tenant.displayName}</span>
                       <span className="truncate text-[11px] text-muted">{tenant.primaryDomain}</span>

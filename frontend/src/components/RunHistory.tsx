@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { History, LoaderCircle, RefreshCw, RotateCcw, TriangleAlert } from 'lucide-react';
+import { HeaderIcon, RunStatusBadge } from './ui';
 import { api } from '../api';
 import type { ActionManifest, ChangeSummary, RunRecord, Tenant } from '../types';
 import { cx, formatDuration } from '../lib/util';
 import { RiskBadge, WhatIfBadge } from './Badges';
 import { EmptyState } from './EmptyState';
-import { RunStatusIcon, runStatusLabel } from './ResultPanel';
 
 interface Props {
   tenant: Tenant;
@@ -76,10 +76,11 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
 
   return (
     <section aria-label="Run-historie" className="flex min-w-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-line/60 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-6 pt-5 pb-4">
+        <HeaderIcon icon={History} />
         <div className="mr-auto min-w-0">
-          <h1 className="truncate text-base font-semibold text-fg">Run-historie</h1>
-          <p className="text-xs text-muted">{tenant.displayName} · web en console · de laatste 200 runs</p>
+          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight text-fg">Run-historie</h1>
+          <p className="mt-0.5 text-[13px] text-muted">{tenant.displayName} · uit de app en de console · de laatste 200 runs</p>
         </div>
         <button
           type="button"
@@ -153,11 +154,10 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                       </span>
                     </td>
                     <td className="border-b border-raised px-3 py-1.5 whitespace-nowrap">
-                      <span className="flex items-center gap-1.5 text-fg-3" title={run.error ?? undefined}>
-                        <RunStatusIcon status={run.status} />
-                        {runStatusLabel(run.status)}
+                      <span title={run.error ?? undefined}>
+                        <RunStatusBadge status={run.status} />
                       </span>
-                      {changes && <span className="block pl-5 text-[11px] text-subtle">{changes}</span>}
+                      {changes && <span className="mt-0.5 block text-[11px] text-subtle">{changes}</span>}
                     </td>
                     <td className="border-b border-raised px-3 py-1.5 text-right text-fg-3 tabular-nums">
                       {run.rowCount === null ? '–' : run.rowCount.toLocaleString('nl-NL')}
@@ -166,10 +166,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                       {run.durationMs === null ? '–' : formatDuration(run.durationMs)}
                     </td>
                     <td className="border-b border-raised px-3 py-1.5 text-muted">{run.source === 'console' ? 'Console' : 'Web'}</td>
-                    <td
-                      className="border-b border-raised px-3 py-1.5 text-muted"
-                      title={`${run.account ?? run.user} op ${run.computer}`}
-                    >
+                    <td className="border-b border-raised px-3 py-1.5 text-muted" title={`${run.account ?? run.user} op ${run.computer}`}>
                       {/* A table cell ignores max-width, so the block inside truncates. DOMAIN\user shows as user. */}
                       <span className="block max-w-40 truncate">{run.account ?? run.user.split('\\').pop()}</span>
                     </td>

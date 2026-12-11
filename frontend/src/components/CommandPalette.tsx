@@ -11,6 +11,7 @@ import {
   Star,
   UserCog,
   UserSearch,
+  LayoutDashboard,
   Package,
   type LucideIcon,
 } from 'lucide-react';
@@ -88,6 +89,7 @@ export function CommandPalette({ open, onClose, actions, tenants, activeTenantId
     }
     const views: { view: View; label: string; icon: LucideIcon }[] = [
       { view: { kind: 'home' }, label: 'Start', icon: House },
+      { view: { kind: 'portfolio' }, label: 'Alle tenants', icon: LayoutDashboard },
       { view: { kind: 'user' }, label: 'Gebruiker 360°', icon: UserSearch },
       { view: { kind: 'all' }, label: 'Alle acties', icon: LayoutGrid },
       { view: { kind: 'favorites' }, label: 'Favorieten', icon: Star },

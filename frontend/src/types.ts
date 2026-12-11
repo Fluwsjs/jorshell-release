@@ -409,6 +409,7 @@ export type ExportFormat = 'csv' | 'xlsx' | 'json';
 
 export type View =
   | { kind: 'home' }
+  | { kind: 'portfolio' }
   | { kind: 'packages' }
   | { kind: 'user'; user?: string }
   | { kind: 'all' }
