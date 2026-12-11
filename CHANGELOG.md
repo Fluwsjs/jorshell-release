@@ -3,6 +3,14 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.15.1
+
+- De installatie zet JorShell ook op het bureaublad. Gooi je dat icoon weg, dan komt het bij
+  een update niet terug.
+- Opgelost: een nieuwe installatie van 0.15.0 stopte met een fout en maakte geen snelkoppeling
+  in het Startmenu. Ook werd een oude snelkoppeling niet bijgewerkt als er geen kopie op de
+  taakbalk of het bureaublad stond.
+
 ## 0.15.0
 
 - JorShell opent in een eigen venster met eigen taakbalkknop, zonder tabbladen of adresbalk.

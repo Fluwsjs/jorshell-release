@@ -17,7 +17,7 @@
     Started from the Start menu without a console window: a problem at the start is shown in
     a message box. JorShell stops when its window is closed.
 .PARAMETER InstallShortcut
-    Only create or update the Start menu shortcut (Install-JorShell.ps1 uses this).
+    Only create or update the shortcuts in the Start menu and on the desktop (Install-JorShell.ps1 uses this).
 .EXAMPLE
     & "$env:LOCALAPPDATA\JorShell\JorShell.ps1"
 #>
@@ -67,6 +67,10 @@ function Get-HiddenStart {
 }
 
 function Install-StartMenuShortcut {
+    param(
+        # Also put one on the desktop: only when installing, so a removed one does not come back.
+        [switch]$Desktop
+    )
     # The icon lives next to this launcher: app\<version> is removed after later updates.
     $version = Get-VersionFromFile $currentFile
     $icon = Join-Path $installHome 'JorShell.ico'
@@ -77,8 +81,10 @@ function Install-StartMenuShortcut {
     $wsh = New-Object -ComObject WScript.Shell
     # Copies pinned to the taskbar or put on the desktop keep their old console start unless rewritten too.
     $copies = @(Get-ChildItem -LiteralPath $shortcutCopyFolders -Filter '*.lnk' -File -ErrorAction SilentlyContinue |
-            Where-Object { $wsh.CreateShortcut($_.FullName).Arguments.Contains($PSCommandPath, [StringComparison]::OrdinalIgnoreCase) })
-    foreach ($path in @($shortcutPath) + @($copies.FullName)) {
+            Where-Object { $wsh.CreateShortcut($_.FullName).Arguments.Contains($PSCommandPath, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object FullName)
+    $paths = @($shortcutPath) + $copies + @(if ($Desktop) { Join-Path $desktopFolder 'JorShell.lnk' }) | Select-Object -Unique
+    foreach ($path in $paths) {
         $shortcut = $wsh.CreateShortcut($path)
         $shortcut.TargetPath = $start.FilePath
         $shortcut.Arguments = $start.ArgumentList
@@ -100,9 +106,10 @@ function Show-StartError {
 
 $pwsh = (Get-Process -Id $PID).Path
 $shortcutPath = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)) 'JorShell.lnk'
-$shortcutCopyFolders = @((Join-Path $env:APPDATA 'Microsoft' 'Internet Explorer' 'Quick Launch' 'User Pinned' 'TaskBar'), [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory))
+$desktopFolder = [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
+$shortcutCopyFolders = @((Join-Path $env:APPDATA 'Microsoft' 'Internet Explorer' 'Quick Launch' 'User Pinned' 'TaskBar'), $desktopFolder)
 if ($InstallShortcut) {
-    Install-StartMenuShortcut
+    Install-StartMenuShortcut -Desktop
     return
 }
 # A shortcut of an older version opens a console: give it the windowless start.

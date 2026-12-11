@@ -41,10 +41,10 @@ het uit met `pwsh -NoProfile -File "$HOME\Downloads\Install-JorShell.ps1" -Start
 
 Het installatiescript controleert de handtekening van de release en de SHA-256 van het pakket. Daarna
 installeert het JorShell voor jouw account in `%LOCALAPPDATA%\JorShell`, met de geteste
-versies van de modules uit `config/modules.json`. JorShell komt in het Startmenu. Je hebt geen
+versies van de modules uit `config/modules.json`. JorShell komt in het Startmenu en op het bureaublad. Je hebt geen
 beheerdersrechten nodig.
 
-Vanuit het Startmenu opent JorShell in een eigen venster (Microsoft Edge in app-modus, met een
+Vanuit het Startmenu of het bureaublad opent JorShell in een eigen venster (Microsoft Edge in app-modus, met een
 eigen profiel in `data\browser` waarin niet wordt aangemeld of gesynchroniseerd), zonder
 consolevenster. Sluit je het venster, dan stopt JorShell. Lukt het starten niet, dan zie je een
 melding; de volledige fout staat in `data\logs\start-error.txt`. Zonder Edge of Chrome opent je
@@ -74,8 +74,8 @@ Bijwerken kan niet zolang er een run loopt. Elke update komt in het auditlog
 & "$env:LOCALAPPDATA\JorShell\JorShell.ps1" -Rollback
 ```
 
-**Verwijderen:** sluit JorShell, verwijder `%LOCALAPPDATA%\JorShell` en de snelkoppeling in het
-Startmenu.
+**Verwijderen:** sluit JorShell, verwijder `%LOCALAPPDATA%\JorShell` en de snelkoppelingen in het
+Startmenu en op het bureaublad.
 
 ## Een release uitbrengen
 

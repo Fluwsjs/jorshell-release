@@ -23,7 +23,7 @@
 .PARAMETER InstallPath
     Installation folder. Default: %LOCALAPPDATA%\JorShell.
 .PARAMETER NoShortcut
-    Do not add JorShell to the Start menu.
+    Do not add JorShell to the Start menu and the desktop.
 .PARAMETER SkipModules
     Do not install PowerShell modules.
 .PARAMETER Start
@@ -163,15 +163,22 @@ $launcher = Join-Path $InstallPath 'JorShell.ps1'
 if (-not $NoShortcut) {
     # The launcher makes the shortcut: it opens JorShell in its own window, without a console.
     & (Get-Process -Id $PID).Path -NoProfile -File $launcher -InstallShortcut
-    if ($LASTEXITCODE -ne 0) { throw 'De snelkoppeling in het Startmenu is niet gemaakt.' }
-    Write-Host '  JorShell staat in het Startmenu.' -ForegroundColor Green
+    if ($LASTEXITCODE -ne 0) { throw 'De snelkoppelingen in het Startmenu en op het bureaublad zijn niet gemaakt.' }
+    Write-Host '  JorShell staat in het Startmenu en op het bureaublad.' -ForegroundColor Green
 }
 
 Write-Host ''
-$how = if ($NoShortcut) { 'Starten met' } else { 'Starten: Startmenu > JorShell, of' }
-Write-Host "  JorShell $version is geïnstalleerd. $how" -ForegroundColor Green
-Write-Host "    pwsh -NoProfile -File `"$launcher`""
+if ($NoShortcut) {
+    Write-Host "  JorShell $version is geïnstalleerd. Starten met" -ForegroundColor Green
+    Write-Host "    pwsh -NoProfile -File `"$launcher`""
+}
+else {
+    Write-Host "  JorShell $version is geïnstalleerd. Starten: Startmenu of bureaublad > JorShell." -ForegroundColor Green
+}
 Write-Host ''
 if ($Start) {
-    & (Get-Process -Id $PID).Path -NoProfile -File $launcher
+    # Through the shortcut when there is one: the JorShell window without a console.
+    $shortcut = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)) 'JorShell.lnk'
+    if (-not $NoShortcut -and (Test-Path -LiteralPath $shortcut)) { Start-Process -FilePath $shortcut }
+    else { & (Get-Process -Id $PID).Path -NoProfile -File $launcher }
 }

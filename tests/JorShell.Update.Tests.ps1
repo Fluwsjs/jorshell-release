@@ -287,3 +287,57 @@ Describe 'Repository checkout' {
         }
     }
 }
+
+Describe 'Launcher shortcuts' {
+    BeforeAll {
+        $launcherHome = Join-Path $TestDrive 'launcher'
+        $null = New-Item -ItemType Directory -Force -Path (Join-Path $launcherHome 'app' '1.0.0' 'install'), (Join-Path $launcherHome 'pinned'), (Join-Path $launcherHome 'Desktop')
+        Copy-Item -LiteralPath (Join-Path $repoRoot 'install' 'JorShell.ico') -Destination (Join-Path $launcherHome 'app' '1.0.0' 'install')
+        Set-Content -LiteralPath (Join-Path $launcherHome 'app' '1.0.0' 'Start-JorShell.ps1') -Value 'exit 0'
+        Set-Content -LiteralPath (Join-Path $launcherHome 'app' 'current.txt') -Value '1.0.0' -NoNewline
+        # The launcher with its Start menu, taskbar and desktop folders inside the test drive.
+        $source = Get-Content -LiteralPath (Join-Path $repoRoot 'install' 'JorShell.ps1') -Raw
+        $redirected = $source -replace '(?m)^\$shortcutPath = .*$', '$shortcutPath = Join-Path $installHome ''JorShell.lnk''' `
+            -replace '(?m)^\$desktopFolder = .*$', '$desktopFolder = Join-Path $installHome ''Desktop''' `
+            -replace '(?m)^\$shortcutCopyFolders = .*$', '$shortcutCopyFolders = @((Join-Path $installHome ''pinned''), $desktopFolder)'
+        ([regex]::Matches($redirected, '(?m)^\$(shortcutPath|desktopFolder|shortcutCopyFolders) = .*installHome')).Count | Should -Be 3
+        $launcher = Join-Path $launcherHome 'JorShell.ps1'
+        Set-Content -LiteralPath $launcher -Value $redirected -NoNewline
+        $pwsh = (Get-Process -Id $PID).Path
+        $wsh = New-Object -ComObject WScript.Shell
+        $startMenu = Join-Path $launcherHome 'JorShell.lnk'
+        $desktop = Join-Path $launcherHome 'Desktop' 'JorShell.lnk'
+        $pinned = Join-Path $launcherHome 'pinned' 'JorShell.lnk'
+    }
+
+    It 'puts JorShell in the Start menu and on the desktop at install, started without a console' {
+        & $pwsh -NoProfile -File $launcher -InstallShortcut
+        $LASTEXITCODE | Should -Be 0
+        foreach ($path in $startMenu, $desktop) {
+            Test-Path -LiteralPath $path | Should -BeTrue
+            $link = $wsh.CreateShortcut($path)
+            $link.TargetPath | Should -BeLike '*\conhost.exe'
+            $link.Arguments | Should -BeLike "*-WindowStyle Hidden -File `"$launcher`" -Hidden"
+        }
+    }
+
+    It 'updates old shortcuts and pinned copies at a start, but brings no removed desktop shortcut back' {
+        Remove-Item -LiteralPath $desktop
+        foreach ($path in $startMenu, $pinned) {
+            $old = $wsh.CreateShortcut($path)
+            $old.TargetPath = $pwsh
+            $old.Arguments = "-NoProfile -File `"$launcher`""
+            $old.Save()
+        }
+        $other = $wsh.CreateShortcut((Join-Path $launcherHome 'pinned' 'Kladblok.lnk'))
+        $other.TargetPath = Join-Path $env:SystemRoot 'notepad.exe'
+        $other.Save()
+
+        & $pwsh -NoProfile -File $launcher
+        $LASTEXITCODE | Should -Be 0
+        $wsh.CreateShortcut($startMenu).Arguments | Should -BeLike '*-Hidden'
+        $wsh.CreateShortcut($pinned).Arguments | Should -BeLike '*-Hidden'
+        $wsh.CreateShortcut((Join-Path $launcherHome 'pinned' 'Kladblok.lnk')).TargetPath | Should -BeLike '*\notepad.exe'
+        Test-Path -LiteralPath $desktop | Should -BeFalse
+    }
+}
