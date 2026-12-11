@@ -32,6 +32,7 @@ BeforeAll {
             'setup/JorShell.Setup.psm1'          = '# setup'
             'install/JorShell.ps1'               = '# launcher'
             'install/Install-JorShell.ps1'       = "param(`$Repository = '__JORSHELL_REPOSITORY__', `$PublicKey = '__JORSHELL_PUBLIC_KEY__')"
+            'install/JorShell-Setup.cmd'         = "@echo off`nset `"REPO=__JORSHELL_REPOSITORY__`""
             'config/app-permissions.json'        = '{}'
             'config/modules.json'                = '{ "modules": [] }'
             'config/release-key.json'            = (@{ publicKey = $PublicKey } | ConvertTo-Json)
@@ -98,7 +99,7 @@ Describe 'Release package' {
         Test-Path (Join-Path $unpacked 'frontend' 'dist' 'index.html') | Should -BeTrue
         Test-Path (Join-Path $unpacked 'install' 'JorShell.ps1') | Should -BeTrue
         Test-Path (Join-Path $unpacked 'config' 'release-key.json') | Should -BeTrue
-        foreach ($secret in 'config/tenants.json', 'config/jorshell.json', 'data', 'tests', 'frontend/src', 'install/Install-JorShell.ps1') {
+        foreach ($secret in 'config/tenants.json', 'config/jorshell.json', 'data', 'tests', 'frontend/src', 'install/Install-JorShell.ps1', 'install/JorShell-Setup.cmd') {
             Test-Path (Join-Path $unpacked $secret) | Should -BeFalse -Because "$secret hoort niet in een release"
         }
         $release = Get-Content (Join-Path $unpacked 'release.json') -Raw | ConvertFrom-Json
@@ -130,6 +131,10 @@ Describe 'Release package' {
         $installer | Should -Match ([regex]::Escape("'jorraah/jorshell'"))
         $installer | Should -Match ([regex]::Escape($keys.PublicKey))
         $installer | Should -Not -Match '__JORSHELL_'
+        $setup = [System.IO.File]::ReadAllText($built.Setup)
+        $setup | Should -Match 'REPO=jorraah/jorshell'
+        $setup | Should -Not -Match '__JORSHELL_'
+        $setup | Should -Not -Match '[^\r]\n'
     }
 
     It 'refuses to build without a public key' {

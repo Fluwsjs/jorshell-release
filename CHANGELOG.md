@@ -3,6 +3,10 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.12.1
+
+- Installeren met een dubbelklik: JorShell-Setup.cmd regelt PowerShell 7 en installeert JorShell.
+
 ## 0.12.0
 
 - JorShell is te installeren met één script en werkt zichzelf bij vanaf GitHub, na een klik.

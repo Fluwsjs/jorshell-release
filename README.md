@@ -14,7 +14,7 @@ Microsoft 365, Entra ID, Intune, Exchange Online en on-prem AD over meerdere ten
   (`New-JorAction` maakt hem voor je aan). De logica zit in PowerShell-modules die ook zonder
   webapp werken.
 
-Versie 0.12, met 35 acties. Alles draait op je eigen computer: de server luistert alleen op `127.0.0.1`, er is
+Versie 0.12.1, met 35 acties. Alles draait op je eigen computer: de server luistert alleen op `127.0.0.1`, er is
 geen telemetrie en JorShell praat alleen met Microsoft-API's, en met GitHub om updates op te halen.
 
 **Inhoud:** [Installeren voor collega's](#installeren-en-bijwerken) · [Vanuit de repository](#installatie-en-starten) ·
@@ -26,18 +26,20 @@ geen telemetrie en JorShell praat alleen met Microsoft-API's, en met GitHub om u
 
 ## Installeren en bijwerken
 
-Voor wie JorShell gebruikt, niet ontwikkelt. Nodig: Windows en PowerShell 7.4 of nieuwer
-(`winget install Microsoft.PowerShell`). Node.js en Git zijn niet nodig.
+Voor wie JorShell gebruikt, niet ontwikkelt. Nodig: Windows 10 of 11. Node.js en Git zijn niet nodig.
 
-1. Download `Install-JorShell.ps1` van de nieuwste release:
-   `https://github.com/<eigenaar>/<repo>/releases/latest`.
-2. Voer het uit in PowerShell 7:
+1. Download **JorShell-Setup.cmd**:
+   <https://github.com/Fluwsjs/jorshell-release/releases/latest/download/JorShell-Setup.cmd>
+2. Dubbelklik erop. Toont Windows *Beveiligingswaarschuwing*, kies dan **Uitvoeren**.
 
-   ```powershell
-   pwsh -NoProfile -File "$HOME\Downloads\Install-JorShell.ps1" -Start
-   ```
+Staat PowerShell 7 er nog niet op, dan biedt het bestand aan om het met winget te installeren;
+daarvoor vraagt Windows om beheerdersrechten. Daarna haalt het `Install-JorShell.ps1` van de
+nieuwste release op en start JorShell in een eigen venster.
 
-Het script controleert de handtekening van de release en de SHA-256 van het pakket. Daarna
+Liever zonder het .cmd-bestand? Download `Install-JorShell.ps1` van dezelfde releasepagina en voer
+het uit met `pwsh -NoProfile -File "$HOME\Downloads\Install-JorShell.ps1" -Start`.
+
+Het installatiescript controleert de handtekening van de release en de SHA-256 van het pakket. Daarna
 installeert het JorShell voor jouw account in `%LOCALAPPDATA%\JorShell`, met de geteste
 versies van de modules uit `config/modules.json`. JorShell komt in het Startmenu. Je hebt geen
 beheerdersrechten nodig.

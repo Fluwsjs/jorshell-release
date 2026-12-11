@@ -84,7 +84,9 @@ jobs:
           JORSHELL_RELEASE_KEY: ${{ secrets.JORSHELL_RELEASE_KEY }}
         run: |
           $result = ./build/New-JorShellRelease.ps1 -OutputPath out -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA
-          (Get-Content out/release-manifest.json -Raw | ConvertFrom-Json).notes | Set-Content out-notes.md
+          $notes = (Get-Content out/release-manifest.json -Raw | ConvertFrom-Json).notes
+          $install = "## Installeren`n`nDownload **JorShell-Setup.cmd** hieronder en dubbelklik erop. Het regelt PowerShell 7 en installeert JorShell voor jouw account, zonder beheerdersrechten. Bestaande installaties werken zichzelf bij via de melding rechtsboven in JorShell."
+          "$install`n`n## Nieuw in deze versie`n`n$notes" | Set-Content out-notes.md
           $result | Format-List
 
       - name: Release publiceren

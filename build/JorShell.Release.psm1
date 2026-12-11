@@ -122,7 +122,7 @@ function Get-JorReleaseSignature {
 function New-JorReleasePackage {
     <#
     .SYNOPSIS
-        Builds JorShell-<version>.zip, release-manifest.json(.sig) and Install-JorShell.ps1 in OutputPath.
+        Builds JorShell-<version>.zip, release-manifest.json(.sig), Install-JorShell.ps1 and JorShell-Setup.cmd in OutputPath.
     .DESCRIPTION
         Copies only the files of $ReleaseIncludes, adds release.json (version, repository,
         commit), zips them and writes the manifest with size and SHA-256. With PrivateKey the
@@ -219,12 +219,18 @@ function New-JorReleasePackage {
         $installerFile = Join-Path $OutputPath 'Install-JorShell.ps1'
         Set-Content -LiteralPath $installerFile -Value $installer -Encoding utf8BOM -NoNewline
 
+        # Double-click installer for colleagues: finds PowerShell 7 and runs Install-JorShell.ps1.
+        $setup = (Get-Content -LiteralPath (Join-Path $Root 'install' 'JorShell-Setup.cmd') -Raw).Replace('__JORSHELL_REPOSITORY__', $Repository)
+        $setupFile = Join-Path $OutputPath 'JorShell-Setup.cmd'
+        Set-Content -LiteralPath $setupFile -Value ($setup -replace '\r?\n', "`r`n") -Encoding ascii -NoNewline
+
         [pscustomobject]@{
             Version   = $version
             Package   = $zip
             Manifest  = $manifestFile
             Signature = $signatureFile
             Installer = $installerFile
+            Setup     = $setupFile
         }
     }
     finally {

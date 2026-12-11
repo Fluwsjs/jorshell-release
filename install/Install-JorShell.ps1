@@ -173,7 +173,8 @@ if (-not $NoShortcut) {
 }
 
 Write-Host ''
-Write-Host "  JorShell $version is geïnstalleerd. Starten: Startmenu > JorShell, of" -ForegroundColor Green
+$how = if ($NoShortcut) { 'Starten met' } else { 'Starten: Startmenu > JorShell, of' }
+Write-Host "  JorShell $version is geïnstalleerd. $how" -ForegroundColor Green
 Write-Host "    pwsh -NoProfile -File `"$launcher`""
 Write-Host ''
 if ($Start) {
