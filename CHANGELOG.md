@@ -3,6 +3,13 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.22.1
+
+- Is een run klaar, dan zie je dat even in de bovenbalk, ook op een ander scherm: Gereed of
+  Mislukt met de naam van de actie. Klik erop om de run te openen.
+- Spring je naar een bevinding of naar een blok in Gebruiker 360, dan licht dat even op, zodat
+  je ziet waar je bent.
+
 ## 0.22.0
 
 - Start is rustiger: banner, kop en inhoud staan op een lijn, en de kaart Laatste assessment

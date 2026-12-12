@@ -7,6 +7,20 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 const FALLBACK_TENANT_COLOR = '#8DA1BF';
 
 /** Tenant colors come from configuration: only accept #RRGGBB to keep CSS injection out. */
+/** Lights up the spot a jump lands on once (.flash in index.css); again on the next jump. */
+export function flash(element: HTMLElement | null) {
+  if (!element) return;
+  element.classList.remove('flash');
+  void element.offsetWidth; // restarts the animation when it still runs
+  element.classList.add('flash');
+  const done = (event: AnimationEvent) => {
+    if (event.target !== element) return; // an animation inside it
+    element.classList.remove('flash');
+    element.removeEventListener('animationend', done);
+  };
+  element.addEventListener('animationend', done);
+}
+
 export function safeColor(color: string | undefined): string {
   return color && HEX_COLOR.test(color) ? color : FALLBACK_TENANT_COLOR;
 }

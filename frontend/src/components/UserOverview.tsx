@@ -30,7 +30,7 @@ import type {
 } from '../types';
 import { formatDate, formatDateTime } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
-import { cx } from '../lib/util';
+import { cx, flash } from '../lib/util';
 import { DirectoryPicker } from './DirectoryPicker';
 import { EmptyState } from './EmptyState';
 import { RESULTS } from './AuditLog';
@@ -627,12 +627,14 @@ function StatusTile({ tile }: { tile: Tile }) {
     <button
       type="button"
       title={tile.hint}
-      onClick={() =>
-        document.getElementById(tile.target)?.scrollIntoView({
+      onClick={() => {
+        const element = document.getElementById(tile.target);
+        element?.scrollIntoView({
           behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
           block: 'start',
-        })
-      }
+        });
+        flash(element);
+      }}
       className={cx('lift min-w-0 rounded-lg border px-3 py-2 text-left transition hover:border-line-strong', tone.box)}
     >
       <span className="block truncate text-[11px] text-muted">{tile.label}</span>

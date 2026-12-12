@@ -27,7 +27,7 @@ import type {
   FindingStatus,
   Tenant,
 } from '../types';
-import { cx, formatDuration } from '../lib/util';
+import { cx, flash, formatDuration } from '../lib/util';
 import { EmptyState } from './EmptyState';
 import { ErrorState, ListSkeleton } from './Table';
 
@@ -308,7 +308,11 @@ function AssessmentReport({
     setCategory(null);
     setSearch('');
     setOpenIds((current) => new Set(current).add(id));
-    window.setTimeout(() => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    window.setTimeout(() => {
+      const element = document.getElementById(`finding-${id}`);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      flash(element);
+    }, 50);
   };
   // Opened from a finding on the start screen: show and open that one.
   useEffect(() => {

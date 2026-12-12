@@ -247,6 +247,21 @@
 .row-flash > td {
   animation: row-flash 1.6s ease-out;
 }
+/* The spot a jump lands on lights up once, so the eye finds it (flash() in lib/util.ts). An inset
+   shadow, not the background: it lies over whatever background the element has. */
+@keyframes flash {
+  /* Holds while the smooth scroll lands, then fades. */
+  0%,
+  35% {
+    box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-accent) 18%, transparent);
+  }
+  to {
+    box-shadow: inset 0 0 0 100vmax transparent;
+  }
+}
+.flash {
+  animation: flash 2.4s ease-out;
+}
 
 /*
   Micro-interactions: small answers to what you just did (opened, copied, checked, finished),
@@ -383,6 +398,7 @@ input[type='checkbox']:checked:focus {
   .reveal,
   .field-error,
   .row-flash > td,
+  .flash,
   .pop-in,
   .pop,
   .grow-x,
