@@ -27,6 +27,34 @@ BeforeAll {
             -Force:$Force -Confirm:$false 6>$null
     }
 
+    # The names of the files inside a .intunewin, and the text of one of them.
+    function Read-TestPackageContent([string]$Path, [string]$Entry) {
+        $encrypted = Join-Path $testRoot ("content-" + [guid]::NewGuid().ToString('N') + '.bin')
+        $content = & (Get-Module JorShell.Core) { param($P, $Out) Read-JorIntuneWinFile -Path $P -EncryptedFile $Out } $Path $encrypted
+        $bytes = [IO.File]::ReadAllBytes($encrypted)
+        $aes = [Security.Cryptography.Aes]::Create()
+        $aes.Key = [Convert]::FromBase64String($content.EncryptionInfo.encryptionKey)
+        $plain = $aes.DecryptCbc([byte[]]$bytes[48..($bytes.Length - 1)], [byte[]]$bytes[32..47])
+        $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($plain))
+        try {
+            $text = if ($Entry) { $reader = [IO.StreamReader]::new($zip.GetEntry($Entry).Open()); try { $reader.ReadToEnd() } finally { $reader.Dispose() } }
+            [pscustomobject]@{ Entries = @($zip.Entries.FullName | Sort-Object); Text = $text }
+        }
+        finally {
+            $zip.Dispose()
+        }
+    }
+
+    # A copy of this PowerShell (real version information) with the mark an installer kind leaves.
+    function Add-MarkedExe([string]$Name, [string]$Mark) {
+        $source = Join-Path $testRoot $Name
+        $null = New-Item -ItemType Directory -Path $source -Force
+        $exe = Join-Path $source 'setup.exe'
+        Copy-Item -LiteralPath (Get-Process -Id $PID).Path -Destination $exe
+        [IO.File]::AppendAllText($exe, $Mark, [Text.Encoding]::Latin1)
+        $exe
+    }
+
     function Get-ChangeContext([switch]$Preview) {
         [pscustomobject]@{
             PSTypeName = 'JorShell.Context'; Role = 'Operator'; Account = 'admin@contoso.example'
@@ -192,6 +220,14 @@ Describe 'Win32 app body' {
 
         $registry = [pscustomobject]($base + @{ detection = [pscustomobject]@{ type = 'registry'; path = 'HKEY_LOCAL_MACHINE\SOFTWARE\A'; name = $null } })
         (& $build $registry).detectionRules[0].keyPath | Should -Be 'HKEY_LOCAL_MACHINE\SOFTWARE\A'
+
+        $app = [pscustomobject]($base + @{ detection = [pscustomobject]@{ type = 'app'; name = 'Visual Studio Code'; version = '1.95.3' } })
+        $rule = (& $build $app).detectionRules[0]
+        $rule['@odata.type'] | Should -Be '#microsoft.graph.win32LobAppPowerShellScriptDetection'
+        $rule.enforceSignatureCheck | Should -BeFalse
+        $script = [Convert]::FromBase64String($rule.scriptContent)
+        @($script[0..2]) | Should -Be @(0xEF, 0xBB, 0xBF)
+        [Text.Encoding]::UTF8.GetString($script, 3, $script.Length - 3) | Should -Match ([regex]::Escape("`$name = 'Visual Studio Code'"))
     }
 }
 
@@ -423,6 +459,91 @@ Describe 'Package actions' {
         $manifest = Get-JorAction -Id intune.packages.publish
         $checked = & (Get-Module JorShell.Core) { param($M) ConvertTo-JorActionParameterSet -Action $M -InputObject @{ Package = '../evil' } } $manifest
         @($checked.Problems).field | Should -Contain 'Package'
+    }
+}
+
+Describe 'EXE installers' {
+    It 'recognises the installer kind from the mark it leaves' {
+        $kind = { param($Path) & (Get-Module JorShell.Core) { param($P) Get-JorExeInstallerKind -Path $P } $Path }
+        foreach ($case in @(@('This installation was built with Inno Setup.', 'inno'), @('NullsoftInst', 'nsis'), @('.wixburn', 'burn'), @('Advanced Installer', 'advancedinstaller'), @('InstallShield', 'installshield'))) {
+            & $kind (Add-MarkedExe "kind-$($case[1])" $case[0]) | Should -Be $case[1]
+        }
+        & $kind (Get-Process -Id $PID).Path | Should -BeNullOrEmpty
+    }
+
+    It 'fills in everything for an Inno Setup EXE and adds the uninstall script to the package' {
+        $exe = Add-MarkedExe 'exe-inno' 'Inno Setup'
+        $info = Get-JorInstallerInfo -Path $exe
+        $info.installer | Should -Be 'Inno Setup'
+        $info.installCommand | Should -Be '"setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'
+        $info.uninstallCommand | Should -Be 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File jorshell-uninstall.ps1'
+        $info.detection | Should -Be 'app'
+        $info.missing | Should -BeNullOrEmpty
+        $info.perUser | Should -BeFalse
+
+        $package = New-JorIntunePackage -SourceFolder $info.sourceFolder -SetupFile setup.exe -DisplayName 'Bedrijfsnaam van de app' -Confirm:$false 6>$null
+        $package.detection.type | Should -Be 'app'
+        $package.detection.name | Should -Be 'PowerShell'
+        $package.detection.version | Should -Be $info.version
+        $content = Read-TestPackageContent $package.path 'jorshell-uninstall.ps1'
+        $content.Entries | Should -Be @('jorshell-uninstall.ps1', 'setup.exe')
+        $content.Text | Should -Match ([regex]::Escape("`$switches = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'"))
+    }
+
+    It 'installs a setup for one user as that user' {
+        $exe = Add-MarkedExe 'exe-user' 'Inno Setup'
+        Rename-Item -LiteralPath $exe -NewName 'VSCodeUserSetup-x64-1.95.3.exe'
+        (Get-JorInstallerInfo -Path (Join-Path (Split-Path $exe) 'VSCodeUserSetup-x64-1.95.3.exe')).perUser | Should -BeTrue
+    }
+
+    It 'finds the app in the Windows apps list by name and version, and removes it with its own uninstaller' {
+        $tag = [guid]::NewGuid().ToString('N').Substring(0, 8)
+        $folder = Join-Path $testRoot "apps-$tag"
+        $null = New-Item -ItemType Directory -Path $folder -Force
+        Set-Content -LiteralPath (Join-Path $folder 'uninst.cmd') -Value "@>`"%~dp0ran.txt`" echo %*`r`n@exit /b 7" -Encoding ascii
+        $keys = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+        $entries = @("JorShellTest-$tag", "JorShellTest-$tag-x64", "JorShellTest-$tag-helper")
+        try {
+            $null = New-Item -Path "$keys\$($entries[0])" -Force
+            Set-ItemProperty -Path "$keys\$($entries[0])" -Name DisplayName -Value "JorShell Testapp $tag"
+            Set-ItemProperty -Path "$keys\$($entries[0])" -Name DisplayVersion -Value '2.5.1'
+            Set-ItemProperty -Path "$keys\$($entries[0])" -Name UninstallString -Value "`"$folder\uninst.cmd`""
+            $null = New-Item -Path "$keys\$($entries[1])" -Force
+            Set-ItemProperty -Path "$keys\$($entries[1])" -Name DisplayName -Value "JorShell Testapp $tag (x64)"
+            Set-ItemProperty -Path "$keys\$($entries[1])" -Name DisplayVersion -Value '1.0'
+            Set-ItemProperty -Path "$keys\$($entries[1])" -Name UninstallString -Value "`"$folder\uninst.cmd`" x64"
+            # Another app whose name starts the same: never this one.
+            $null = New-Item -Path "$keys\$($entries[2])" -Force
+            Set-ItemProperty -Path "$keys\$($entries[2])" -Name DisplayName -Value "JorShell Testapp $tag Helper"
+            Set-ItemProperty -Path "$keys\$($entries[2])" -Name DisplayVersion -Value '9.0'
+
+            # As Intune runs them: Windows PowerShell 5.1, from a file with a BOM.
+            $run = {
+                param([string]$Text)
+                $file = Join-Path $folder ("script-" + [guid]::NewGuid().ToString('N') + '.ps1')
+                [IO.File]::WriteAllText($file, $Text, [Text.UTF8Encoding]::new($true))
+                $output = & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $file
+                [pscustomobject]@{ Output = "$output"; Exit = $LASTEXITCODE }
+            }
+            $detect = { param($Name, $Version) & $run (& (Get-Module JorShell.Core) { param($N, $V) Get-JorAppDetectionScript -Name $N -Version $V } $Name $Version) }
+            (& $detect "JorShell Testapp $tag" '2.5').Output | Should -Be "JorShell Testapp $tag 2.5.1"
+            (& $detect "JorShell Testapp $tag" '2.5.1.0').Output | Should -Be "JorShell Testapp $tag 2.5.1"
+            (& $detect "JorShell Testapp $tag" '2.10').Output | Should -BeNullOrEmpty
+            (& $detect "JorShell Testapp $($tag)x" '').Output | Should -BeNullOrEmpty
+
+            $uninstall = { param($Name) & $run (& (Get-Module JorShell.Core) { param($N) Get-JorAppUninstallScript -Name $N -Switches '/VERYSILENT /NORESTART' } $Name) }
+            $result = & $uninstall "Testapp $tag"
+            $result.Exit | Should -Be 1
+            $result.Output | Should -BeLike '*Meer dan een app*'
+            Test-Path -LiteralPath (Join-Path $folder 'ran.txt') | Should -BeFalse
+
+            $result = & $uninstall "JorShell Testapp $tag"
+            $result.Exit | Should -Be 7
+            (Get-Content -LiteralPath (Join-Path $folder 'ran.txt') -Raw).Trim() | Should -Be '/VERYSILENT /NORESTART'
+        }
+        finally {
+            foreach ($entry in $entries) { Remove-Item -Path "$keys\$entry" -Recurse -Force -ErrorAction SilentlyContinue }
+        }
     }
 }
 

@@ -4,6 +4,8 @@ import type { IntunePackage } from '../types';
 export function describeDetection(item: IntunePackage): string {
   const detection = item.detection;
   if (detection.type === 'msi') return `MSI-productcode ${detection.productCode}`;
+  if (detection.type === 'app')
+    return `App '${detection.name}'${detection.version ? ` ${detection.version} of nieuwer` : ''} in de lijst met apps`;
   if (detection.type === 'file') return `Bestand ${detection.path}\\${detection.name ?? ''}`;
   return `Register ${detection.path}${detection.name ? ` (${detection.name})` : ''}`;
 }

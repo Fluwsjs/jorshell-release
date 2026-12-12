@@ -67,6 +67,8 @@ function Get-JorInstallerInfo {
         setupFile        = $file.Name
         kind             = $kind
         size             = $file.Length
+        installer        = $defaults.Installer
+        perUser          = $defaults.PerUser
         folder           = [ordered]@{ files = $files; bytes = $bytes; capped = $capped; broad = [bool]$broad }
         displayName      = $defaults.DisplayName
         version          = $defaults.Version

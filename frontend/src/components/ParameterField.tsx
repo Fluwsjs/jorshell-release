@@ -52,6 +52,7 @@ function InstallerField({
     setInfo(next);
     setProblem(null);
     if (next.folder.broad && !onlyFile) onSetField?.('SetupFileOnly', true);
+    if (next.perUser) onSetField?.('RunAs', 'user');
   };
 
   useEffect(() => {
@@ -121,7 +122,12 @@ function InstallerField({
           {picking ? 'Venster open…' : 'Bladeren…'}
         </button>
       </div>
-      {picking && <p className="text-xs text-muted">Kies het bestand in het Windows-venster. Zie je het niet, kijk dan in de taakbalk.</p>}
+      {picking && (
+        <p className="text-xs text-muted">
+          Het venster Installatiebestand kiezen staat open. Zie je het niet, klik dan in de taakbalk op JorShell - Installatiebestand
+          kiezen.
+        </p>
+      )}
       {reading && !info && <p className="text-xs text-muted">Bestand lezen…</p>}
       {problem && <p className="text-xs text-risk-destructive">{problem}</p>}
       {info && (
@@ -130,7 +136,7 @@ function InstallerField({
             <FileCheck2 className="size-3.5 shrink-0 text-risk-read" aria-hidden="true" />
             <span className="truncate">{info.setupFile}</span>
             <span className="shrink-0 font-normal text-muted">
-              {KIND_LABEL[info.kind]} · {formatSize(info.size)}
+              {info.installer ?? KIND_LABEL[info.kind]} · {formatSize(info.size)}
             </span>
           </p>
           {(info.displayName || info.version || info.publisher) && (
@@ -153,10 +159,24 @@ function InstallerField({
                   <dd className="text-fg-3">{info.publisher}</dd>
                 </>
               )}
+              {info.kind === 'exe' && info.installCommand && (
+                <>
+                  <dt>Installeren</dt>
+                  <dd className="font-mono text-[11.5px] break-all text-fg-3">{info.installCommand}</dd>
+                </>
+              )}
               {info.detection === 'msi' && (
                 <>
                   <dt>Detectie</dt>
                   <dd className="text-fg-3">Productcode, met opdrachten voor stil installeren en verwijderen</dd>
+                </>
+              )}
+              {info.detection === 'app' && (
+                <>
+                  <dt>Detectie</dt>
+                  <dd className="text-fg-3">
+                    Op naam en versie in de lijst met apps van Windows. Verwijderen gaat via dezelfde lijst, stil.
+                  </dd>
                 </>
               )}
             </dl>
@@ -165,8 +185,16 @@ function InstallerField({
             <p className="mt-2 flex items-start gap-1.5 text-risk-change">
               <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Vul nog in: {joinDutch(info.missing)}.{info.kind !== 'msi' && ' Die staan niet in dit soort bestand.'}
+                Vul nog in: {joinDutch(info.missing)}.
+                {info.kind === 'exe' && !info.installer
+                  ? ' JorShell herkent dit soort installer niet: zoek de stille optie op, vaak /S, /silent of /quiet.'
+                  : info.kind !== 'msi' && ' Die staan niet in dit soort bestand.'}
               </span>
+            </p>
+          )}
+          {info.perUser && (
+            <p className="mt-2 text-muted">
+              Deze setup is voor een gebruiker, niet voor de hele computer. Daarom installeert Intune hem als de gebruiker (Meer opties).
             </p>
           )}
           <p className="mt-2 border-t border-line pt-2 text-muted">

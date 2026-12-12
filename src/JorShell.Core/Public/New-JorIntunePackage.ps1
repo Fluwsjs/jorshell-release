@@ -10,7 +10,10 @@ function New-JorIntunePackage {
         For an MSI the product code, version, name and publisher are read from the MSI and used as
         defaults: install with msiexec /i, uninstall and detect with the product code. For an EXE the
         product name, version and company of its version information are the defaults for name,
-        version and publisher.
+        version and publisher. When JorShell knows the kind of EXE installer (Inno Setup, NSIS, WiX,
+        Advanced Installer, InstallShield) it also fills in the silent install, adds an uninstall
+        script (jorshell-uninstall.ps1) that finds the app in the Windows apps list, and detects the
+        app there by name and version.
         Nothing is sent to a tenant; publishing is Publish-JorIntunePackage.
     .PARAMETER SourceFolder
         Folder with the installer and everything it needs. Not a drive root; at most 30 GB.
@@ -29,8 +32,9 @@ function New-JorIntunePackage {
     .PARAMETER UninstallCommand
         Uninstall command. Default for an MSI: msiexec /x {ProductCode} /qn /norestart.
     .PARAMETER DetectionType
-        msi (product code, MSI only), file (file or folder exists) or registry (key or value exists).
-        Default: msi for an MSI, otherwise required.
+        msi (product code, MSI only), app (name and version in the Windows apps list), file (file or
+        folder exists) or registry (key or value exists). Default: msi for an MSI, app for a known
+        EXE installer, otherwise required.
     .PARAMETER DetectionPath
         For file: the folder, for example C:\Program Files\7-Zip. For registry: the key, for example
         HKEY_LOCAL_MACHINE\SOFTWARE\7-Zip.
@@ -91,7 +95,7 @@ function New-JorIntunePackage {
         [string]
         $UninstallCommand,
 
-        [ValidateSet('', 'msi', 'file', 'registry')]
+        [ValidateSet('', 'msi', 'app', 'file', 'registry')]
         [string]
         $DetectionType = '',
 
@@ -167,7 +171,15 @@ function New-JorIntunePackage {
     if (-not $UninstallCommand) { $missing.Add('verwijderopdracht') }
     if (-not $DetectionType) { $missing.Add('detectie') }
     if ($missing.Count -gt 0) {
-        throw "Vul in: $($missing -join ', '). Bij een MSI vult JorShell die zelf in; bij een EXE alleen naam, versie en uitgever."
+        throw "Vul in: $($missing -join ', '). Bij een MSI en bij EXE's van Inno Setup, NSIS, WiX, Advanced Installer en InstallShield vult JorShell die zelf in."
+    }
+    # The name the app gets in the Windows apps list: what the installer says, not a name typed for Intune,
+    # without a version at the end ('CrystalDiskInfo 9.9.2'), so a later version is the same app.
+    $appName = if ($defaults.DisplayName) { $defaults.DisplayName } else { $DisplayName }
+    if ($appName -match '^(.+?)\s+v?\d+(\.\d+)+$') { $appName = $Matches[1] }
+    $extra = @{}
+    if ($UninstallCommand -eq $script:JorAppUninstallCommand) {
+        $extra[$script:JorAppUninstallFile] = Get-JorAppUninstallScript -Name $appName -Switches "$($defaults.UninstallSwitch)"
     }
 
     $detection = switch ($DetectionType) {
@@ -180,6 +192,7 @@ function New-JorIntunePackage {
             if ($DetectionPath -notmatch '^([A-Za-z]:\\|%[A-Za-z]+%)') { throw "Detectiemap '$DetectionPath' moet een volledig pad zijn, zoals C:\Program Files\App." }
             [ordered]@{ type = 'file'; path = $DetectionPath.TrimEnd('\'); name = $DetectionName }
         }
+        'app' { [ordered]@{ type = 'app'; name = $appName; version = $Version } }
         'registry' {
             if ($DetectionPath -notmatch '^(HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER|HKLM|HKCU)\\.+') { throw "Registersleutel '$DetectionPath' moet beginnen met HKEY_LOCAL_MACHINE\ of HKEY_CURRENT_USER\." }
             $keyPath = $DetectionPath -replace '^HKLM\\', 'HKEY_LOCAL_MACHINE\' -replace '^HKCU\\', 'HKEY_CURRENT_USER\'
@@ -222,7 +235,7 @@ function New-JorIntunePackage {
             Copy-Item -LiteralPath $setupPath -Destination $target
             Write-JorLog -Message "Alleen '$SetupFile' gaat mee in het pakket."
         }
-        $built = Build-JorIntuneWinFile -SourceFolder $packFolder -SetupFile $SetupFile -OutputFile $output -WorkFolder $work -Msi $msi
+        $built = Build-JorIntuneWinFile -SourceFolder $packFolder -SetupFile $SetupFile -OutputFile $output -WorkFolder $work -Msi $msi -ExtraFile $extra
 
         $package = [ordered]@{
             id               = $Id

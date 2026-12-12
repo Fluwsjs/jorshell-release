@@ -580,7 +580,10 @@ export interface IntunePackage {
   setupFile: string;
   installCommand: string;
   uninstallCommand: string;
-  detection: { type: 'msi'; productCode: string } | { type: 'file' | 'registry'; path: string; name: string | null };
+  detection:
+    | { type: 'msi'; productCode: string }
+    | { type: 'app'; name: string; version: string | null }
+    | { type: 'file' | 'registry'; path: string; name: string | null };
   architecture: 'x64' | 'x86' | 'both';
   runAs: 'system' | 'user';
   sourceFolder: string;
@@ -601,6 +604,10 @@ export interface InstallerInfo {
   setupFile: string;
   kind: 'msi' | 'exe' | 'script' | 'other';
   size: number;
+  /** The kind of EXE installer JorShell recognised (Inno Setup, NSIS, ...), or null. */
+  installer: string | null;
+  /** A setup for one user only (VS Code's UserSetup): it belongs in the user's context. */
+  perUser: boolean;
   /** The folder the installer is in; counting stops at 10,000 files (capped). Broad: Downloads, Desktop and the like. */
   folder: { files: number; bytes: number; capped: boolean; broad: boolean };
   displayName: string | null;
@@ -608,7 +615,7 @@ export interface InstallerInfo {
   publisher: string | null;
   installCommand: string | null;
   uninstallCommand: string | null;
-  detection: 'msi' | null;
+  detection: 'msi' | 'app' | null;
   /** What still has to be filled in by hand, in Dutch. */
   missing: string[];
 }

@@ -1,7 +1,7 @@
 {
   "id": "intune.packages.build",
   "name": "Win32-pakket bouwen",
-  "description": "Maakt van een installer een .intunewin-pakket en zet het in de pakketbibliotheek. Bij een MSI vult JorShell naam, versie, uitgever, opdrachten en detectie zelf in, bij een EXE naam, versie en uitgever. Wijzigt niets in de tenant.",
+  "description": "Maakt van een installer een .intunewin-pakket en zet het in de pakketbibliotheek. Bij een MSI en bij EXE's van Inno Setup, NSIS, WiX, Advanced Installer en InstallShield vult JorShell naam, versie, uitgever, stil installeren, verwijderen en detectie zelf in. Wijzigt niets in de tenant.",
   "product": "Intune",
   "category": "Apps",
   "risk": "read",
@@ -15,15 +15,16 @@
     { "name": "Version", "type": "string", "label": "Versie", "placeholder": "Automatisch uit het installatiebestand" },
     { "name": "Publisher", "type": "string", "label": "Uitgever", "placeholder": "Automatisch uit het installatiebestand" },
     { "name": "Description", "type": "multiline", "label": "Omschrijving", "help": "Zichtbaar in de Bedrijfsportal. Leeg: de naam.", "advanced": true },
-    { "name": "InstallCommand", "type": "string", "label": "Installatieopdracht", "placeholder": "setup.exe /S", "help": "Stil installeren, zonder vragen. Bij een MSI automatisch: msiexec /i \"app.msi\" /qn /norestart." },
-    { "name": "UninstallCommand", "type": "string", "label": "Verwijderopdracht", "placeholder": "\"C:\\Program Files\\App\\uninstall.exe\" /S", "help": "Bij een MSI automatisch: msiexec /x {productcode} /qn /norestart." },
+    { "name": "InstallCommand", "type": "string", "label": "Installatieopdracht", "placeholder": "Automatisch uit het installatiebestand", "help": "Stil installeren, zonder vragen. Automatisch bij een MSI en bij EXE's van Inno Setup, NSIS, WiX, Advanced Installer en InstallShield." },
+    { "name": "UninstallCommand", "type": "string", "label": "Verwijderopdracht", "placeholder": "Automatisch uit het installatiebestand", "help": "Automatisch bij een MSI (msiexec /x) en bij een herkende EXE: JorShell zoekt de app dan in de lijst met apps van Windows en verwijdert hem stil." },
     {
       "name": "DetectionType",
       "type": "choice",
       "label": "Detectie",
       "default": "auto",
       "choices": [
-        { "value": "auto", "label": "Automatisch (productcode bij een MSI)" },
+        { "value": "auto", "label": "Automatisch (productcode bij een MSI, lijst met apps bij een EXE)" },
+        { "value": "app", "label": "App staat in de lijst met apps van Windows (naam en versie)" },
         { "value": "file", "label": "Bestand of map bestaat" },
         { "value": "registry", "label": "Registersleutel of -waarde bestaat" }
       ],

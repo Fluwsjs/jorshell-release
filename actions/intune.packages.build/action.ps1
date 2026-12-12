@@ -42,7 +42,7 @@ param(
     [string]
     $UninstallCommand,
 
-    [ValidateSet('auto', 'file', 'registry')]
+    [ValidateSet('auto', 'app', 'file', 'registry')]
     [string]
     $DetectionType = 'auto',
 
@@ -95,6 +95,7 @@ $package = New-JorIntunePackage @arguments
 
 $detection = switch ($package.detection.type) {
     'msi' { "Productcode $($package.detection.productCode)" }
+    'app' { "App '$($package.detection.name)' $($package.detection.version) of nieuwer" }
     'file' { "Bestand $($package.detection.path)\$($package.detection.name)" }
     'registry' { "Register $($package.detection.path)$(if ($package.detection.name) { " ($($package.detection.name))" })" }
 }

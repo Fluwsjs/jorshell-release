@@ -104,14 +104,183 @@ function Get-JorExeInformation {
     }
 }
 
+# EXE installer kinds JorShell recognises, with the switches that make their setup and the
+# uninstaller they leave behind run without questions.
+$script:JorExeInstallerKinds = [ordered]@{
+    inno              = @{ Label = 'Inno Setup'; Install = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'; Uninstall = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }
+    nsis              = @{ Label = 'NSIS'; Install = '/S'; Uninstall = '/S' }
+    burn              = @{ Label = 'WiX'; Install = '/quiet /norestart'; Uninstall = '/quiet /norestart' }
+    advancedinstaller = @{ Label = 'Advanced Installer'; Install = '/exenoui /qn /norestart'; Uninstall = '' }
+    installshield     = @{ Label = 'InstallShield'; Install = '/s /v"/qn /norestart"'; Uninstall = '' }
+}
+
+# The uninstall command of an EXE package: a script JorShell adds to the package (Get-JorAppUninstallScript).
+$script:JorAppUninstallFile = 'jorshell-uninstall.ps1'
+$script:JorAppUninstallCommand = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File jorshell-uninstall.ps1'
+
+function Get-JorExeInstallerKind {
+    <#
+    .SYNOPSIS
+        Which installer built an EXE: inno, nsis, burn, advancedinstaller, installshield or $null.
+    .DESCRIPTION
+        Looks for the marks each one leaves in the first 8 MB: Inno's version comment, the first
+        header of NSIS, the section of a WiX Burn bundle, the names of the others.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Path
+    )
+
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $buffer = [byte[]]::new([math]::Min($stream.Length, 8MB))
+        $stream.ReadExactly($buffer, 0, $buffer.Length)
+    }
+    finally {
+        $stream.Dispose()
+    }
+    $text = [System.Text.Encoding]::Latin1.GetString($buffer)
+    if ($text.Contains('Inno Setup')) { return 'inno' }
+    if ($text.Contains('NullsoftInst')) { return 'nsis' }
+    if ($text.Contains('.wixburn')) { return 'burn' }
+    if ($text.Contains('Advanced Installer')) { return 'advancedinstaller' }
+    if ($text.Contains('InstallShield')) { return 'installshield' }
+    $null
+}
+
+function Get-JorAppRegistryScript {
+    <#
+    .SYNOPSIS
+        PowerShell 5.1 code, shared by the detection and uninstall scripts, that finds an app in the
+        Windows apps list (the Uninstall keys, 64- and 32-bit, machine and user) by its name.
+    .DESCRIPTION
+        Words may come before the name, after it only a version, architecture or '(User)':
+        'Visual Studio Code' finds 'Microsoft Visual Studio Code (User)', 'Git' finds 'Git 2.45 (x64)'
+        but not 'GitHub' or 'Git LFS'. Leaves the matches in $found (Name, Version, Uninstall, Quiet).
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Name
+    )
+
+    $quoted = "'" + $Name.Replace("'", "''") + "'"
+    @"
+`$name = $quoted
+`$pattern = '^(.+ )?' + [regex]::Escape(`$name) + '( v?\d[\w.-]*| \(?(x64|x86|arm64|64-bit|32-bit|user|machine)\)?)*$'
+`$found = foreach (`$place in @('LocalMachine', 'Registry64'), @('LocalMachine', 'Registry32'), @('CurrentUser', 'Registry64')) {
+    `$list = [Microsoft.Win32.RegistryKey]::OpenBaseKey(`$place[0], `$place[1]).OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+    if (-not `$list) { continue }
+    foreach (`$id in `$list.GetSubKeyNames()) {
+        `$entry = `$list.OpenSubKey(`$id)
+        `$display = [string]`$entry.GetValue('DisplayName')
+        if (`$display -match `$pattern) {
+            New-Object PSObject -Property @{ Name = `$display; Version = [string]`$entry.GetValue('DisplayVersion'); Uninstall = [string]`$entry.GetValue('UninstallString'); Quiet = [string]`$entry.GetValue('QuietUninstallString') }
+        }
+    }
+}
+"@
+}
+
+function Get-JorAppDetectionScript {
+    <#
+    .SYNOPSIS
+        The Intune detection script for an app without a product code: found when the Windows apps
+        list has it by name, with this version or newer.
+    .DESCRIPTION
+        Versions compare number by number, missing parts count as 0 (2.1 = 2.1.0.0). An installed
+        version without numbers, or a package without one, only needs the name.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Name,
+
+        [string]
+        $Version
+    )
+
+    $quotedVersion = "'" + "$Version".Replace("'", "''") + "'"
+    @"
+# Detection made with JorShell: $($Name -replace '[\r\n]', ' ') $($Version -replace '[\r\n]', ' ') or newer in the Windows apps list.
+$(Get-JorAppRegistryScript -Name $Name)
+`$wanted = @([regex]::Matches($quotedVersion, '\d+') | ForEach-Object { [long]`$_.Value })
+foreach (`$app in @(`$found)) {
+    `$have = @([regex]::Matches(`$app.Version, '\d+') | ForEach-Object { [long]`$_.Value })
+    `$newEnough = `$true
+    if (`$wanted.Count -and `$have.Count) {
+        for (`$i = 0; `$i -lt [math]::Max(`$wanted.Count, `$have.Count); `$i++) {
+            `$a = if (`$i -lt `$have.Count) { `$have[`$i] } else { 0 }
+            `$b = if (`$i -lt `$wanted.Count) { `$wanted[`$i] } else { 0 }
+            if (`$a -ne `$b) { `$newEnough = `$a -gt `$b; break }
+        }
+    }
+    if (`$newEnough) { Write-Output "`$(`$app.Name) `$(`$app.Version)"; exit 0 }
+}
+exit 0
+"@
+}
+
+function Get-JorAppUninstallScript {
+    <#
+    .SYNOPSIS
+        The uninstall script of an EXE package: finds the app in the Windows apps list and runs its
+        own uninstaller without questions.
+    .DESCRIPTION
+        An MSI underneath is removed with msiexec /x. Otherwise the uninstaller gets the switches of
+        its installer kind, or its own quiet command. Several matches without one exact name: it
+        removes nothing and fails (exit 1), rather than guess.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Name,
+
+        [AllowEmptyString()]
+        [string]
+        $Switches = ''
+    )
+
+    $quotedSwitches = "'" + $Switches.Replace("'", "''") + "'"
+    @"
+# Uninstall made with JorShell: $($Name -replace '[\r\n]', ' ').
+$(Get-JorAppRegistryScript -Name $Name)
+`$switches = $quotedSwitches
+`$found = @(`$found)
+if (`$found.Count -eq 0) { Write-Output "`$name staat niet in de lijst met apps; niets te verwijderen."; exit 0 }
+`$exact = @(`$found | Where-Object { `$_.Name -eq `$name })
+`$app = if (`$exact.Count -eq 1) { `$exact[0] } elseif (`$found.Count -eq 1) { `$found[0] } else { `$null }
+if (-not `$app) { Write-Output ("Meer dan een app past bij `$name, niets verwijderd: " + ((`$found | ForEach-Object { `$_.Name }) -join ', ')); exit 1 }
+`$command = if (`$app.Uninstall -match 'msiexec' -and `$app.Uninstall -match '\{[0-9A-Fa-f-]{36}\}') { "msiexec.exe /x `$(`$Matches[0]) /qn /norestart" }
+elseif (`$app.Quiet -and -not `$switches) { `$app.Quiet }
+elseif (`$app.Uninstall) { ("`$(`$app.Uninstall) `$switches").Trim() }
+else { `$app.Quiet }
+if (-not `$command) { Write-Output "`$(`$app.Name) heeft geen verwijderopdracht in de lijst met apps."; exit 1 }
+Write-Output "Verwijderen: `$command"
+`$process = Start-Process -FilePath "`$env:SystemRoot\System32\cmd.exe" -ArgumentList "/s /c ``"`$command``"" -Wait -PassThru -WindowStyle Hidden
+exit `$process.ExitCode
+"@
+}
+
 function Get-JorInstallerDefault {
     <#
     .SYNOPSIS
-        What JorShell fills in by itself for an installer: from an MSI the name, version, publisher,
-        commands and product code detection; from an EXE the name, version and publisher.
+        What JorShell fills in by itself for an installer.
     .DESCRIPTION
-        Values are cut to the lengths a package allows. Missing lists, in Dutch, what still has to
-        be filled in by hand.
+        From an MSI: name, version, publisher, commands and product code detection. From an EXE:
+        name, version and publisher; when it knows the installer kind (Inno Setup, NSIS, WiX,
+        Advanced Installer, InstallShield) also the silent install, the uninstall (a script in the
+        package) and detection through the Windows apps list. Values are cut to the lengths a
+        package allows. Missing lists, in Dutch, what still has to be filled in by hand.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -127,6 +296,7 @@ function Get-JorInstallerDefault {
 
     $msi = $null
     $exe = $null
+    $kind = $null
     if ($SetupFile -match '\.msi$') {
         $msi = Get-JorMsiInformation -Path $SetupPath
         if ($msi) {
@@ -135,7 +305,12 @@ function Get-JorInstallerDefault {
     }
     elseif ($SetupFile -match '\.exe$') {
         $exe = Get-JorExeInformation -Path $SetupPath
+        $kind = Get-JorExeInstallerKind -Path $SetupPath
+        if ($kind) {
+            Write-JorLog -Message "Installer herkend: $($script:JorExeInstallerKinds[$kind].Label)."
+        }
     }
+    $known = if ($kind) { $script:JorExeInstallerKinds[$kind] } else { $null }
     $source = if ($msi) { $msi } else { $exe }
     $cut = {
         param($Text, [int]$Max)
@@ -145,14 +320,22 @@ function Get-JorInstallerDefault {
         }
     }
     $productCode = if ($msi -and $msi.ProductCode) { $msi.ProductCode } else { $null }
+    $name = if ($source) { & $cut $source.ProductName 100 } else { $null }
+    $install = if ($known) { "`"$SetupFile`" $($known.Install)" } else { $null }
+    # VS Code opens itself after a silent setup, under Intune as SYSTEM; its documented switch prevents that.
+    if ($kind -eq 'inno' -and "$name" -match 'Visual Studio Code') { $install += ' /MERGETASKS=!runcode' }
     $defaults = [pscustomobject]@{
         Msi              = $msi
-        DisplayName      = if ($source) { & $cut $source.ProductName 100 } else { $null }
+        Installer        = if ($known) { $known.Label } else { $null }
+        UninstallSwitch  = if ($known) { $known.Uninstall } else { $null }
+        # A setup made for one user only (VS Code's UserSetup, '... (User)') belongs in the user's context.
+        PerUser          = [bool]($kind -and ($SetupFile -match 'UserSetup' -or "$name" -match '\(User\)$'))
+        DisplayName      = $name
         Version          = if ($source) { & $cut $source.ProductVersion 50 } else { $null }
         Publisher        = if ($source) { & $cut $source.Manufacturer 100 } else { $null }
-        InstallCommand   = if ($msi) { "msiexec /i `"$SetupFile`" /qn /norestart" } else { $null }
-        UninstallCommand = if ($productCode) { "msiexec /x $productCode /qn /norestart" } else { $null }
-        DetectionType    = if ($productCode) { 'msi' } else { $null }
+        InstallCommand   = if ($msi) { "msiexec /i `"$SetupFile`" /qn /norestart" } else { $install }
+        UninstallCommand = if ($productCode) { "msiexec /x $productCode /qn /norestart" } elseif ($known) { $script:JorAppUninstallCommand } else { $null }
+        DetectionType    = if ($productCode) { 'msi' } elseif ($known) { 'app' } else { $null }
         Missing          = @()
     }
     $defaults.Missing = @(
@@ -270,7 +453,11 @@ function Build-JorIntuneWinFile {
         [string]
         $WorkFolder,
 
-        $Msi
+        $Msi,
+
+        # Files JorShell adds to the package: name => text, written as UTF-8 with BOM.
+        [hashtable]
+        $ExtraFile = @{}
     )
 
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -278,7 +465,28 @@ function Build-JorIntuneWinFile {
     $encrypted = Join-Path $WorkFolder 'IntunePackage.intunewin'
 
     Write-JorLog -Message "Bronmap inpakken: $SourceFolder"
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($SourceFolder, $contentZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+    if ($ExtraFile.Count -eq 0) {
+        [System.IO.Compression.ZipFile]::CreateFromDirectory($SourceFolder, $contentZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+    }
+    else {
+        # Entry by entry, so the added files go in without a copy of the source folder; they win over a file of the same name.
+        $zip = [System.IO.Compression.ZipFile]::Open($contentZip, [System.IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($file in Get-ChildItem -LiteralPath $SourceFolder -Recurse -File -Force) {
+                $entryName = [System.IO.Path]::GetRelativePath($SourceFolder, $file.FullName).Replace('\', '/')
+                if (-not $ExtraFile.ContainsKey($entryName)) {
+                    $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal)
+                }
+            }
+            foreach ($extra in $ExtraFile.GetEnumerator()) {
+                $writer = [System.IO.StreamWriter]::new($zip.CreateEntry($extra.Key).Open(), [System.Text.UTF8Encoding]::new($true))
+                try { $writer.Write([string]$extra.Value) } finally { $writer.Dispose() }
+            }
+        }
+        finally {
+            $zip.Dispose()
+        }
+    }
     $unencryptedSize = (Get-Item -LiteralPath $contentZip).Length
 
     Write-JorLog -Message 'Inhoud versleutelen (AES-256).'
@@ -443,6 +651,15 @@ function ConvertTo-JorWin32AppBody {
                 detectionType         = 'exists'
                 operator              = 'notConfigured'
                 detectionValue        = $null
+            }
+        }
+        'app' {
+            $detectionScript = Get-JorAppDetectionScript -Name $detection.name -Version $detection.version
+            @{
+                '@odata.type'         = '#microsoft.graph.win32LobAppPowerShellScriptDetection'
+                scriptContent         = [Convert]::ToBase64String([byte[]]([System.Text.UTF8Encoding]::new($true).GetPreamble() + [System.Text.Encoding]::UTF8.GetBytes($detectionScript)))
+                enforceSignatureCheck = $false
+                runAs32Bit            = $false
             }
         }
         'registry' {

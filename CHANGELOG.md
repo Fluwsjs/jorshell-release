@@ -3,6 +3,19 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.23.1
+
+- Win32-pakket bouwen: ook een EXE vult nu alles zelf in. JorShell herkent installers van
+  Inno Setup (zoals Visual Studio Code en Git), NSIS, WiX, Advanced Installer en InstallShield
+  en vult stil installeren, verwijderen en detectie in. Je ziet welk soort installer het is.
+- Verwijderen van zo'n EXE gaat via een klein script in het pakket: het zoekt de app op in de
+  lijst met apps van Windows en verwijdert hem stil. Detectie kijkt in dezelfde lijst of de app
+  er staat, met deze versie of nieuwer.
+- Een setup voor een gebruiker, zoals de UserSetup van Visual Studio Code, installeert Intune
+  als de gebruiker. Visual Studio Code start na het installeren niet meer vanzelf.
+- Bladeren: het venster om een bestand te kiezen komt nu altijd vooraan en heeft een eigen knop
+  in de taakbalk, zodat je het terugvindt als het toch achter JorShell valt.
+
 ## 0.23.0
 
 - Win32-pakket bouwen: kies het installatiebestand met Bladeren in plaats van het pad te typen.
