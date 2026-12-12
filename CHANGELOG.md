@@ -3,6 +3,13 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.21.1
+
+- Gaat er iets mis bij het tonen van een scherm, dan blijft de rest van JorShell werken. Alleen
+  dat scherm, het detailpaneel of het resultaat toont een melding met Opnieuw proberen en App
+  opnieuw laden. Kies je een ander scherm, een andere actie of een andere run, dan probeert
+  JorShell het vanzelf opnieuw. Runs die al liepen, lopen gewoon door.
+
 ## 0.21.0
 
 - Gebruiker 360° is vernieuwd. Bovenaan zie je in zes tegels hoe het account ervoor staat:

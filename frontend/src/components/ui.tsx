@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Check,
@@ -292,4 +292,46 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       {copied ? <Check className="pop size-3.5 text-risk-read" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
     </button>
   );
+}
+
+/**
+ * Catches a render error in one part of the app, so the rest keeps working instead of the whole
+ * page going blank. It tries again by itself when resetKey changes (another view, run or action).
+ */
+export class ErrorBoundary extends Component<
+  { label: string; resetKey?: string | null; className?: string; children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidUpdate(previous: { resetKey?: string | null }) {
+    if (this.state.error && previous.resetKey !== this.props.resetKey) this.setState({ error: null });
+  }
+
+  render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    return (
+      <div role="alert" className={cx('flex min-w-0 items-start gap-3 bg-canvas px-6 py-5', this.props.className)}>
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium text-fg">{this.props.label} kon niet worden getoond.</p>
+          <p className="mt-0.5 text-xs text-muted">Er ging iets mis bij het tonen. Runs die al liepen, lopen gewoon door.</p>
+          <p className="mt-2 font-mono text-[11px] break-all text-subtle">{error.message}</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => this.setState({ error: null })} className={buttonClass.secondary}>
+              Opnieuw proberen
+            </button>
+            <button type="button" onClick={() => window.location.reload()} className={buttonClass.secondary}>
+              App opnieuw laden
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 }
