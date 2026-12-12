@@ -20,7 +20,8 @@ const RISK: Record<Risk, { label: string; icon: LucideIcon; className: string; t
   read: {
     label: 'Lezen',
     icon: Eye,
-    className: 'text-risk-read bg-risk-read/10 ring-risk-read/30',
+    // Quiet on purpose: most actions only read, so color is kept for the ones that change something.
+    className: 'text-muted',
     title: 'Alleen lezen: wijzigt niets in de tenant',
   },
   change: {

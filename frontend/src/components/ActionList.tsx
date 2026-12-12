@@ -144,6 +144,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
                     key={action.id}
                     action={action}
                     selected={action.id === selectedId}
+                    compact={selectedId !== null}
                     favorite={favorites.includes(action.id)}
                     disabled={Boolean(disabledReason)}
                     onSelect={() => onSelect(action.id)}
@@ -166,9 +167,11 @@ interface RowProps {
   disabled: boolean;
   onSelect: () => void;
   onToggleFavorite: () => void;
+  /** An action is open: its description stands in the detail panel, so the list keeps one line per action. */
+  compact: boolean;
 }
 
-function ActionRow({ action, selected, favorite, disabled, onSelect, onToggleFavorite }: RowProps) {
+function ActionRow({ action, selected, compact, favorite, disabled, onSelect, onToggleFavorite }: RowProps) {
   // Counts clicks on the star, so only a click (not opening the list) makes it bounce.
   const [starClicks, setStarClicks] = useState(0);
   return (
@@ -200,11 +203,12 @@ function ActionRow({ action, selected, favorite, disabled, onSelect, onToggleFav
         onClick={onSelect}
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
+        title={compact ? action.description : undefined}
         className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-not-allowed"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-fg">{action.name}</span>
-          <span className="block truncate text-xs text-muted">{action.description}</span>
+          {!compact && <span className="block truncate text-xs text-muted">{action.description}</span>}
         </span>
         <RiskBadge risk={action.risk} />
       </button>

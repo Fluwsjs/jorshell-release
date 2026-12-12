@@ -3,6 +3,15 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.20.1
+
+- Rustiger scherm als je een actie open hebt. Hoort het laatste resultaat bij een andere actie,
+  dan klapt het in tot een balk onderaan; één klik opent het weer. Start je een preview of run,
+  of ga je terug naar de actie van dat resultaat, dan gaat het vanzelf open.
+- Zolang er een actie openstaat, staat de actielijst op één regel per actie. De omschrijving zie
+  je in het detailpaneel of als je met de muis over een actie gaat.
+- Het label Lezen is grijs. Alleen acties die iets wijzigen hebben nog kleur.
+
 ## 0.20.0
 
 - Het resultaat van een run ziet er nieuw uit. Bovenaan staat een kop met de actie, voor wie
