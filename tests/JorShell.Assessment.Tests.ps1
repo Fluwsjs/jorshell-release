@@ -402,6 +402,23 @@ Describe 'Assessment model' {
         }
     }
 
+    It 'gives a category with only NotApplicable checks no score, and leaves it out of the total' {
+        InModuleScope JorShell.Core {
+            $findings = @(
+                [pscustomobject]@{ category = 'Identiteit'; severity = 'High'; status = 'Pass' }
+                [pscustomobject]@{ category = 'Identiteit'; severity = 'High'; status = 'Fail' }
+                [pscustomobject]@{ category = 'Intune'; severity = 'Critical'; status = 'NotApplicable' }
+                [pscustomobject]@{ category = 'Intune'; severity = 'High'; status = 'NotApplicable' }
+            )
+            $summary = Measure-JorAssessmentScore -Findings $findings
+            $intune = $summary.categories | Where-Object name -EQ 'Intune'
+            $null -eq $intune.score | Should -BeTrue -Because 'no score, not 0'
+            $intune.counts.NotApplicable | Should -Be 2
+            $summary.score | Should -Be 50
+            ($summary | ConvertTo-Json -Depth 5 | ConvertFrom-Json).categories[1].score | Should -BeNullOrEmpty
+        }
+    }
+
     It 'rejects unknown settings and bad ids' {
         { Get-JorAssessment -Tenant contoso-test -Id '../x' } | Should -Throw
         Set-Content -Path (Join-Path $env:JORSHELL_CONFIG_PATH 'assessment.json') -Value '{ "inactiveDays": 30, "onbekend": 1, "_note": "x" }'

@@ -41,13 +41,15 @@ interface Props {
   initialStatus?: FindingStatus[];
   /** Opens the findings of this category only. */
   initialCategory?: string;
+  /** Opens this finding of the newest assessment. */
+  initialFinding?: string;
 }
 
 export const SEVERITIES: Record<FindingSeverity, { label: string; className: string; rank: number }> = {
   Critical: { label: 'Kritiek', className: 'bg-risk-destructive/15 text-risk-destructive', rank: 0 },
   High: { label: 'Hoog', className: 'bg-risk-change/15 text-risk-change', rank: 1 },
   Medium: { label: 'Gemiddeld', className: 'bg-accent/15 text-accent', rank: 2 },
-  Low: { label: 'Laag', className: 'bg-preview/15 text-preview', rank: 3 },
+  Low: { label: 'Laag', className: 'bg-info/15 text-info', rank: 3 },
   Info: { label: 'Info', className: 'bg-line text-fg-3', rank: 4 },
 };
 
@@ -82,7 +84,7 @@ type ListLoad = { kind: 'loading' } | { kind: 'error'; message: string } | { kin
 type DetailLoad = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; assessment: Assessment };
 
 /** The stored assessments of the active tenant: scores, comparison and findings, with the reports to download. */
-export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialStatus, initialCategory }: Props) {
+export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialStatus, initialCategory, initialFinding }: Props) {
   const [list, setList] = useState<ListLoad>({ kind: 'loading' });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailLoad>({ kind: 'idle' });
@@ -189,6 +191,7 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
                 assessment={detail.assessment}
                 initialStatus={initialStatus}
                 initialCategory={initialCategory}
+                initialFinding={initialFinding}
               />
             )}
           </div>
@@ -248,11 +251,13 @@ function AssessmentReport({
   assessment,
   initialStatus,
   initialCategory,
+  initialFinding,
 }: {
   tenant: Tenant;
   assessment: Assessment;
   initialStatus?: FindingStatus[];
   initialCategory?: string;
+  initialFinding?: string;
 }) {
   const [statusFilter, setStatusFilter] = useState<FindingStatus[]>(initialStatus ?? ['Fail', 'Warning']);
   const [category, setCategory] = useState<string | null>(initialCategory ?? null);
@@ -305,6 +310,11 @@ function AssessmentReport({
     setOpenIds((current) => new Set(current).add(id));
     window.setTimeout(() => document.getElementById(`finding-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   };
+  // Opened from a finding on the start screen: show and open that one.
+  useEffect(() => {
+    if (initialFinding && assessment.findings.some((f) => f.id === initialFinding)) showFinding(initialFinding);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFinding]);
   const download = (format: AssessmentReportFormat) => {
     setDownloadError(null);
     api.downloadAssessment(tenant.id, assessment.id, format).catch((error: unknown) => {
@@ -367,7 +377,7 @@ function AssessmentReport({
         </div>
         {assessment.summary.categories.map((category) => (
           <div key={category.key} className="rounded-lg border border-line bg-canvas p-3.5">
-            <div className="truncate text-[11px] text-muted">{category.name}</div>
+            <div className={cx('truncate text-[11px]', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
             <div className={cx('text-xl font-semibold tabular-nums', scoreClass(category.score))}>
               {category.score === null ? '–' : `${category.score}%`}
             </div>
@@ -375,7 +385,9 @@ function AssessmentReport({
               <div className={cx('grow-x h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
             </div>
             <div className="mt-1.5 text-[11px] text-subtle">
-              {category.counts.Fail} niet in orde · {category.counts.Warning} aandacht
+              {category.score === null
+                ? 'Niet van toepassing'
+                : `${category.counts.Fail} niet in orde · ${category.counts.Warning} aandacht`}
             </div>
           </div>
         ))}
@@ -583,7 +595,7 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
                   {showAll || finding.affectedObjects.length <= OBJECT_PAGE ? (
                     `En nog ${hidden.toLocaleString('nl-NL')} (alleen de eerste ${finding.affectedObjects.length} zijn bewaard).`
                   ) : (
-                    <button type="button" onClick={() => setShowAll(true)} className="text-preview hover:underline">
+                    <button type="button" onClick={() => setShowAll(true)} className="text-accent hover:underline">
                       Toon alle {finding.affectedObjects.length}
                     </button>
                   )}
@@ -596,7 +608,7 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
               href={finding.reference}
               target="_blank"
               rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 text-preview hover:underline"
+              className="inline-flex items-center gap-1 text-accent hover:underline"
             >
               Documentatie van Microsoft
               <ExternalLink className="size-3" aria-hidden="true" />
@@ -608,7 +620,7 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
   );
 }
 
-function SeverityBadge({ severity }: { severity: FindingSeverity }) {
+export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
   const meta = SEVERITIES[severity] ?? SEVERITIES.Info;
   return (
     <span className={cx('w-[4.5rem] shrink-0 rounded px-1.5 py-px text-center text-[11px] font-semibold', meta.className)}>

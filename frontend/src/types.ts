@@ -440,7 +440,7 @@ export type View =
   | { kind: 'product'; product: string }
   | { kind: 'history' }
   | { kind: 'audit'; auditKind?: AuditKind }
-  | { kind: 'assessments'; status?: FindingStatus[]; category?: string }
+  | { kind: 'assessments'; status?: FindingStatus[]; category?: string; finding?: string }
   | { kind: 'roletemplates' }
   | { kind: 'dossiers' }
   | { kind: 'tenants' };

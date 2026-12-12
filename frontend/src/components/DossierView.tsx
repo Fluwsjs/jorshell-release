@@ -6,7 +6,7 @@ import { cx } from '../lib/util';
 import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { ErrorState, ListSkeleton } from './Table';
-import { Banner, buttonClass, Card, PageHeader } from './ui';
+import { Banner, buttonClass, Card, PageContainer, PageHeader } from './ui';
 
 interface Props {
   tenant: Tenant;
@@ -71,7 +71,7 @@ export function DossierView({ tenant, actions, refreshKey, onOpenAction, onOpenR
         ))}
       />
       <div className="flex-1 overflow-y-auto bg-page">
-        <div className="mx-auto w-full max-w-[1100px] space-y-5 p-6">
+        <PageContainer className="space-y-5 py-6">
           {error && <Banner tone="danger">{error}</Banner>}
           {loadError ? (
             <ErrorState title="De dossiers konden niet worden geladen" message={loadError} onRetry={() => setReload((n) => n + 1)} />
@@ -116,7 +116,7 @@ export function DossierView({ tenant, actions, refreshKey, onOpenAction, onOpenR
               );
             })
           )}
-        </div>
+        </PageContainer>
       </div>
     </section>
   );
@@ -208,7 +208,10 @@ function DossierCard({
                 />
                 <label
                   htmlFor={`task-${dossier.id}-${task.id}`}
-                  className={cx('min-w-0 flex-1 text-[13px] transition-colors duration-200', task.done ? 'text-muted line-through' : 'text-fg-2')}
+                  className={cx(
+                    'min-w-0 flex-1 text-[13px] transition-colors duration-200',
+                    task.done ? 'text-muted line-through' : 'text-fg-2',
+                  )}
                 >
                   {task.text}
                   {task.due && (

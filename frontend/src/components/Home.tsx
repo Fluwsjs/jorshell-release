@@ -3,6 +3,7 @@ import {
   Activity,
   BookOpen,
   Building2,
+  CalendarCheck,
   CircleCheck,
   ClipboardCheck,
   CreditCard,
@@ -11,18 +12,20 @@ import {
   KeyRound,
   PencilLine,
   Play,
+  Trash2,
   UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../api';
-import type { ActionManifest, AssessmentSummary, Dossier, ExpiringItem, Risk, RunRecord, RunStatus, Tenant, View } from '../types';
+import type { ActionManifest, Assessment, AssessmentSummary, Dossier, ExpiringItem, Risk, RunRecord, Tenant, View } from '../types';
 import { formatDate, formatDateTime } from '../lib/connection';
 import { actionIcon } from '../lib/products';
 import { cx, personName, safeColor } from '../lib/util';
+import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
-import { Card, CardLink, Stat, buttonClass } from './ui';
+import { Card, CardLink, PageContainer, RunStatusBadge, Stat, buttonClass } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
 const COMMON_ACTIONS = ['entra.users.list', 'entra.users.password.reset', 'entra.users.signin.set', 'entra.users.authmethods.list'];
@@ -76,6 +79,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
   const runs = useLoad(() => api.runs(tenant.id), [tenant.id, refreshKey]);
   const assessments = useLoad(() => api.assessments(tenant.id), [tenant.id, refreshKey]);
   const hasWorkflows = actions.some((a) => a.id === 'workflow.onboarding' || a.id === 'workflow.offboarding');
+  const onboarding = actions.find((a) => a.id === 'workflow.onboarding');
   const dossiers = useLoad(() => (hasWorkflows ? api.dossiers(tenant.id) : Promise.resolve([])), [tenant.id, refreshKey, hasWorkflows]);
 
   const quick = [...favorites, ...COMMON_ACTIONS.filter((id) => !favorites.includes(id))]
@@ -84,6 +88,8 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
     .slice(0, 4);
 
   const latest = assessments.kind === 'ready' ? (assessments.value[0] ?? null) : null;
+  // The findings of the latest assessment, read from disk (no Graph).
+  const report = useLoad(() => (latest ? api.assessment(tenant.id, latest.id) : Promise.resolve(null)), [tenant.id, latest?.id]);
   const weekRuns = runs.kind === 'ready' ? runs.value.filter((run) => Date.now() - Date.parse(run.startedAt) < WEEK_MS) : [];
   const weekFailed = weekRuns.filter((run) => run.status === 'failed').length;
   const weekChanges = weekRuns.filter((run) => run.risk !== 'read' && !run.whatIf && run.status === 'success').length;
@@ -93,11 +99,10 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
   const loading = runs.kind === 'loading' || assessments.kind === 'loading';
   const open = dossiers.kind === 'ready' ? dossiers.value.filter((d) => d.status !== 'done') : [];
   const week = thisWeek(open);
-  const late = week.filter((item) => item.date < today()).length;
 
   return (
     <section aria-label="Start" className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
-      <div className="mx-auto w-full max-w-[1500px] space-y-5 p-6">
+      <PageContainer className="space-y-5 py-6">
         <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="mr-auto min-w-0">
             <h1 className="text-title font-semibold tracking-tight text-fg">Start</h1>
@@ -123,7 +128,13 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           </div>
         </header>
 
-        <div className="stagger grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        {/* Five tiles fit 4 + 1 on a 1280 px screen: from there on, always five in a row. */}
+        <div
+          className={cx(
+            'stagger grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3',
+            hasWorkflows && 'min-[1280px]:grid-cols-5',
+          )}
+        >
           <Stat
             label="Beveiligingsscore"
             value={loading ? '…' : (score ?? '–')}
@@ -133,7 +144,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
               !latest ? (
                 'Nog geen assessment'
               ) : delta === null ? (
-                'Eerste meting · trend volgt na het volgende assessment'
+                'Eerste meting'
               ) : delta === 0 ? (
                 `Gelijk sinds ${shortDate(latest.comparison!.previousAt)}`
               ) : (
@@ -152,7 +163,11 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             }
             value={loading ? '…' : latest ? latest.summary.counts.Fail : '–'}
             onClick={() => onView({ kind: 'assessments', status: ['Fail'] })}
-            hint={latest ? `+ ${latest.summary.counts.Warning} aandachtspunten · bekijk bevindingen →` : 'Uit het laatste assessment'}
+            hint={
+              latest
+                ? `+${latest.summary.counts.Warning} ${latest.summary.counts.Warning === 1 ? 'aandachtspunt' : 'aandachtspunten'}`
+                : 'Nog geen assessment'
+            }
           />
           <Stat
             label="Runs, laatste 7 dagen"
@@ -169,29 +184,18 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           />
           {hasWorkflows && (
             <Stat
-              label="Lopende on/offboardings"
+              label="Open dossiers"
               value={dossiers.kind === 'loading' ? '…' : open.length}
               onClick={() => onView({ kind: 'dossiers' })}
-              title="Gepland, of uitgevoerd met taken die nog open staan."
-              hint={
-                late > 0 ? (
-                  <span className="text-risk-change">{late} over datum</span>
-                ) : week.length > 0 ? (
-                  `${week.length} deze week`
-                ) : (
-                  'Niets deze week'
-                )
-              }
+              title="On- en offboardings die gepland zijn, of uitgevoerd met taken die nog open staan."
+              hint={`${week.length} gepland deze week`}
             />
           )}
         </div>
 
-        <div className="flex flex-wrap items-start gap-5">
-          <Card
-            title="Laatste assessment"
-            action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}
-            className="flex-[999_1_480px]"
-          >
+        {/* Both columns end on one line: the assessment card stretches, the last card on the right takes the rest. */}
+        <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_372px]">
+          <Card title="Laatste assessment" action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}>
             {assessments.kind === 'loading' ? (
               <Loading />
             ) : assessments.kind === 'error' ? (
@@ -212,11 +216,18 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                 Leest MFA, beheerders, Conditional Access, apps, Exchange en Intune, en wijzigt niets.
               </EmptyState>
             ) : (
-              <AssessmentBreakdown summary={latest} onCategory={(category) => onView({ kind: 'assessments', status: [], category })} />
+              <>
+                <AssessmentBreakdown summary={latest} onCategory={(category) => onView({ kind: 'assessments', status: [], category })} />
+                <TopFindings
+                  report={report}
+                  onFinding={(finding) => onView({ kind: 'assessments', finding })}
+                  onAll={() => onView({ kind: 'assessments', status: ['Fail', 'Warning'] })}
+                />
+              </>
             )}
           </Card>
 
-          <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
             <Card title="Recente runs" action={<CardLink onClick={() => onView({ kind: 'history' })}>Run-historie</CardLink>}>
               {runs.kind === 'loading' ? (
                 <Loading />
@@ -234,29 +245,33 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                 </ul>
               )}
             </Card>
-            {week.length > 0 && (
+            {hasWorkflows && (
               <Card
-                title="On- en offboarding deze week"
-                action={<CardLink onClick={() => onView({ kind: 'dossiers' })}>Alle dossiers</CardLink>}
+                title="Deze week"
+                description="On- en offboarding"
+                footer={<CardLink onClick={() => onView({ kind: 'dossiers' })}>Alle dossiers</CardLink>}
               >
-                <ul className="space-y-2.5">
-                  {week.slice(0, 6).map((item) => (
-                    <li key={item.key} className="min-w-0 text-[13px] leading-snug">
-                      <span className={cx('block text-xs', item.date < today() ? 'font-medium text-risk-change' : 'text-muted')}>
-                        {new Date(`${item.date}T00:00:00`).toLocaleDateString('nl-NL', {
-                          weekday: 'short',
-                          day: 'numeric',
-                          month: 'short',
-                        })}
-                        {item.date < today() && ' · over datum'}
-                      </span>
-                      <span className="line-clamp-2 text-fg-2">{item.text}</span>
-                    </li>
-                  ))}
-                </ul>
+                {dossiers.kind === 'loading' ? (
+                  <Loading />
+                ) : dossiers.kind === 'error' ? (
+                  <p className="text-xs text-risk-destructive">{dossiers.message}</p>
+                ) : week.length === 0 ? (
+                  <EmptyState
+                    compact
+                    icon={CalendarCheck}
+                    title="Geen on- of offboardings gepland deze week"
+                    action={onboarding && <CardLink onClick={() => onSelectAction(onboarding)}>Onboarding starten</CardLink>}
+                  />
+                ) : (
+                  <ul className="-mx-2">
+                    {week.slice(0, 6).map((item) => (
+                      <DossierRow key={item.dossier.id} item={item} onOpen={() => onView({ kind: 'dossiers' })} />
+                    ))}
+                  </ul>
+                )}
               </Card>
             )}
-            <Expiring tenant={tenant} />
+            <Expiring tenant={tenant} className="flex-1" />
           </div>
         </div>
 
@@ -272,7 +287,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             ))}
           </ul>
         </Card>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -295,16 +310,57 @@ export function TenantMark({ color, className }: { color: string; className?: st
   );
 }
 
-/** What is due up to a week from now: planned start or leaving days, and open tasks (also those that are late). */
-function thisWeek(dossiers: Dossier[]): { key: string; date: string; text: string }[] {
+type WeekItem = { dossier: Dossier; date: string; openTasks: number };
+
+/**
+ * Open dossiers with something due up to a week from now (also when it is late): the planned
+ * start or leaving day, or an open task. One row per dossier, at its earliest date.
+ */
+function thisWeek(dossiers: Dossier[]): WeekItem[] {
   const end = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE');
-  const items = dossiers.flatMap((d) => [
-    ...(d.status === 'planned' && d.date && d.date <= end ? [{ key: d.id, date: d.date, text: `${KIND_LABEL[d.kind]} ${d.name}` }] : []),
-    ...d.tasks
-      .filter((t) => !t.done && t.due !== null && t.due <= end)
-      .map((t) => ({ key: `${d.id}:${t.id}`, date: t.due!, text: `${d.name}: ${t.text}` })),
-  ]);
-  return items.sort((a, b) => a.date.localeCompare(b.date));
+  return dossiers
+    .flatMap((dossier) => {
+      const open = dossier.tasks.filter((t) => !t.done);
+      const dates = [
+        ...(dossier.status === 'planned' && dossier.date ? [dossier.date] : []),
+        ...open.flatMap((t) => (t.due !== null ? [t.due] : [])),
+      ]
+        .filter((date) => date <= end)
+        .sort();
+      return dates.length > 0 ? [{ dossier, date: dates[0], openTasks: open.length }] : [];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function DossierRow({ item, onOpen }: { item: WeekItem; onOpen: () => void }) {
+  const { dossier, date, openTasks } = item;
+  const late = date < today();
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        title={dossier.name}
+        className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
+      >
+        <span className={cx('mt-px w-16 shrink-0 text-xs tabular-nums', late ? 'font-medium text-risk-change' : 'text-muted')}>
+          {new Date(`${date}T00:00:00`).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' })}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] text-fg-2">{dossier.name}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-[11px]">
+            <span className="rounded px-1.5 py-px text-[10px] font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
+              {KIND_LABEL[dossier.kind]}
+            </span>
+            {late && <span className="font-medium text-risk-change">over datum</span>}
+          </span>
+        </span>
+        <span className="mt-px shrink-0 text-xs text-muted">
+          {dossier.status === 'planned' ? 'Gepland' : `${openTasks} ${openTasks === 1 ? 'taak' : 'taken'} open`}
+        </span>
+      </button>
+    </li>
+  );
 }
 
 function Loading() {
@@ -363,40 +419,107 @@ function AssessmentBreakdown({ summary, onCategory }: { summary: AssessmentSumma
   );
 }
 
-const RUN_KIND: Record<'read' | 'preview' | 'change', { label: string; icon: LucideIcon; className: string }> = {
-  read: { label: 'Lezen', icon: BookOpen, className: 'bg-info/12 text-info' },
-  preview: { label: 'Preview', icon: Eye, className: 'bg-preview/12 text-preview' },
-  change: { label: 'Wijziging', icon: PencilLine, className: 'bg-risk-change/12 text-risk-change' },
-};
+/** The five open findings that weigh most: severity first, then how many objects they hit. */
+function TopFindings({
+  report,
+  onFinding,
+  onAll,
+}: {
+  report: Load<Assessment | null>;
+  onFinding: (id: string) => void;
+  onAll: () => void;
+}) {
+  if (report.kind === 'ready' && report.value === null) return null;
+  const top =
+    report.kind === 'ready' && report.value
+      ? report.value.findings
+          .filter((f) => (f.status === 'Fail' || f.status === 'Warning') && f.severity !== 'Info')
+          .sort(
+            (a, b) =>
+              SEVERITIES[a.severity].rank - SEVERITIES[b.severity].rank || b.affectedCount - a.affectedCount || a.id.localeCompare(b.id),
+          )
+          .slice(0, 5)
+      : [];
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <h3 className="mb-1.5 text-xs font-semibold tracking-wider text-muted uppercase">Belangrijkste bevindingen</h3>
+      {report.kind === 'loading' ? (
+        <Loading />
+      ) : report.kind === 'error' ? (
+        <p className="text-xs text-risk-destructive">{report.message}</p>
+      ) : top.length === 0 ? (
+        <p className="flex items-center gap-2 text-[13px] text-fg-3">
+          <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
+          Geen openstaande bevindingen
+        </p>
+      ) : (
+        <>
+          <ul className="-mx-2">
+            {top.map((finding) => (
+              <li key={finding.id}>
+                <button
+                  type="button"
+                  onClick={() => onFinding(finding.id)}
+                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
+                >
+                  <SeverityBadge severity={finding.severity} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] text-fg-2" title={finding.title}>
+                      {finding.title}
+                    </span>
+                    <span className="block truncate text-[11px] text-subtle">{finding.category}</span>
+                  </span>
+                  {finding.affectedCount > 0 && (
+                    <span className="shrink-0 text-xs text-muted tabular-nums">
+                      {finding.affectedCount.toLocaleString('nl-NL')} {finding.affectedCount === 1 ? 'object' : 'objecten'}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-1 flex justify-end">
+            <CardLink onClick={onAll}>Alle bevindingen</CardLink>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
-const RUN_STATUS_TEXT: Record<RunStatus, { label: string; className: string }> = {
-  running: { label: 'Bezig', className: 'text-risk-change' },
-  success: { label: 'Gereed', className: 'text-risk-read' },
-  failed: { label: 'Mislukt', className: 'text-risk-destructive' },
-  cancelled: { label: 'Gestopt', className: 'text-muted' },
-  interrupted: { label: 'Onderbroken', className: 'text-risk-change' },
+/** Reading and previews change nothing: neutral grey. Changes amber, destructive changes red. */
+const RUN_KIND: Record<'read' | 'preview' | 'change' | 'destructive', { label: string; icon: LucideIcon; tile: string }> = {
+  read: { label: 'Lezen', icon: BookOpen, tile: 'bg-raised-2 text-muted' },
+  preview: { label: 'Preview', icon: Eye, tile: 'bg-raised-2 text-muted' },
+  change: { label: 'Wijziging', icon: PencilLine, tile: 'bg-risk-change/12 text-risk-change' },
+  destructive: { label: 'Wijziging', icon: Trash2, tile: 'bg-risk-destructive/12 text-risk-destructive' },
 };
 
 function RunRow({ run, onOpen }: { run: RunRecord; onOpen: () => void }) {
-  const kind = RUN_KIND[run.risk === 'read' ? 'read' : run.whatIf ? 'preview' : 'change'];
-  const status = RUN_STATUS_TEXT[run.status];
+  const kind = RUN_KIND[run.risk === 'read' ? 'read' : run.whatIf ? 'preview' : run.risk === 'destructive' ? 'destructive' : 'change'];
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
+        title={run.actionName}
+        className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
       >
-        <span className={cx('grid size-7 shrink-0 place-items-center rounded-md', kind.className)}>
+        <span className={cx('mt-0.5 grid size-7 shrink-0 place-items-center rounded-md', kind.tile)}>
           <kind.icon className="size-3.5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] text-fg-2">{run.actionName}</span>
-          <span className="block truncate text-[11px] text-subtle">
-            {formatDateTime(run.startedAt)} · {personName(run.user)} · {kind.label}
+          <span className="line-clamp-2 text-[13px] leading-snug text-fg-2">{run.actionName}</span>
+          <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-subtle">
+            <span className="truncate">
+              {formatDateTime(run.startedAt)} · {personName(run.user)}
+            </span>
+            <span className="shrink-0 rounded px-1.5 py-px text-[10px] font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
+              {kind.label}
+            </span>
           </span>
         </span>
-        <span className={cx('shrink-0 text-xs font-medium', status.className)}>{status.label}</span>
+        <RunStatusBadge status={run.status} className="mt-0.5" />
       </button>
     </li>
   );
@@ -405,11 +528,11 @@ function RunRow({ run, onOpen }: { run: RunRecord; onOpen: () => void }) {
 const EXPIRING_ICON: Record<ExpiringItem['kind'], LucideIcon> = { secret: KeyRound, certificate: FileBadge, subscription: CreditCard };
 
 /** App secrets, certificates and subscriptions that run out within 30 days; only with a sign-in. */
-function Expiring({ tenant }: { tenant: Tenant }) {
+function Expiring({ tenant, className }: { tenant: Tenant; className?: string }) {
   const canRead = tenant.authMode !== 'delegated' || (tenant.session?.state === 'signed-in' && tenant.session.services.includes('graph'));
   const list = useLoad(() => (canRead ? api.expiring(tenant.id) : Promise.resolve(null)), [tenant.id, canRead]);
   return (
-    <Card title="Binnenkort verlopen">
+    <Card title="Binnenkort verlopen" className={className}>
       {!canRead ? (
         <p className="text-xs text-muted">Meld je aan bij de tenant om dit te zien.</p>
       ) : list.kind === 'loading' ? (
@@ -471,7 +594,12 @@ function QuickAction({ action, onSelect }: { action: ActionManifest; onSelect: (
       onClick={onSelect}
       className="group lift flex h-full w-full items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-left hover:border-line-strong hover:bg-raised"
     >
-      <span className={cx('grid size-9 shrink-0 place-items-center rounded-lg transition-transform motion-safe:group-hover:scale-105', tone.tile)}>
+      <span
+        className={cx(
+          'grid size-9 shrink-0 place-items-center rounded-lg transition-transform motion-safe:group-hover:scale-105',
+          tone.tile,
+        )}
+      >
         <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

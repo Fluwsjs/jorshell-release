@@ -35,7 +35,7 @@ import { Splitter } from './components/Splitter';
 import { StatusScreen } from './components/StatusScreen';
 import { TenantManager } from './components/TenantManager';
 import { TopBar } from './components/TopBar';
-import { Banner, ErrorBoundary } from './components/ui';
+import { Banner, ErrorBoundary, PageContainer } from './components/ui';
 
 type Boot =
   | { kind: 'loading' }
@@ -453,7 +453,7 @@ function Workspace({
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {SIGN_IN_VIEWS.has(view.kind) && <SignInBanner tenant={tenant} signIn={signIn} className="mx-6 mt-4" />}
+          {SIGN_IN_VIEWS.has(view.kind) && <SignInBanner tenant={tenant} signIn={signIn} />}
           <div className="flex min-h-0 flex-1">
             <ErrorBoundary label="Dit scherm" resetKey={`${tenant.id}:${view.kind}`} className="flex-1">
               {view.kind === 'tenants' ? (
@@ -567,20 +567,23 @@ function Workspace({
                       />
                     ) : view.kind === 'assessments' ? (
                       <AssessmentView
-                        key={`${view.status?.join() ?? ''}:${view.category ?? ''}`}
+                        key={`${view.status?.join() ?? ''}:${view.category ?? ''}:${view.finding ?? ''}`}
                         tenant={tenant}
                         refreshKey={runs.finishedCount}
                         onNewAssessment={assessmentAction ? () => showAction(assessmentAction) : null}
                         initialStatus={view.status}
                         initialCategory={view.category}
+                        initialFinding={view.finding}
                       />
                     ) : (
                       <div className="flex min-w-0 flex-1 flex-col">
                         {actionErrors.length > 0 && view.kind === 'all' && (
-                          <Banner className="mx-6 mt-4">
-                            {actionErrors.length === 1 ? '1 actie is' : `${actionErrors.length} acties zijn`} overgeslagen:{' '}
-                            {actionErrors.map((e) => `${e.id} (${e.problems.join(' ')})`).join('; ')}
-                          </Banner>
+                          <PageContainer className="pt-4">
+                            <Banner>
+                              {actionErrors.length === 1 ? '1 actie is' : `${actionErrors.length} acties zijn`} overgeslagen:{' '}
+                              {actionErrors.map((e) => `${e.id} (${e.problems.join(' ')})`).join('; ')}
+                            </Banner>
+                          </PageContainer>
                         )}
                         <ActionList
                           ref={searchRef}

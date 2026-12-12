@@ -98,6 +98,15 @@ function Install-StartMenuShortcut {
     }
 }
 
+# The message of a failed start, from the error output of Start-JorShell.ps1.
+function Get-StartErrorReason {
+    param([int]$ExitCode)
+    $detail = if (Test-Path -LiteralPath $errorFile) { "$(Get-Content -LiteralPath $errorFile -Raw)".Trim() } else { '' }
+    # PowerShell frames the error with "Line |": show only the message itself.
+    $reason = @($detail -split '\r?\n' | Where-Object { $_ -match '^\s+\|\s+[^~\s]' }) | Select-Object -Last 1
+    if ($reason) { $reason -replace '^\s+\|\s+' } elseif ($detail) { $detail } else { "Afgesloten met code $ExitCode." }
+}
+
 function Show-StartError {
     param([string]$Message)
     Add-Type -AssemblyName System.Windows.Forms
@@ -173,19 +182,30 @@ try {
         if ($Hidden) {
             $null = New-Item -ItemType Directory -Path (Split-Path -Parent $errorFile) -Force
             & $pwsh -NonInteractive @arguments 2> $errorFile
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -notin 0, 75 -and $splash -and -not $splash.Handle.IsCompleted) {
+                # The loading screen shows why, and lets you try again, open the log or close.
+                $splash.LogFile = $errorFile
+                $splash.Error = Get-StartErrorReason $exitCode
+                while (-not $splash.Choice -and -not $splash.Handle.IsCompleted) { Start-Sleep -Milliseconds 200 }
+                if ($splash.Choice -eq 'retry') {
+                    $splash.Choice = $null
+                    Remove-Item -LiteralPath $statusFile -ErrorAction SilentlyContinue
+                    continue
+                }
+                exit 1
+            }
             if ($splash) { $splash.Close = $true }
         }
         else {
             & $pwsh @arguments
+            $exitCode = $LASTEXITCODE
         }
-        if ($LASTEXITCODE -ne 75) {
-            if ($Hidden -and $LASTEXITCODE -ne 0) {
-                $detail = if (Test-Path -LiteralPath $errorFile) { "$(Get-Content -LiteralPath $errorFile -Raw)".Trim() } else { '' }
-                # PowerShell frames the error with "Line |": show only the message itself.
-                $reason = @($detail -split '\r?\n' | Where-Object { $_ -match '^\s+\|\s+[^~\s]' }) | Select-Object -Last 1
-                throw $(if ($reason) { $reason -replace '^\s+\|\s+' } elseif ($detail) { $detail } else { "Afgesloten met code $LASTEXITCODE." })
+        if ($exitCode -ne 75) {
+            if ($Hidden -and $exitCode -ne 0) {
+                throw (Get-StartErrorReason $exitCode)
             }
-            exit $LASTEXITCODE
+            exit $exitCode
         }
         $restarted = $true
         Write-Host ''

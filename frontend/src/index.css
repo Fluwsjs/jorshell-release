@@ -8,7 +8,8 @@
   Text, from strongest to weakest: fg < fg-2 < fg-3 < muted < subtle (all >= 4.5:1 on card and raised).
   Color roles never mix: accent is the JorShell brand (primary buttons, active navigation, links);
   --tenant (set on the app root) only colors the stripe at the top and the dot in the tenant switcher;
-  risk-* are the status colors (read/ok, change/attention, destructive/error); info only for neutral icons.
+  risk-* are the status colors (read/ok, change/attention, destructive/error); info for neutral icons,
+  and preview (a WhatIf run, nothing changed) is the same blue. No purple: it is not in the palette.
 */
 @theme {
   --color-well: #0a0c0f;
@@ -42,7 +43,7 @@
   --color-risk-destructive: #f87171;
   --color-info: #60a5fa;
   /* WhatIf previews: nothing was changed. */
-  --color-preview: #ab8cfb;
+  --color-preview: var(--color-info);
 
   --font-sans: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, ui-monospace, monospace;
@@ -99,7 +100,6 @@
   --color-risk-change: #9c4a08;
   --color-risk-destructive: #b42d2d;
   --color-info: #1d4ed8;
-  --color-preview: #6a4bd6;
 }
 
 /* Small uppercase label above a group: sidebar sections, card eyebrows. */

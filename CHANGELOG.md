@@ -3,6 +3,21 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.22.0
+
+- Start is rustiger: banner, kop en inhoud staan op een lijn, en de kaart Laatste assessment
+  toont de vijf belangrijkste bevindingen. Klik op een bevinding en je ziet hem meteen.
+- Een categorie zonder controles die meetellen toont "Niet van toepassing" in plaats van 0.
+- Recente runs tonen de hele naam, wanneer en door wie, en de status als label. Lezen en
+  preview zijn grijs, wijzigingen amber en destructieve wijzigingen rood.
+- De kaart Deze week toont de on- en offboardings van deze week; de tegel heet nu Open dossiers.
+- De tegels bovenaan Start zijn even hoog en staan vanaf 1280 pixels breed op een rij.
+- Het icoon voor lopende runs in de bovenbalk staat er alleen als er iets loopt, met het
+  aantal in amber.
+- Het opstartscherm toont de stappen. Lukt het starten niet, dan zie je waarom en kun je het
+  logbestand openen of het opnieuw proberen.
+- Previews zijn blauw in plaats van paars.
+
 ## 0.21.2
 
 - De installatie voor nieuwe collega's ziet er rustiger uit: genummerde stappen met per stap

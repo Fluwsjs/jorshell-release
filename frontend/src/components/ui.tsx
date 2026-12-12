@@ -15,6 +15,14 @@ import {
 import type { RunStatus } from '../types';
 import { cx } from '../lib/util';
 
+/**
+ * The content column of every page: 32 px on both sides, at most 1440 px wide, against the sidebar.
+ * Banner, page head and content all sit in it, so their edges line up.
+ */
+export function PageContainer({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx('w-full max-w-[1440px] px-8', className)}>{children}</div>;
+}
+
 /** The head of every screen: title, one line of explanation, and the actions of the screen on the right. */
 export function PageHeader({
   title,
@@ -36,23 +44,25 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cx('shrink-0 border-b border-line bg-canvas px-6 pt-5 pb-4', className)}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          {leading}
-          {Icon && !leading && (
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
-              <Icon className="size-4.5" aria-hidden="true" />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h1 className="truncate text-title font-semibold tracking-tight text-fg">{title}</h1>
-            {description && <div className="mt-0.5 text-[13px] text-muted">{description}</div>}
+    <header className={cx('shrink-0 border-b border-line bg-canvas pt-5 pb-4', className)}>
+      <PageContainer>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            {leading}
+            {Icon && !leading && (
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
+                <Icon className="size-4.5" aria-hidden="true" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className="truncate text-title font-semibold tracking-tight text-fg">{title}</h1>
+              {description && <div className="mt-0.5 text-[13px] text-muted">{description}</div>}
+            </div>
           </div>
+          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-      </div>
-      {children && <div className="mt-4">{children}</div>}
+        {children && <div className="mt-4">{children}</div>}
+      </PageContainer>
     </header>
   );
 }
@@ -62,30 +72,48 @@ export function Card({
   title,
   description,
   action,
+  footer,
   children,
   className,
   bodyClassName,
 }: {
   title?: ReactNode;
   description?: ReactNode;
+  /** A link or button next to the title; in a narrow card it moves to the foot. */
   action?: ReactNode;
+  /** Always in the foot of the card, on the right. */
+  footer?: ReactNode;
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
 }) {
   return (
-    <section className={cx('flex min-w-0 flex-col rounded-xl border border-line bg-card shadow-(--shadow-card)', className)}>
-      {(title || action) && (
-        <div className="flex items-start justify-between gap-3 px-5 pt-4">
-          <div className="min-w-0">
-            {title && <h2 className="text-card-title font-semibold text-fg">{title}</h2>}
-            {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
-          </div>
-          {action && <div className="shrink-0">{action}</div>}
+    <section className={cx('@container flex min-w-0 flex-col rounded-xl border border-line bg-card shadow-(--shadow-card)', className)}>
+      {(title || action) && <CardHeader title={title} description={description} action={action} />}
+      <div className={cx('min-w-0 flex-1 px-5 pt-3 pb-4', bodyClassName)}>{children}</div>
+      {(footer || action) && (
+        <div className={cx('-mt-2 flex items-center justify-end gap-2 px-5 pb-3', !footer && '@xs:hidden')}>
+          {action && <div className="@xs:hidden">{action}</div>}
+          {footer}
         </div>
       )}
-      <div className={cx('min-w-0 flex-1 px-5 pt-3 pb-4', bodyClassName)}>{children}</div>
     </section>
+  );
+}
+
+/**
+ * The head of a card: the title on one line (cut off with an ellipsis, never wrapped) and an
+ * optional link on the right. Below 20rem of card width the link moves to the foot (see Card).
+ */
+export function CardHeader({ title, description, action }: { title?: ReactNode; description?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 pt-4">
+      <div className="min-w-0">
+        {title && <h2 className="truncate text-card-title font-semibold text-fg">{title}</h2>}
+        {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+      </div>
+      {action && <div className="hidden shrink-0 @xs:block">{action}</div>}
+    </div>
   );
 }
 
@@ -138,10 +166,11 @@ export function Stat({
         </span>
         {unit && <span className="text-xs text-muted">{unit}</span>}
       </span>
-      {hint && <span className="mt-2 block text-xs leading-snug text-subtle">{hint}</span>}
+      {/* One line, so the figures of a row of tiles stand on one baseline. */}
+      {hint && <span className="mt-2 block truncate text-xs leading-snug text-subtle">{hint}</span>}
     </>
   );
-  const className = 'block min-w-0 rounded-xl border border-line bg-card px-5 py-4 shadow-(--shadow-card)';
+  const className = 'block h-full min-w-0 rounded-xl border border-line bg-card px-4 py-4 shadow-(--shadow-card)';
   return onClick ? (
     <button
       type="button"
@@ -186,11 +215,11 @@ export function CountUp({ value }: { value: number }) {
 }
 
 const RUN_STATUS: Record<RunStatus, { label: string; icon: LucideIcon; className: string }> = {
-  running: { label: 'Loopt', icon: LoaderCircle, className: 'text-accent bg-accent/10 ring-accent/30' },
+  running: { label: 'Bezig', icon: LoaderCircle, className: 'text-risk-change bg-risk-change/10 ring-risk-change/35' },
   success: { label: 'Gereed', icon: CircleCheck, className: 'text-risk-read bg-risk-read/10 ring-risk-read/30' },
   failed: { label: 'Mislukt', icon: CircleX, className: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/35' },
   cancelled: { label: 'Gestopt', icon: CircleSlash, className: 'text-muted bg-raised ring-line' },
-  interrupted: { label: 'Onderbroken', icon: TriangleAlert, className: 'text-risk-change bg-risk-change/10 ring-risk-change/35' },
+  interrupted: { label: 'Onderbroken', icon: TriangleAlert, className: 'text-muted bg-raised ring-line' },
 };
 
 /** Status of a run as a small label with an icon, never color alone. */

@@ -1,6 +1,6 @@
 import { forwardRef, useState, type KeyboardEvent } from 'react';
 import { Search, SearchX, Star, X, LayoutGrid } from 'lucide-react';
-import { Banner, PageHeader } from './ui';
+import { Banner, PageContainer, PageHeader } from './ui';
 import { productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
 import { cx } from '../lib/util';
@@ -122,9 +122,9 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
       />
 
       {disabledReason && (
-        <Banner tone="info" className="mx-6 mt-4">
-          {disabledReason}
-        </Banner>
+        <PageContainer className="pt-4">
+          <Banner tone="info">{disabledReason}</Banner>
+        </PageContainer>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">

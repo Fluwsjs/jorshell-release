@@ -210,13 +210,13 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
           </EmptyState>
         )}
         {load.kind === 'loading' && (
-          <p className="flex items-center gap-2 px-6 py-6 text-xs text-muted">
+          <p className="flex items-center gap-2 px-8 py-6 text-xs text-muted">
             <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             Gegevens en aanmeldingen lezen…
           </p>
         )}
         {load.kind === 'error' && (
-          <div className="px-6 py-6">
+          <div className="px-8 py-6">
             <p className="text-[13px] text-risk-destructive">{load.message}</p>
             {load.signIn && (
               <button type="button" onClick={onSignIn} className={cx(buttonClass.primary, 'mt-3')}>
@@ -414,7 +414,7 @@ function OverviewBody({
 
   return (
     <div>
-      <div className="border-b border-line px-6 pt-5 pb-4">
+      <div className="border-b border-line px-8 pt-5 pb-4">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <Avatar name={user.displayName} className="size-11 text-sm" />
           <div className="min-w-0 flex-1">
@@ -614,7 +614,7 @@ function OverviewBody({
       </div>
 
       <SignIns signIns={data.signIns} days={data.days} readAt={data.readAt} section={data.sections.signIns} />
-      <p className="px-6 py-3 text-[11px] text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
+      <p className="px-8 py-3 text-[11px] text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
     </div>
   );
 }
@@ -730,7 +730,7 @@ function Diagnosis({
     );
   };
   return (
-    <div className="px-6 py-4">
+    <div className="px-8 py-4">
       <h3 className="mb-2 text-[13px] font-semibold text-fg-2">Diagnose aanmelden · laatste {days} dagen</h3>
       <ul className="divide-y divide-line/70 border-y border-line/70">
         {problems.map(row)}
@@ -838,7 +838,7 @@ function SignIns({
     (s) => (!onlyProblems || s.status === 'failure' || s.legacy) && (reason === null || (s.status === 'failure' && s.errorCode === reason)),
   );
   return (
-    <div id="u360-signins" className="scroll-mt-2 px-6 py-4">
+    <div id="u360-signins" className="scroll-mt-2 px-8 py-4">
       <div className="mb-2 flex items-baseline gap-3">
         <h3 className="text-[13px] font-semibold text-fg-2">
           Aanmeldingen · laatste {days} dagen ({signIns.length >= 50 ? 'de laatste 50' : signIns.length})
@@ -1228,7 +1228,7 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <div id={id} className={cx('scroll-mt-2 bg-canvas px-6 py-4', className)}>
+    <div id={id} className={cx('scroll-mt-2 bg-canvas px-8 py-4', className)}>
       <div className="mb-2 flex items-baseline gap-3">
         <h3 className="text-[13px] font-semibold text-fg-2">{title}</h3>
         {action && <div className="ml-auto">{action}</div>}

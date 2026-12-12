@@ -361,4 +361,19 @@ Describe 'Loading screen' -Skip:([bool]$env:CI) {
         $stopped.Close = $true
         $stopped.Handle.AsyncWaitHandle.WaitOne(5000) | Should -BeTrue
     }
+
+    It 'shows a failed start until a choice is made, past its time limit' {
+        $statusFile = Join-Path $TestDrive 'start-status-error.txt'
+        $splashScript = Join-Path $repoRoot 'install' 'JorShellSplash.ps1'
+
+        $splash = & $splashScript -StatusFile $statusFile -Version '1.0.0' -TimeoutSeconds 1
+        Set-Content -LiteralPath $statusFile -Value '40 Acties laden...'
+        $splash.LogFile = $statusFile
+        $splash.Error = 'Vereiste module(s) ontbreken: Pode.'
+        $splash.Handle.AsyncWaitHandle.WaitOne(2500) | Should -BeFalse
+        $splash.Choice | Should -BeNullOrEmpty
+        $splash.Close = $true
+        $splash.Handle.AsyncWaitHandle.WaitOne(5000) | Should -BeTrue
+        $splash.Shell.Streams.Error | Should -BeNullOrEmpty
+    }
 }
