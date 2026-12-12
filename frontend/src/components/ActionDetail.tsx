@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   TriangleAlert,
+  X,
 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { ActionManifest, ActionParameter, ParameterValue, RunRecord, RunStartOptions, SignInService, Tenant } from '../types';
@@ -46,9 +47,11 @@ interface Props {
   currentRun: RunRecord | null;
   /** Starts the run (or preview); rejects with an ApiError (with field problems or a code) when it cannot start. */
   onRun: (values: Record<string, ParameterValue>, options?: RunStartOptions) => Promise<RunRecord | null>;
+  /** Closes the action, so the list shows its descriptions again. */
+  onClose: () => void;
 }
 
-export function ActionDetail({ action, tenant, width, running, blockedReason, signIn, prefill, currentRun, onRun }: Props) {
+export function ActionDetail({ action, tenant, width, running, blockedReason, signIn, prefill, currentRun, onRun, onClose }: Props) {
   const applied = prefill && action && prefill.actionId === action.id ? prefill : null;
   return (
     <aside aria-label="Actiedetails" style={{ width }} className="fade-children flex shrink-0 flex-col border-l border-line/60 bg-panel/50">
@@ -64,6 +67,7 @@ export function ActionDetail({ action, tenant, width, running, blockedReason, si
           prefill={applied?.values ?? null}
           currentRun={currentRun}
           onRun={onRun}
+          onClose={onClose}
         />
       ) : (
         <EmptyState icon={MousePointerClick} title="Kies een actie">
@@ -194,6 +198,7 @@ function ActionForm({
   prefill,
   currentRun,
   onRun,
+  onClose,
 }: {
   action: ActionManifest;
   tenant: Tenant;
@@ -203,6 +208,7 @@ function ActionForm({
   prefill: Record<string, unknown> | null;
   currentRun: RunRecord | null;
   onRun: Props['onRun'];
+  onClose: () => void;
 }) {
   const [values, setValues] = useState<Record<string, ParameterValue>>(() => initialValues(action, prefill));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -254,6 +260,8 @@ function ActionForm({
             : planned === 0
               ? 'empty'
               : 'ready';
+  const firstPreview = isChange && ready.kind === 'ready' && previewState === 'none';
+  const services = [...action.services, ...(action.optionalServices ?? []).map((service) => `${service} (optioneel)`)];
 
   // The server's answer wins: it checked the sign-in that the execution would use.
   const missingScopes = deniedScopes.length > 0 ? deniedScopes : missingChangeScopes(action, tenant);
@@ -397,34 +405,35 @@ function ActionForm({
         <div className="border-b border-line px-5 pt-5 pb-4">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-lg leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
-            <RiskBadge risk={action.risk} className="mt-0.5" />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <RiskBadge risk={action.risk} />
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Actie sluiten"
+                title="Sluiten"
+                className="-mr-2 rounded-md p-1 text-subtle transition hover:bg-raised hover:text-fg"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
           <p className="mt-1 truncate text-xs text-subtle">
             {action.product} · {action.category}
           </p>
           <p className="mt-3 text-[13px] leading-relaxed text-fg-3">{action.description}</p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {action.services.map((service) => (
-              <span key={service} className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[11px] text-muted">
-                {service}
-              </span>
-            ))}
-            {(action.optionalServices ?? []).map((service) => (
-              <span
-                key={service}
-                title={`Wordt gebruikt als ${service} beschikbaar is`}
-                className="rounded border border-dashed border-line bg-canvas px-1.5 py-0.5 text-[11px] text-subtle"
-              >
-                {service} (optioneel)
-              </span>
-            ))}
-          </div>
           {/* For console use: the names Invoke-JorAction takes. */}
           <details className="mt-3 text-xs text-subtle">
             <summary className="w-fit cursor-pointer rounded select-none hover:text-muted">Technische details</summary>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <dt>Actie</dt>
               <dd className="font-mono break-all text-fg-3">{action.id}</dd>
+              {services.length > 0 && (
+                <>
+                  <dt>Diensten</dt>
+                  <dd className="text-fg-3">{services.join(', ')}</dd>
+                </>
+              )}
               {action.parameters.length > 0 && (
                 <>
                   <dt>Parameters</dt>
@@ -455,8 +464,14 @@ function ActionForm({
 
       <div className="space-y-2.5 border-t border-line/60 px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
-          <span className="shrink-0">{isChange ? 'Wijzigt in' : 'Draait in'}</span>
+          {!isChange ? (
+            <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            firstPreview && <FlaskConical className="size-3.5 shrink-0 text-preview" aria-hidden="true" />
+          )}
+          <span className="shrink-0">{!isChange ? 'Alleen lezen in' : firstPreview ? 'Eerst een preview in' : 'Wijzigt in'}</span>
           <TenantChip tenant={tenant} />
+          {firstPreview && <span className="truncate">er wijzigt nog niets</span>}
         </div>
         {ready.kind === 'blocked' && (
           <p className="flex gap-2 text-xs leading-relaxed text-fg-3">
@@ -486,8 +501,8 @@ function ActionForm({
           </p>
         )}
 
-        {isChange && ready.kind === 'ready' && (
-          <PreviewNotice state={previewState} planned={planned} minutesLeft={minutesLeft} tenant={tenant} />
+        {isChange && ready.kind === 'ready' && previewState !== 'none' && (
+          <PreviewNotice state={previewState} planned={planned} minutesLeft={minutesLeft} />
         )}
 
         {isChange && previewState === 'ready' && ready.kind === 'ready' && (
@@ -619,31 +634,14 @@ function ActionForm({
             {plannedNote}
           </p>
         )}
-        {!isChange && (
-          <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-subtle">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            Alleen lezen: deze actie wijzigt niets in {tenant.displayName}.
-          </p>
-        )}
       </div>
     </>
   );
 }
 
 /** Where the safety flow stands: first a preview, then check its changes, then execute. */
-function PreviewNotice({
-  state,
-  planned,
-  minutesLeft,
-  tenant,
-}: {
-  state: PreviewState;
-  planned: number;
-  minutesLeft: number;
-  tenant: Tenant;
-}) {
-  const text: Record<PreviewState, string> = {
-    none: `Eerst een preview: JorShell laat zien wat er in ${tenant.displayName} zou veranderen en wijzigt nog niets.`,
+function PreviewNotice({ state, planned, minutesLeft }: { state: Exclude<PreviewState, 'none'>; planned: number; minutesLeft: number }) {
+  const text: Record<Exclude<PreviewState, 'none'>, string> = {
     running: 'De preview loopt. Volg hem op het tabblad Log; er wordt niets gewijzigd.',
     failed: 'De preview is niet gelukt. Bekijk het tabblad Log, pas zo nodig de parameters aan en maak een nieuwe preview.',
     stale: 'Je hebt de parameters gewijzigd na de preview. Maak een nieuwe preview om met deze waarden uit te voeren.',
@@ -657,7 +655,7 @@ function PreviewNotice({
     <p className="flex gap-2 text-xs leading-relaxed text-fg-3" role={state === 'ready' ? 'status' : undefined}>
       {state === 'running' ? (
         <LoaderCircle className="mt-px size-4 shrink-0 animate-spin text-preview" aria-hidden="true" />
-      ) : state === 'ready' || state === 'none' ? (
+      ) : state === 'ready' ? (
         <FlaskConical className={cx('mt-px size-4 shrink-0', tone)} aria-hidden="true" />
       ) : (
         <ShieldAlert className={cx('mt-px size-4 shrink-0', tone)} aria-hidden="true" />

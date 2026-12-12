@@ -618,6 +618,8 @@ foreach ($name in @($Names -split ',' | Where-Object { $_ })) {
         Get-JorAuditEntry -Kind Admin | ForEach-Object { $_.action | Should -BeLike 'jorshell.*' }
         @(Get-JorAuditEntry -Search 'bestaat-niet-xyz').Count | Should -Be 0
         @(Get-JorAuditEntry -Search 'TEST.FILES.ADD' -Kind Preview).Count | Should -BeGreaterThan 0
+        # Parameter values count too: a UPN finds the runs about that user.
+        @(Get-JorAuditEntry -Search 'ZOEK-MIJ.TXT' -Kind Preview).action | Should -Contain 'test.files.add'
     }
 }
 

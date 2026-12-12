@@ -1,12 +1,40 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowRight, CircleAlert, CircleCheck, Info, LoaderCircle, RefreshCw, ShieldAlert, TriangleAlert, UserSearch } from 'lucide-react';
-import { buttonClass, PageHeader } from './ui';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  Copy,
+  History,
+  Info,
+  LoaderCircle,
+  RefreshCw,
+  ShieldAlert,
+  TriangleAlert,
+  UserSearch,
+  type LucideIcon,
+} from 'lucide-react';
+import { Avatar, buttonClass, PageHeader } from './ui';
 import { ApiError, api } from '../api';
-import type { ActionManifest, FindingSeverity360, Tenant, UserFinding, UserOverview as Overview, UserSignIn } from '../types';
-import { formatDateTime } from '../lib/connection';
+import type {
+  ActionManifest,
+  AuditEntry,
+  Dossier,
+  FindingSeverity360,
+  Row,
+  Tenant,
+  UserFinding,
+  UserOverview as Overview,
+  UserSignIn,
+} from '../types';
+import { formatDate, formatDateTime } from '../lib/connection';
+import { usePopover } from '../lib/usePopover';
 import { cx } from '../lib/util';
 import { DirectoryPicker } from './DirectoryPicker';
 import { EmptyState } from './EmptyState';
+import { RESULTS } from './AuditLog';
+import { formatDay, KIND_LABEL } from './DossierView';
 
 interface Props {
   tenant: Tenant;
@@ -15,6 +43,8 @@ interface Props {
   user: string | undefined;
   onUserChange: (user: string | undefined) => void;
   onOpenAction: (actionId: string, values: Record<string, unknown>) => void;
+  onOpenRun: (runId: string) => void;
+  onOpenDossiers: () => void;
   onSignIn: () => void;
 }
 
@@ -32,7 +62,7 @@ const inputClass =
   'w-full rounded-md border border-line-input bg-canvas px-2.5 text-[13px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none';
 
 /** Everything about one user and why sign-in fails, with the actions that help. */
-export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction, onSignIn }: Props) {
+export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction, onOpenRun, onOpenDossiers, onSignIn }: Props) {
   const [query, setQuery] = useState(user ?? '');
   const [days, setDays] = useState(14);
   const [load, setLoad] = useState<Load>({ kind: 'idle' });
@@ -68,6 +98,27 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
     if (target === user) open(target, days);
     else onUserChange(target);
   };
+
+  // Recently viewed users come from the audit log, where every view is recorded: nothing extra is stored in the browser.
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    if (load.kind !== 'idle') return;
+    let current = true;
+    api
+      .audit({ tenant: tenant.id, search: 'jorshell.users.view', limit: 50 })
+      .then(({ entries }) => {
+        const users = entries
+          .filter((entry) => entry.action === 'jorshell.users.view')
+          .map((entry) => entry.parameters?.user)
+          .filter((value): value is string => typeof value === 'string');
+        if (current) setRecent([...new Set(users)].slice(0, 8));
+      })
+      // Only shortcuts: without them the search box still works.
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [tenant.id, load.kind]);
 
   const actionName = (id: string) => actions.find((a) => a.id === id)?.name ?? null;
 
@@ -124,7 +175,36 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {load.kind === 'idle' && (
-          <EmptyState icon={UserSearch} title="Kies een gebruiker">
+          <EmptyState
+            icon={UserSearch}
+            title="Kies een gebruiker"
+            action={
+              recent.length > 0 && (
+                <div className="flex max-w-xl flex-col items-center gap-2">
+                  <p className="flex items-center gap-1.5 text-xs text-subtle">
+                    <History className="size-3.5" aria-hidden="true" />
+                    Laatst bekeken
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {recent.map((upn) => (
+                      <button
+                        key={upn}
+                        type="button"
+                        onClick={() => {
+                          setQuery(upn);
+                          onUserChange(upn);
+                        }}
+                        className="inline-flex h-7 items-center gap-2 rounded-md border border-line px-2 text-xs text-fg-2 transition hover:border-line-strong hover:bg-raised hover:text-fg"
+                      >
+                        <Avatar name={upn.split('@')[0]} className="size-5 text-[9px]" />
+                        {upn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            }
+          >
             Je ziet profiel, account, MFA-methodes, licenties, rollen, groepen, apparaten en de aanmeldingen van de laatste dagen. JorShell
             legt mislukte aanmeldingen uit en wijst de actie aan die helpt. Alleen lezen; het bekijken komt in het auditlog.
           </EmptyState>
@@ -145,23 +225,153 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
             )}
           </div>
         )}
-        {load.kind === 'ready' && <OverviewBody data={load.data} actionName={actionName} onOpenAction={onOpenAction} />}
+        {load.kind === 'ready' && (
+          <OverviewBody
+            key={load.data.user.userPrincipalName}
+            data={load.data}
+            tenant={tenant}
+            actionName={actionName}
+            onOpenAction={onOpenAction}
+            onOpenRun={onOpenRun}
+            onOpenDossiers={onOpenDossiers}
+            onSignIn={onSignIn}
+          />
+        )}
       </div>
     </section>
   );
 }
 
+type QuickAction = { id: string; label: string; values: Record<string, unknown> };
+type Tone = 'neutral' | 'warn' | 'bad';
+interface Tile {
+  label: string;
+  value: string;
+  tone: Tone;
+  /** The block the tile scrolls to. */
+  target: string;
+  hint?: string;
+}
+
+const DAY = 86_400_000;
+const SEVERITY_ORDER: Record<FindingSeverity360, number> = { error: 0, warning: 1, info: 2, ok: 3 };
+const TONE: Record<Tone, { box: string; text: string; icon: LucideIcon | null }> = {
+  neutral: { box: 'border-line bg-card', text: 'text-fg', icon: null },
+  warn: { box: 'border-risk-change/40 bg-risk-change/8', text: 'text-risk-change', icon: TriangleAlert },
+  bad: { box: 'border-risk-destructive/40 bg-risk-destructive/8', text: 'text-risk-destructive', icon: CircleAlert },
+};
+const quickClass =
+  'inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-2 transition hover:border-line-strong hover:bg-raised hover:text-fg';
+
+/** How long ago, the way people say it: "3 uur geleden", "gisteren", "12 dagen geleden". */
+function ago(iso: string | null, now: number): string | null {
+  const ms = iso ? now - Date.parse(iso) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  if (ms < 3_600_000) return 'binnen het uur';
+  if (ms < DAY) return `${Math.floor(ms / 3_600_000)} uur geleden`;
+  const days = Math.floor(ms / DAY);
+  if (days < 2) return 'gisteren';
+  return days < 60 ? `${days} dagen geleden` : `${Math.floor(days / 30)} maanden geleden`;
+}
+
+/** Added within the period you look at: a new MFA method is the first sign of a taken-over account. */
+const isRecent = (iso: string | null, now: number, days: number) => iso !== null && now - Date.parse(iso) <= days * DAY;
+
+const available = (section?: { available: boolean }) => section?.available !== false;
+
+/** The state of the account at a glance; color only where something needs a look. */
+function statusTiles(data: Overview): Tile[] {
+  const { user } = data;
+  const now = Date.parse(data.readAt);
+  const methods = data.authMethods.filter((method) => method.type !== 'password');
+  const fresh = methods.filter((method) => isRecent(method.created, now, data.days));
+  const failures = data.signIns.filter((signIn) => signIn.status === 'failure').length;
+  const capped = data.signIns.length >= 50;
+  const compliant = data.devices.filter((device) => device.compliance === 'compliant').length;
+  const lastSignIn = user.lastSuccessfulSignIn ?? user.lastSignIn;
+  const unknown = { value: 'Onbekend', tone: 'neutral' as Tone };
+  return [
+    {
+      label: 'Account',
+      target: 'u360-account',
+      ...(user.accountEnabled ? { value: 'Actief', tone: 'neutral' } : { value: 'Uitgeschakeld', tone: 'bad' }),
+    },
+    {
+      label: 'MFA',
+      target: 'u360-mfa',
+      ...(!available(data.sections.authMethods)
+        ? unknown
+        : methods.length === 0
+          ? { value: 'Geen methode', tone: 'bad' }
+          : fresh.length > 0
+            ? { value: `${fresh.length} nieuw`, tone: 'warn', hint: `Toegevoegd in de laatste ${data.days} dagen` }
+            : { value: `${methods.length} ${methods.length === 1 ? 'methode' : 'methodes'}`, tone: 'neutral' }),
+    },
+    {
+      label: 'Laatst aangemeld',
+      target: 'u360-account',
+      value: ago(lastSignIn, now) ?? 'Onbekend',
+      tone: lastSignIn && now - Date.parse(lastSignIn) > 90 * DAY ? 'warn' : 'neutral',
+      hint: lastSignIn ? formatDateTime(lastSignIn) : undefined,
+    },
+    {
+      label: `Mislukt (${data.days} d)`,
+      target: 'u360-signins',
+      ...(!available(data.sections.signIns)
+        ? unknown
+        : failures === 0
+          ? { value: 'Geen', tone: 'neutral' }
+          : { value: `${failures}${capped ? '+' : ''} keer`, tone: failures >= 5 ? 'bad' : 'warn' }),
+      hint: capped ? 'Van de laatste 50 aanmeldingen' : undefined,
+    },
+    {
+      label: 'Licentie',
+      target: 'u360-licenses',
+      ...(!available(data.sections.licenses)
+        ? unknown
+        : data.licenses.length === 0
+          ? { value: 'Geen', tone: user.accountEnabled && user.userType !== 'Guest' ? 'warn' : 'neutral' }
+          : {
+              value: `${data.licenses[0].name}${data.licenses.length > 1 ? ` +${data.licenses.length - 1}` : ''}`,
+              tone: 'neutral',
+              hint: data.licenses.length > 1 ? data.licenses.map((license) => license.name).join(', ') : undefined,
+            }),
+    },
+    {
+      label: 'Apparaten',
+      target: 'u360-devices',
+      ...(!available(data.sections.devices)
+        ? unknown
+        : data.devices.length === 0
+          ? { value: 'Geen', tone: 'neutral' }
+          : { value: `${compliant} van ${data.devices.length} compliant`, tone: compliant < data.devices.length ? 'warn' : 'neutral' }),
+    },
+  ] as Tile[];
+}
+
 function OverviewBody({
   data,
+  tenant,
   actionName,
   onOpenAction,
+  onOpenRun,
+  onOpenDossiers,
+  onSignIn,
 }: {
   data: Overview;
+  tenant: Tenant;
   actionName: (id: string) => string | null;
   onOpenAction: (actionId: string, values: Record<string, unknown>) => void;
+  onOpenRun: (runId: string) => void;
+  onOpenDossiers: () => void;
+  onSignIn: () => void;
 }) {
   const { user } = data;
   const upn = user.userPrincipalName;
+  const now = Date.parse(data.readAt);
+  const mailbox = useMailboxCheck(tenant.id, user.mail);
+  const exchangeReady =
+    tenant.authMode !== 'delegated' || (tenant.session?.state === 'signed-in' && tenant.session.services.some((s) => s === 'exchange'));
   const tags = [
     !user.accountEnabled && { label: 'Uitgeschakeld', className: 'text-risk-destructive' },
     user.userType === 'Guest' && { label: 'Gast', className: 'text-fg-3' },
@@ -169,59 +379,83 @@ function OverviewBody({
     data.risk && data.risk.riskState === 'atRisk' && { label: `Risico ${data.risk.riskLevel}`, className: 'text-risk-change' },
   ].filter((tag): tag is { label: string; className: string } => Boolean(tag));
 
-  const quick: { id: string; label: string; values: Record<string, unknown> }[] = [
+  const has = (item: QuickAction) => actionName(item.id) !== null;
+  const primary: QuickAction[] = [
     { id: 'workflow.compromised', label: 'Gehackt account herstellen', values: { User: upn } },
     { id: 'entra.users.password.reset', label: 'Wachtwoord resetten', values: { Users: upn } },
-    { id: 'entra.users.sessions.revoke', label: 'Sessies intrekken', values: { Users: upn } },
     user.accountEnabled
       ? { id: 'entra.users.signin.set', label: 'Aanmelden blokkeren', values: { Users: upn, Mode: 'Block', RevokeSessions: true } }
       : { id: 'entra.users.signin.set', label: 'Aanmelden toestaan', values: { Users: upn, Mode: 'Allow' } },
-    { id: 'entra.users.authmethods.list', label: 'MFA-methodes', values: { Users: upn } },
-    { id: 'entra.users.licenses.set', label: 'Licentie', values: { Users: upn } },
-    { id: 'entra.users.update', label: 'Gegevens wijzigen', values: { Users: upn } },
-    ...(user.mail
-      ? [
-          { id: 'exo.mailboxes.permissions.list', label: 'Mailboxrechten', values: { Mailbox: user.mail } },
-          { id: 'exo.mailboxes.inboxrules.list', label: 'Inboxregels', values: { Mailbox: user.mail } },
-          { id: 'exo.mailboxes.autoreply.set', label: 'Automatisch antwoord', values: { Mailbox: user.mail } },
-          { id: 'exo.messagetrace', label: 'Message trace', values: { RecipientAddress: user.mail } },
-        ]
-      : []),
-  ].filter((item) => actionName(item.id) !== null);
+  ].filter(has);
+  const more = [
+    {
+      group: 'Account',
+      items: [
+        { id: 'entra.users.sessions.revoke', label: 'Sessies intrekken', values: { Users: upn } },
+        { id: 'entra.users.authmethods.list', label: 'MFA-methodes', values: { Users: upn } },
+        { id: 'entra.users.licenses.set', label: 'Licentie', values: { Users: upn } },
+        { id: 'entra.users.update', label: 'Gegevens wijzigen', values: { Users: upn } },
+      ],
+    },
+    {
+      group: 'Mailbox',
+      items: user.mail
+        ? [
+            { id: 'exo.mailboxes.permissions.list', label: 'Mailboxrechten', values: { Mailbox: user.mail } },
+            { id: 'exo.mailboxes.inboxrules.list', label: 'Inboxregels', values: { Mailbox: user.mail } },
+            { id: 'exo.mailboxes.autoreply.set', label: 'Automatisch antwoord', values: { Mailbox: user.mail } },
+            { id: 'exo.messagetrace', label: 'Message trace', values: { RecipientAddress: user.mail } },
+          ]
+        : [],
+    },
+  ]
+    .map((group) => ({ ...group, items: group.items.filter(has) }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div>
       <div className="border-b border-line px-6 pt-5 pb-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-lg font-semibold">{user.displayName}</h2>
-          <span className="font-mono text-[12px] text-fg-3">{upn}</span>
-          {tags.map((tag) => (
-            <span key={tag.label} className={cx('rounded-sm bg-raised px-1.5 py-px text-[11px] font-medium', tag.className)}>
-              {tag.label}
-            </span>
-          ))}
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+          <Avatar name={user.displayName} className="size-11 text-sm" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <h2 className="text-lg font-semibold">{user.displayName}</h2>
+              {tags.map((tag) => (
+                <span key={tag.label} className={cx('rounded-sm bg-raised px-1.5 py-px text-[11px] font-medium', tag.className)}>
+                  {tag.label}
+                </span>
+              ))}
+            </div>
+            <p className="font-mono text-[12px] text-fg-3">{upn}</p>
+            <p className="mt-0.5 text-xs text-muted">
+              {[user.jobTitle, user.department, user.officeLocation, user.companyName].filter(Boolean).join(' · ') ||
+                'Geen functie of afdeling ingevuld'}
+              {user.manager && <> · manager {user.manager.displayName}</>}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {primary.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => onOpenAction(item.id, item.values)}
+                className={cx(
+                  quickClass,
+                  item.id === 'workflow.compromised' &&
+                    'border-risk-destructive/35 text-risk-destructive hover:border-risk-destructive/60 hover:bg-risk-destructive/10 hover:text-risk-destructive',
+                )}
+              >
+                {item.id === 'workflow.compromised' && <ShieldAlert className="size-3.5" aria-hidden="true" />}
+                {item.label}
+              </button>
+            ))}
+            {more.length > 0 && <MoreActions groups={more} onOpenAction={onOpenAction} />}
+            <CopySummary text={() => summaryText(data, mailbox.state.kind === 'ready' ? mailbox.state.rows : null)} />
+          </div>
         </div>
-        <p className="mt-1 text-xs text-muted">
-          {[user.jobTitle, user.department, user.officeLocation, user.companyName].filter(Boolean).join(' · ') ||
-            'Geen functie of afdeling ingevuld'}
-          {user.manager && <> · manager {user.manager.displayName}</>}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {quick.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => onOpenAction(item.id, item.values)}
-              className={cx(
-                'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs transition',
-                item.id === 'workflow.compromised'
-                  ? 'border-risk-destructive/35 text-risk-destructive hover:bg-risk-destructive/10'
-                  : 'border-line text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg',
-              )}
-            >
-              {item.id === 'workflow.compromised' && <ShieldAlert className="size-3.5" aria-hidden="true" />}
-              {item.label}
-            </button>
+        <div className="stagger mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          {statusTiles(data).map((tile) => (
+            <StatusTile key={tile.label} tile={tile} />
           ))}
         </div>
       </div>
@@ -229,7 +463,7 @@ function OverviewBody({
       <Diagnosis findings={data.diagnosis} days={data.days} actionName={actionName} onOpenAction={onOpenAction} />
 
       <div className="grid gap-px border-y border-line bg-line lg:grid-cols-2 2xl:grid-cols-3">
-        <Block title="Account">
+        <Block id="u360-account" title="Account">
           <Facts
             rows={[
               ['Aangemaakt', formatDateTime(user.createdDateTime)],
@@ -251,22 +485,34 @@ function OverviewBody({
           />
         </Block>
 
-        <Block title="MFA-methodes" section={data.sections.authMethods}>
+        <Block id="u360-mfa" title="MFA-methodes" section={data.sections.authMethods}>
           {data.authMethods.length === 0 ? (
             <p className="text-xs text-muted">Geen methodes.</p>
           ) : (
             <ul className="space-y-1.5 text-xs">
-              {data.authMethods.map((method, index) => (
-                <li key={`${method.type}-${index}`} className="flex gap-2">
-                  <span className="text-fg-2">{method.label}</span>
-                  {method.detail && <span className="truncate text-muted">{method.detail}</span>}
-                </li>
-              ))}
+              {data.authMethods.map((method, index) => {
+                const recent = method.type !== 'password' && isRecent(method.created, now, data.days);
+                return (
+                  <li key={`${method.type}-${index}`} className="flex items-baseline gap-2">
+                    <span className="shrink-0 text-fg-2">{method.label}</span>
+                    {method.detail && <span className="min-w-0 truncate text-muted">{method.detail}</span>}
+                    {method.created && (
+                      <span
+                        className={cx('ml-auto shrink-0 tabular-nums', recent ? 'text-risk-change' : 'text-subtle')}
+                        title={`Toegevoegd op ${formatDateTime(method.created)}`}
+                      >
+                        {recent && <span className="mr-1.5 rounded-sm bg-risk-change/12 px-1 py-px text-[10px] font-semibold">nieuw</span>}
+                        {formatDate(method.created)}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Block>
 
-        <Block title="Licenties en rollen" section={data.sections.licenses}>
+        <Block id="u360-licenses" title="Licenties en rollen" section={data.sections.licenses}>
           <ul className="space-y-1 text-xs">
             {data.licenses.length === 0 && <li className="text-muted">Geen licenties.</li>}
             {data.licenses.map((license) => (
@@ -307,7 +553,7 @@ function OverviewBody({
           </ul>
         </Block>
 
-        <Block title={`Apparaten (${data.devices.length})`} section={data.sections.devices}>
+        <Block id="u360-devices" title={`Apparaten (${data.devices.length})`} section={data.sections.devices}>
           {data.devices.length === 0 ? (
             <p className="text-xs text-muted">Geen Intune-apparaten.</p>
           ) : (
@@ -355,10 +601,91 @@ function OverviewBody({
             <p className="text-xs text-muted">Geen risico gemeld door Entra ID Protection.</p>
           )}
         </Block>
+
+        <MailboxBlock
+          mail={user.mail}
+          exchangeReady={exchangeReady}
+          check={mailbox.state}
+          onCheck={() => void mailbox.start()}
+          onSignIn={onSignIn}
+          onOpenRun={onOpenRun}
+        />
+        <HistoryBlock tenantId={tenant.id} upn={upn} actionName={actionName} onOpenRun={onOpenRun} onOpenDossiers={onOpenDossiers} />
       </div>
 
-      <SignIns signIns={data.signIns} days={data.days} section={data.sections.signIns} />
+      <SignIns signIns={data.signIns} days={data.days} readAt={data.readAt} section={data.sections.signIns} />
       <p className="px-6 py-3 text-[11px] text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
+    </div>
+  );
+}
+
+/** One tile of the status row: a click jumps to the block with the details. */
+function StatusTile({ tile }: { tile: Tile }) {
+  const tone = TONE[tile.tone];
+  const Icon = tone.icon;
+  return (
+    <button
+      type="button"
+      title={tile.hint}
+      onClick={() =>
+        document.getElementById(tile.target)?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'start',
+        })
+      }
+      className={cx('lift min-w-0 rounded-lg border px-3 py-2 text-left transition hover:border-line-strong', tone.box)}
+    >
+      <span className="block truncate text-[11px] text-muted">{tile.label}</span>
+      <span className={cx('mt-0.5 flex items-center gap-1.5 text-[13px] font-semibold', tone.text)}>
+        {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
+        <span className="truncate">{tile.value}</span>
+      </span>
+    </button>
+  );
+}
+
+/** The less frequent actions for this user, grouped, behind one button. */
+function MoreActions({
+  groups,
+  onOpenAction,
+}: {
+  groups: { group: string; items: QuickAction[] }[];
+  onOpenAction: (actionId: string, values: Record<string, unknown>) => void;
+}) {
+  const { open, setOpen, ref } = usePopover();
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" className={quickClass}>
+        Meer acties
+        <ChevronDown className={cx('size-3.5 transition', open && 'rotate-180')} aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="pop-in absolute top-10 right-0 z-40 w-56 origin-top-right rounded-xl border border-line bg-card p-1.5 shadow-(--shadow-pop)"
+        >
+          {groups.map(({ group, items }, index) => (
+            <div key={group}>
+              {index > 0 && <div className="my-1 border-t border-line" />}
+              <p className="eyebrow px-2.5 pt-1.5 pb-1">{group}</p>
+              {items.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenAction(item.id, item.values);
+                  }}
+                  className="flex h-8 w-full items-center rounded-md px-2.5 text-left text-[13px] text-fg-2 transition hover:bg-raised"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -374,35 +701,55 @@ function Diagnosis({
   actionName: (id: string) => string | null;
   onOpenAction: (actionId: string, values: Record<string, unknown>) => void;
 }) {
+  const [showFine, setShowFine] = useState(false);
+  const problems = findings.filter((f) => f.severity !== 'ok').sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  const fine = findings.filter((f) => f.severity === 'ok');
+  const row = (finding: UserFinding, index: number) => {
+    const meta = SEVERITY[finding.severity];
+    const Icon = meta.icon;
+    const name = finding.action ? actionName(finding.action.id) : null;
+    return (
+      <li key={`${finding.title}-${index}`} className="flex gap-3 py-2.5">
+        <Icon className={cx('mt-0.5 size-4 shrink-0', meta.className)} aria-label={meta.label} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium text-fg">{finding.title}</p>
+          {finding.detail && <p className="mt-0.5 text-xs text-fg-3">{finding.detail}</p>}
+          {finding.advice && <p className="mt-0.5 text-xs text-muted">{finding.advice}</p>}
+        </div>
+        {finding.action && name && (
+          <button
+            type="button"
+            onClick={() => finding.action && onOpenAction(finding.action.id, finding.action.values)}
+            className="flex h-7 shrink-0 items-center gap-1 self-center rounded-md px-2 text-xs text-accent transition hover:bg-raised"
+          >
+            {name}
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </li>
+    );
+  };
   return (
     <div className="px-6 py-4">
       <h3 className="mb-2 text-[13px] font-semibold text-fg-2">Diagnose aanmelden · laatste {days} dagen</h3>
       <ul className="divide-y divide-line/70 border-y border-line/70">
-        {findings.map((finding, index) => {
-          const meta = SEVERITY[finding.severity];
-          const Icon = meta.icon;
-          const name = finding.action ? actionName(finding.action.id) : null;
-          return (
-            <li key={`${finding.title}-${index}`} className="flex gap-3 py-2.5">
-              <Icon className={cx('mt-0.5 size-4 shrink-0', meta.className)} aria-label={meta.label} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-fg">{finding.title}</p>
-                {finding.detail && <p className="mt-0.5 text-xs text-fg-3">{finding.detail}</p>}
-                {finding.advice && <p className="mt-0.5 text-xs text-muted">{finding.advice}</p>}
-              </div>
-              {finding.action && name && (
-                <button
-                  type="button"
-                  onClick={() => finding.action && onOpenAction(finding.action.id, finding.action.values)}
-                  className="flex h-7 shrink-0 items-center gap-1 self-center rounded-md px-2 text-xs text-accent transition hover:bg-raised"
-                >
-                  {name}
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </li>
-          );
-        })}
+        {problems.map(row)}
+        {fine.length > 0 && (
+          <li>
+            <button
+              type="button"
+              onClick={() => setShowFine((value) => !value)}
+              aria-expanded={showFine}
+              className="flex w-full items-center gap-3 py-2.5 text-left text-xs text-muted transition hover:text-fg-2"
+            >
+              <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
+              {problems.length === 0 ? 'Geen problemen gevonden: ' : ''}
+              {fine.length} {fine.length === 1 ? 'controle' : 'controles'} in orde
+              <ChevronDown className={cx('size-3.5 transition', showFine && 'rotate-180')} aria-hidden="true" />
+            </button>
+            {showFine && <ul className="divide-y divide-line/70 border-t border-line/70 pl-7">{fine.map(row)}</ul>}
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -414,22 +761,87 @@ const STATUS_STYLE: Record<UserSignIn['status'], { label: string; className: str
   failure: { label: 'Mislukt', className: 'text-risk-destructive' },
 };
 
+/** Sign-ins per day as small stacked bars: failed on top, so a burst of failures stands out. */
+function SignInDays({ signIns, days, readAt }: { signIns: UserSignIn[]; days: number; readAt: string }) {
+  const today = new Date(readAt);
+  today.setHours(0, 0, 0, 0);
+  const dayOf = (index: number) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (days - 1 - index));
+    return date;
+  };
+  const buckets = Array.from({ length: days }, () => ({ ok: 0, failed: 0, other: 0 }));
+  for (const signIn of signIns) {
+    const day = new Date(signIn.time);
+    day.setHours(0, 0, 0, 0);
+    // Rounded: a day with a clock change lasts 23 or 25 hours.
+    const bucket = buckets[days - 1 - Math.round((today.getTime() - day.getTime()) / DAY)];
+    if (!bucket) continue;
+    if (signIn.status === 'success') bucket.ok++;
+    else if (signIn.status === 'failure') bucket.failed++;
+    else bucket.other++;
+  }
+  const max = Math.max(1, ...buckets.map((b) => b.ok + b.failed + b.other));
+  const total = (key: 'ok' | 'failed') => buckets.reduce((sum, b) => sum + b[key], 0);
+  const height = (count: number) => ({ height: `${(count / max) * 100}%` });
+  return (
+    <figure className="mb-3" style={{ maxWidth: days * 36 }}>
+      <div
+        role="img"
+        aria-label={`Aanmeldingen per dag: ${total('ok')} gelukt, ${total('failed')} mislukt`}
+        className="flex h-12 items-end gap-[3px]"
+      >
+        {buckets.map((bucket, index) => (
+          <div
+            key={index}
+            title={`${formatDate(dayOf(index).toISOString())}: ${bucket.ok} gelukt, ${bucket.failed} mislukt`}
+            className="flex h-full min-w-0 flex-1 flex-col-reverse overflow-hidden rounded-sm bg-raised/70"
+          >
+            <span className="bg-risk-read/70" style={height(bucket.ok)} />
+            <span className="bg-line-strong" style={height(bucket.other)} />
+            <span className="bg-risk-destructive" style={height(bucket.failed)} />
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-1 flex justify-between text-[11px] text-subtle">
+        <span>{days > 1 ? formatDate(dayOf(0).toISOString()) : ''}</span>
+        <span>vandaag</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 function SignIns({
   signIns,
   days,
+  readAt,
   section,
 }: {
   signIns: UserSignIn[];
   days: number;
+  readAt: string;
   section?: { available: boolean; message: string | null };
 }) {
   const [onlyProblems, setOnlyProblems] = useState(false);
-  const shown = onlyProblems ? signIns.filter((s) => s.status === 'failure' || s.legacy) : signIns;
+  const [reason, setReason] = useState<number | null>(null);
+  const reasons = useMemo(() => {
+    const counts = new Map<number, { title: string; count: number }>();
+    for (const signIn of signIns) {
+      if (signIn.status !== 'failure') continue;
+      const entry = counts.get(signIn.errorCode) ?? { title: signIn.title, count: 0 };
+      entry.count++;
+      counts.set(signIn.errorCode, entry);
+    }
+    return [...counts.entries()].sort((a, b) => b[1].count - a[1].count);
+  }, [signIns]);
+  const shown = signIns.filter(
+    (s) => (!onlyProblems || s.status === 'failure' || s.legacy) && (reason === null || (s.status === 'failure' && s.errorCode === reason)),
+  );
   return (
-    <div className="px-6 py-4">
+    <div id="u360-signins" className="scroll-mt-2 px-6 py-4">
       <div className="mb-2 flex items-baseline gap-3">
         <h3 className="text-[13px] font-semibold text-fg-2">
-          Aanmeldingen · laatste {days} dagen ({signIns.length})
+          Aanmeldingen · laatste {days} dagen ({signIns.length >= 50 ? 'de laatste 50' : signIns.length})
         </h3>
         <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
           <input type="checkbox" checked={onlyProblems} onChange={(event) => setOnlyProblems(event.target.checked)} />
@@ -438,62 +850,389 @@ function SignIns({
       </div>
       {section && !section.available ? (
         <p className="text-xs text-muted">{section.message}</p>
-      ) : shown.length === 0 ? (
-        <p className="text-xs text-muted">Geen aanmeldingen.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="text-left text-muted">
-              <tr className="border-b border-line">
-                <th className="py-1.5 pr-3 font-medium">Tijd</th>
-                <th className="py-1.5 pr-3 font-medium">Resultaat</th>
-                <th className="py-1.5 pr-3 font-medium">App</th>
-                <th className="py-1.5 pr-3 font-medium">Client</th>
-                <th className="py-1.5 pr-3 font-medium">Locatie</th>
-                <th className="py-1.5 pr-3 font-medium">IP-adres</th>
-                <th className="py-1.5 pr-3 font-medium">Apparaat</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((signIn, index) => (
-                <tr key={`${signIn.time}-${index}`} className="border-b border-line/60 align-top">
-                  <td className="py-1.5 pr-3 font-mono text-[11.5px] whitespace-nowrap text-fg-3">{formatDateTime(signIn.time)}</td>
-                  <td className="py-1.5 pr-3">
-                    <span className={STATUS_STYLE[signIn.status].className}>{STATUS_STYLE[signIn.status].label}</span>
-                    {signIn.status !== 'success' && (
-                      <span className="block text-muted" title={signIn.failureReason ?? undefined}>
-                        {signIn.title} <span className="font-mono text-[11px] text-subtle">{signIn.errorCode}</span>
-                        {signIn.blockedBy.length > 0 && <> · {signIn.blockedBy.join(', ')}</>}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-1.5 pr-3 text-fg-2">{signIn.app}</td>
-                  <td className={cx('py-1.5 pr-3', signIn.legacy ? 'text-risk-change' : 'text-fg-3')}>{signIn.client}</td>
-                  <td className="py-1.5 pr-3 text-fg-3">{[signIn.city, signIn.country].filter(Boolean).join(', ')}</td>
-                  <td className="py-1.5 pr-3 font-mono text-[11.5px] text-fg-3">{signIn.ipAddress}</td>
-                  <td className="py-1.5 pr-3 text-muted">{signIn.device}</td>
-                </tr>
+        <>
+          {signIns.length > 0 && <SignInDays signIns={signIns} days={days} readAt={readAt} />}
+          {reasons.length > 0 && (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted">Mislukt door</span>
+              {reasons.map(([code, entry]) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={reason === code}
+                  onClick={() => setReason(reason === code ? null : code)}
+                  title={`Foutcode ${code}`}
+                  className={cx(
+                    'inline-flex h-6 items-center gap-1.5 rounded-md border px-2 transition',
+                    reason === code
+                      ? 'border-risk-destructive/50 bg-risk-destructive/10 text-fg'
+                      : 'border-line text-fg-2 hover:border-line-strong',
+                  )}
+                >
+                  {entry.title}
+                  <span className="font-medium text-risk-destructive tabular-nums">{entry.count}</span>
+                </button>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+          {shown.length === 0 ? (
+            <p className="text-xs text-muted">Geen aanmeldingen.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="text-left text-muted">
+                  <tr className="border-b border-line">
+                    <th className="py-1.5 pr-3 font-medium">Tijd</th>
+                    <th className="py-1.5 pr-3 font-medium">Resultaat</th>
+                    <th className="py-1.5 pr-3 font-medium">App</th>
+                    <th className="py-1.5 pr-3 font-medium">Client</th>
+                    <th className="py-1.5 pr-3 font-medium">Locatie</th>
+                    <th className="py-1.5 pr-3 font-medium">IP-adres</th>
+                    <th className="py-1.5 pr-3 font-medium">Apparaat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((signIn, index) => (
+                    <tr key={`${signIn.time}-${index}`} className="border-b border-line/60 align-top">
+                      <td className="py-1.5 pr-3 font-mono text-[11.5px] whitespace-nowrap text-fg-3">{formatDateTime(signIn.time)}</td>
+                      <td className="py-1.5 pr-3">
+                        <span className={STATUS_STYLE[signIn.status].className}>{STATUS_STYLE[signIn.status].label}</span>
+                        {signIn.status !== 'success' && (
+                          <span className="block text-muted" title={signIn.failureReason ?? undefined}>
+                            {signIn.title} <span className="font-mono text-[11px] text-subtle">{signIn.errorCode}</span>
+                            {signIn.blockedBy.length > 0 && <> · {signIn.blockedBy.join(', ')}</>}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-1.5 pr-3 text-fg-2">{signIn.app}</td>
+                      <td className={cx('py-1.5 pr-3', signIn.legacy ? 'text-risk-change' : 'text-fg-3')}>{signIn.client}</td>
+                      <td className="py-1.5 pr-3 text-fg-3">{[signIn.city, signIn.country].filter(Boolean).join(', ')}</td>
+                      <td className="py-1.5 pr-3 font-mono text-[11.5px] text-fg-3">{signIn.ipAddress}</td>
+                      <td className="py-1.5 pr-3 text-muted">{signIn.device}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 }
 
+const MAILBOX_CHECK = 'exo.mailboxes.check';
+type MailboxCheck =
+  { kind: 'idle' } | { kind: 'running' } | { kind: 'error'; message: string } | { kind: 'ready'; rows: Row[]; runId: string };
+const DOSSIER_STATUS: Record<Dossier['status'], string> = { planned: 'Gepland', active: 'Bezig', done: 'Afgerond' };
+
+/** Runs the read action exo.mailboxes.check for one mailbox and waits for its rows. */
+function useMailboxCheck(tenantId: string, mailbox: string | null) {
+  const [state, setState] = useState<MailboxCheck>({ kind: 'idle' });
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const start = useCallback(async () => {
+    if (!mailbox) return;
+    setState({ kind: 'running' });
+    try {
+      let record = await api.startRun(tenantId, MAILBOX_CHECK, { Mailbox: mailbox });
+      // shortcut: polls every 2 s instead of following the live log; fine for a run of seconds.
+      while (record.status === 'running') {
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+        if (!alive.current) return;
+        record = (await api.run(tenantId, record.runId)).run;
+      }
+      if (record.status !== 'success') throw new Error(record.error ?? 'Het nakijken van de mailbox is niet gelukt.');
+      const result = await api.runResult(tenantId, record.runId);
+      if (alive.current) setState({ kind: 'ready', rows: result.rows, runId: record.runId });
+    } catch (error) {
+      if (alive.current)
+        setState({ kind: 'error', message: error instanceof Error ? error.message : 'Het nakijken van de mailbox is niet gelukt.' });
+    }
+  }, [tenantId, mailbox]);
+  return { state, start };
+}
+
+/** Plain text for a ticket: the status row, what needs a look, and the mailbox when it was checked. */
+function summaryText(data: Overview, mailbox: Row[] | null): string {
+  const { user } = data;
+  const lines = [
+    `${user.displayName} (${user.userPrincipalName})`,
+    [user.jobTitle, user.department, user.officeLocation].filter(Boolean).join(', '),
+    '',
+    ...statusTiles(data).map((tile) => `${tile.label}: ${tile.value}${tile.hint ? ` (${tile.hint})` : ''}`),
+  ];
+  const problems = data.diagnosis
+    .filter((finding) => finding.severity !== 'ok')
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  if (problems.length > 0) {
+    lines.push('', 'Diagnose:');
+    for (const finding of problems) {
+      const title = /[.!?]$/.test(finding.title) ? finding.title : `${finding.title}.`;
+      lines.push(`- ${SEVERITY[finding.severity].label}: ${[title, finding.detail, finding.advice].filter(Boolean).join(' ')}`);
+    }
+  }
+  if (mailbox) {
+    lines.push('', 'Mailbox:');
+    for (const row of mailbox) lines.push(`- ${String(row.Item)}: ${String(row.Value ?? '')}${row.Attention === true ? ' (let op)' : ''}`);
+  }
+  lines.push('', `Gelezen met JorShell op ${formatDateTime(data.readAt)}, tenant ${data.tenant}.`);
+  return lines.filter((line, index) => index !== 1 || line !== '').join('\n');
+}
+
+/** Copies the summary for a ticket; the text is made on the click, so it has what is on screen then. */
+function CopySummary({ text }: { text: () => string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      title="Kopieer een samenvatting voor een ticket"
+      onClick={() => {
+        void navigator.clipboard.writeText(text()).then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+      className={quickClass}
+    >
+      {copied ? <Check className="pop size-3.5 text-risk-read" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+      {copied ? 'Gekopieerd' : 'Samenvatting'}
+    </button>
+  );
+}
+
+/** Forwarding, inbox rules, delegates, automatic reply and size: read on request with the action exo.mailboxes.check. */
+function MailboxBlock({
+  mail,
+  exchangeReady,
+  check,
+  onCheck,
+  onSignIn,
+  onOpenRun,
+}: {
+  mail: string | null;
+  exchangeReady: boolean;
+  check: MailboxCheck;
+  onCheck: () => void;
+  onSignIn: () => void;
+  onOpenRun: (runId: string) => void;
+}) {
+  const linkClass = 'text-xs text-accent hover:underline';
+  return (
+    <Block
+      id="u360-mailbox"
+      title="Mailbox"
+      action={
+        mail && exchangeReady && (check.kind === 'ready' || check.kind === 'error') ? (
+          <button type="button" onClick={onCheck} className={linkClass}>
+            Opnieuw nakijken
+          </button>
+        ) : null
+      }
+    >
+      {!mail ? (
+        <p className="text-xs text-muted">Geen mailbox.</p>
+      ) : !exchangeReady ? (
+        <p className="text-xs text-muted">
+          Meld je aan bij Exchange om doorsturen, inboxregels, gemachtigden en het automatische antwoord te zien.{' '}
+          <button type="button" onClick={onSignIn} className={linkClass}>
+            Aanmelden
+          </button>
+        </p>
+      ) : check.kind === 'idle' ? (
+        <div className="flex items-start gap-3">
+          <p className="flex-1 text-xs text-muted">
+            Doorsturen, inboxregels, gemachtigden, automatisch antwoord en grootte. Alleen lezen; de run komt in de run-historie.
+          </p>
+          <button type="button" onClick={onCheck} className={quickClass}>
+            Nakijken
+          </button>
+        </div>
+      ) : check.kind === 'running' ? (
+        <p className="flex items-center gap-2 text-xs text-muted">
+          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+          Mailbox nakijken… Exchange laden kan even duren.
+        </p>
+      ) : check.kind === 'error' ? (
+        <p className="text-xs text-risk-destructive">{check.message}</p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+            {check.rows.map((row, index) => {
+              const attention = row.Attention === true;
+              return (
+                <div key={index} className="contents">
+                  <dt className={attention ? 'text-risk-change' : 'text-muted'}>{String(row.Item)}</dt>
+                  <dd className={cx('break-words', attention ? 'text-risk-change' : 'text-fg-2')}>
+                    {attention && <TriangleAlert className="mr-1 inline size-3.5 align-[-2px]" aria-label="Let op" />}
+                    {String(row.Value ?? '')}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          <button
+            type="button"
+            onClick={() => onOpenRun(check.runId)}
+            className="mt-2 text-[11px] text-subtle hover:text-fg hover:underline"
+          >
+            Run bekijken
+          </button>
+        </>
+      )}
+    </Block>
+  );
+}
+
+/** What JorShell already did for this user: runs about them (from the audit log) and their on- or offboarding dossiers. */
+function HistoryBlock({
+  tenantId,
+  upn,
+  actionName,
+  onOpenRun,
+  onOpenDossiers,
+}: {
+  tenantId: string;
+  upn: string;
+  actionName: (id: string) => string | null;
+  onOpenRun: (runId: string) => void;
+  onOpenDossiers: () => void;
+}) {
+  const [state, setState] = useState<{ entries: AuditEntry[]; dossiers: Dossier[] } | 'loading' | 'error'>('loading');
+  useEffect(() => {
+    let current = true;
+    const needle = upn.toLowerCase();
+    // shortcut: finds runs by UPN only; a run started with another address of the user is missed.
+    Promise.all([api.audit({ tenant: tenantId, search: upn, limit: 100 }), api.dossiers(tenantId)])
+      .then(([page, dossiers]) => {
+        if (!current) return;
+        setState({
+          // The search also looks at the run id, computer and detail: keep the records whose parameters name this user.
+          entries: page.entries
+            .filter(
+              (entry) =>
+                entry.kind !== 'Admin' &&
+                JSON.stringify(entry.parameters ?? {})
+                  .toLowerCase()
+                  .includes(needle),
+            )
+            .slice(0, 8),
+          dossiers: dossiers.filter(
+            (dossier) =>
+              dossier.user?.toLowerCase() === needle ||
+              JSON.stringify(dossier.values ?? {})
+                .toLowerCase()
+                .includes(needle),
+          ),
+        });
+      })
+      .catch(() => {
+        if (current) setState('error');
+      });
+    return () => {
+      current = false;
+    };
+  }, [tenantId, upn]);
+
+  return (
+    <Block
+      title="In JorShell"
+      className="2xl:col-span-2"
+      action={
+        typeof state === 'object' && state.dossiers.length > 0 ? (
+          <button type="button" onClick={onOpenDossiers} className="text-xs text-accent hover:underline">
+            Naar dossiers
+          </button>
+        ) : null
+      }
+    >
+      {state === 'loading' && (
+        <p className="flex items-center gap-2 text-xs text-muted">
+          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+          Runs en dossiers lezen…
+        </p>
+      )}
+      {state === 'error' && <p className="text-xs text-muted">De runs en dossiers konden niet worden gelezen.</p>}
+      {typeof state === 'object' && (
+        <>
+          {state.dossiers.length > 0 && (
+            <ul className="mb-2 space-y-1 text-xs">
+              {state.dossiers.map((dossier) => (
+                <li key={dossier.id} className="flex items-baseline gap-2">
+                  <span className="rounded-sm bg-raised px-1.5 py-px text-[11px] font-medium text-fg-2">{KIND_LABEL[dossier.kind]}</span>
+                  <span className="text-fg-2">{dossier.date ? formatDay(dossier.date) : 'Zonder datum'}</span>
+                  <span className="text-muted">{DOSSIER_STATUS[dossier.status]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {state.entries.length === 0 ? (
+            <p className="text-xs text-muted">Nog geen runs over deze gebruiker.</p>
+          ) : (
+            <ul className="-mx-2 text-xs">
+              {state.entries.map((entry, index) => {
+                const incident = entry.action === 'workflow.compromised';
+                const result = RESULTS[entry.result];
+                return (
+                  <li key={`${entry.timestamp}-${index}`}>
+                    <button
+                      type="button"
+                      disabled={!entry.runId}
+                      onClick={() => entry.runId && onOpenRun(entry.runId)}
+                      title={entry.runId ? 'Run bekijken' : undefined}
+                      className="flex w-full items-baseline gap-3 rounded-md px-2 py-1 text-left transition enabled:hover:bg-raised"
+                    >
+                      <span className="w-28 shrink-0 text-subtle tabular-nums">{formatDateTime(entry.timestamp)}</span>
+                      <span className={cx('min-w-0 flex-1 truncate', incident ? 'font-medium text-risk-destructive' : 'text-fg-2')}>
+                        {incident && <ShieldAlert className="mr-1 inline size-3.5 align-[-2px]" aria-hidden="true" />}
+                        {actionName(entry.action) ?? entry.action}
+                      </span>
+                      <span className={cx('shrink-0', entry.whatIf ? 'text-muted' : result?.className)}>
+                        {entry.whatIf ? 'Preview' : (result?.label ?? entry.result)}
+                      </span>
+                      <span className="w-32 shrink-0 truncate text-right text-subtle" title={entry.user}>
+                        {entry.user}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </Block>
+  );
+}
+
 function Block({
+  id,
   title,
   section,
+  className,
+  action,
   children,
 }: {
+  id?: string;
   title: string;
   section?: { available: boolean; message: string | null };
+  className?: string;
+  /** A small link on the right of the title. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="bg-canvas px-6 py-4">
-      <h3 className="mb-2 text-[13px] font-semibold text-fg-2">{title}</h3>
+    <div id={id} className={cx('scroll-mt-2 bg-canvas px-6 py-4', className)}>
+      <div className="mb-2 flex items-baseline gap-3">
+        <h3 className="text-[13px] font-semibold text-fg-2">{title}</h3>
+        {action && <div className="ml-auto">{action}</div>}
+      </div>
       {section && !section.available ? <p className="text-xs text-muted">Niet beschikbaar: {section.message}</p> : children}
     </div>
   );

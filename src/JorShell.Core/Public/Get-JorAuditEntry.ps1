@@ -22,7 +22,8 @@ function Get-JorAuditEntry {
     .PARAMETER Kind
         Only records of these kinds (Read, Preview, Change, Admin).
     .PARAMETER Search
-        Only records whose action, user, computer, tenant, run id or detail contains this text.
+        Only records whose action, user, computer, tenant, run id, detail or parameter values
+        contain this text (so a UPN finds the runs that were about that user).
     .PARAMETER Last
         Return only the newest N matching records.
     .EXAMPLE
@@ -101,7 +102,9 @@ function Get-JorAuditEntry {
             else { 'Read' }
             if ($Kind -and $Kind -notcontains $recordKind) { continue }
             if ($needle) {
-                $haystack = @($record.action, $record.user, $record.computer, $record.tenant, $record.runId, (Get-JorMemberValue -InputObject $record -Name 'detail')) -join "`n"
+                $parameters = Get-JorMemberValue -InputObject $record -Name 'parameters'
+                $parameterText = if ($parameters) { $parameters | ConvertTo-Json -Compress -Depth 4 -WarningAction Ignore } else { '' }
+                $haystack = @($record.action, $record.user, $record.computer, $record.tenant, $record.runId, (Get-JorMemberValue -InputObject $record -Name 'detail'), $parameterText) -join "`n"
                 if ($haystack.IndexOf($needle, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
             }
             $record | Add-Member -NotePropertyName 'kind' -NotePropertyValue $recordKind -Force -PassThru

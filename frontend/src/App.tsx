@@ -398,10 +398,11 @@ function Workspace({
   // Results only show where they belong: next to the actions and in the run history, once there is a run.
   const actionView = view.kind === 'all' || view.kind === 'favorites' || view.kind === 'product';
 
-  // The result of another action folds to its status bar, so the open action gets the room; on its own action it opens again.
+  // The result of another action folds to its status bar, so the open action gets the room; on its own action, or with
+  // no action open, it opens again.
   const runActionId = run?.record.action;
   useEffect(() => {
-    if (actionView && selectedId && runActionId) setResultCollapsed(selectedId !== runActionId);
+    if (actionView && runActionId) setResultCollapsed(selectedId !== null && selectedId !== runActionId);
   }, [actionView, selectedId, runActionId, setResultCollapsed]);
 
   const showResult = run !== null && (actionView || view.kind === 'history');
@@ -505,6 +506,8 @@ function Workspace({
                   user={view.user}
                   onUserChange={(user) => setView({ kind: 'user', user })}
                   onOpenAction={openActionWith}
+                  onOpenRun={openRunById}
+                  onOpenDossiers={() => setView({ kind: 'dossiers' })}
                   onSignIn={() => signIn.signIn(tenant.id)}
                 />
               </main>
@@ -624,6 +627,7 @@ function Workspace({
                         prefill={prefill}
                         currentRun={run?.record ?? null}
                         onRun={runAction}
+                        onClose={() => setSelectedId(null)}
                       />
                     </>
                   )}

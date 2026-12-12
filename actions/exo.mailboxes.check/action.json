@@ -1,0 +1,16 @@
+{
+  "id": "exo.mailboxes.check",
+  "name": "Mailbox nakijken",
+  "description": "Eén mailbox in één overzicht: doorsturen, inboxregels (verdachte apart), gemachtigden, automatisch antwoord en de grootte. Gebruiker 360° toont dit als blok Mailbox.",
+  "product": "Exchange",
+  "category": "Beveiliging",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Exchange"],
+  "timeoutMinutes": 10,
+  "parameters": [
+    { "name": "Mailbox", "type": "user-picker", "label": "Mailbox", "required": true, "placeholder": "jan@contoso.nl" }
+  ],
+  "output": { "type": "table", "defaultColumns": ["Item", "Value", "Attention"] },
+  "assessment": false
+}

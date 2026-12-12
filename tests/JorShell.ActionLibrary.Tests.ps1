@@ -368,6 +368,30 @@ Describe 'Exchange actions' {
         @(Invoke-TestAction 'exo.mailboxes.inboxrules.list' @{ Mailbox = 'anna@contoso.example'; SuspiciousOnly = $true }).Rule | Should -Be @('..')
     }
 
+    It 'checks one mailbox: forwarding, suspicious rules, delegates, automatic reply and size' {
+        Mock Get-AcceptedDomain { [pscustomobject]@{ DomainName = 'contoso.example' } }
+        Mock Get-InboxRule {
+            [pscustomobject]@{ Name = 'Naar Bob'; Enabled = $true; ForwardTo = @('"Bob" [SMTP:bob@contoso.example]'); ForwardAsAttachmentTo = $null; RedirectTo = $null; DeleteMessage = $false; MoveToFolder = $null; MarkAsRead = $false; Description = 'x' }
+            [pscustomobject]@{ Name = '..'; Enabled = $false; ForwardTo = $null; ForwardAsAttachmentTo = $null; RedirectTo = @('"X" [SMTP:x@evil.example]'); DeleteMessage = $false; MoveToFolder = $null; MarkAsRead = $false; Description = 'y' }
+        }
+        Mock Get-MailboxAutoReplyConfiguration { [pscustomobject]@{ AutoReplyState = 'Scheduled'; StartTime = [datetime]'2099-01-01'; EndTime = [datetime]'2099-01-05 17:00' } }
+        $rows = Invoke-TestAction 'exo.mailboxes.check' @{ Mailbox = 'anna@contoso.example' }
+        $byItem = @{}
+        foreach ($row in $rows) { $byItem[$row.Item] = $row }
+        $byItem['Soort'].Value | Should -Be 'Gebruiker'
+        $byItem['Grootte'].Value | Should -Be '60.5 GB, met archief'
+        $byItem['Doorsturen'].Value | Should -Be 'Naar x@extern.example (met kopie), extern adres'
+        $byItem['Inboxregels'].Value | Should -Be '2 regel(s), waarvan 1 verdacht'
+        $byItem["Inboxregel '..'"].Value | Should -Be 'stuurt extern door; naam zonder letters (staat uit)'
+        $byItem['Volledige toegang'].Value | Should -Be 'anna@contoso.example'
+        $byItem['Verzenden als'].Value | Should -Be 'Niemand'
+        $byItem['Automatisch antwoord'].Value | Should -Be 'Gepland, tot 5-1-2099 17:00'
+        @($rows | Where-Object Attention | ForEach-Object Item) | Should -Be @('Doorsturen', 'Inboxregels', "Inboxregel '..'")
+        $info = Invoke-TestAction 'exo.mailboxes.check' @{ Mailbox = 'info@contoso.example' }
+        ($info | Where-Object Item -EQ 'Doorsturen').Value | Should -Be 'Uit'
+        ($info | Where-Object Item -EQ 'Verzenden namens').Value | Should -Be 'Bob'
+    }
+
     Context 'exo.messagetrace' {
         BeforeEach {
             $trace = {

@@ -48,7 +48,7 @@ const KINDS: { value: AuditKind; label: string }[] = [
   { value: 'Admin', label: 'Beheer van JorShell' },
 ];
 
-const RESULTS: Record<AuditResult, { label: string; icon: LucideIcon; className: string }> = {
+export const RESULTS: Record<AuditResult, { label: string; icon: LucideIcon; className: string }> = {
   Success: { label: 'Geslaagd', icon: CircleCheck, className: 'text-risk-read' },
   Failed: { label: 'Mislukt', icon: CircleX, className: 'text-risk-destructive' },
   Cancelled: { label: 'Gestopt', icon: Ban, className: 'text-muted' },

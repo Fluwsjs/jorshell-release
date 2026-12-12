@@ -3,6 +3,32 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.21.0
+
+- Gebruiker 360° is vernieuwd. Bovenaan zie je in zes tegels hoe het account ervoor staat:
+  account, MFA, laatste aanmelding, mislukte aanmeldingen, licentie en apparaten. Alleen wat
+  aandacht nodig heeft krijgt kleur; een klik op een tegel springt naar de details.
+- De belangrijkste acties staan direct in de kop: Gehackt account herstellen, Wachtwoord resetten
+  en Aanmelden blokkeren. De rest vind je onder Meer acties, verdeeld in Account en Mailbox.
+- De diagnose toont eerst de problemen. Wat in orde is staat samen op één regel die je openklapt.
+- Bij elke MFA-methode staat wanneer hij is toegevoegd. Een methode uit de gekozen periode krijgt
+  het label nieuw: vaak het eerste teken van een overgenomen account.
+- Boven de aanmeldingen staat per dag een balkje met gelukte en mislukte pogingen. Met de knoppen
+  per reden, zoals Onjuist wachtwoord, filter je de tabel.
+- Nieuw blok Mailbox: met Nakijken zie je doorsturen, inboxregels (verdachte apart), wie toegang
+  heeft, het automatische antwoord en de grootte. Werkt als je bij Exchange bent aangemeld. Dit is
+  ook een losse actie: Mailbox nakijken.
+- Nieuw blok In JorShell: de runs over deze gebruiker en het on- of offboardingdossier. Een
+  klik op een run opent hem in de run-historie.
+- Met Samenvatting kopieer je de stand van het account, de problemen en de mailbox als tekst
+  voor een ticket.
+- Zonder gekozen gebruiker zie je de gebruikers die je laatst bekeek.
+- In het auditlog vind je met een naam of e-mailadres nu ook de runs die over die gebruiker
+  gingen.
+- Een geopende actie sluit je met het kruisje rechtsboven. Het detailpaneel is rustiger: de
+  diensten staan bij Technische details en onderaan staat één regel over wat de actie doet in
+  welke tenant.
+
 ## 0.20.1
 
 - Rustiger scherm als je een actie open hebt. Hoort het laatste resultaat bij een andere actie,
