@@ -127,6 +127,9 @@ function ConvertTo-JorActionParameterSet {
                 elseif ($text -ne '' -and $parameter.type -eq 'package' -and $text -cnotmatch '^[a-z0-9][a-z0-9.-]{0,63}$') {
                     $problems.Add([ordered]@{ field = $name; message = "Kies een pakket uit de bibliotheek voor $label." })
                 }
+                elseif ($text -ne '' -and $parameter.type -eq 'installer' -and -not [IO.Path]::IsPathFullyQualified($text.Trim('"'))) {
+                    $problems.Add([ordered]@{ field = $name; message = "Kies het bestand met Bladeren, of geef het volledige pad voor $label." })
+                }
                 elseif ($text -ne '') {
                     $values[$name] = $text
                 }

@@ -8,7 +8,9 @@ function New-JorIntunePackage {
         package.json next to it with everything needed to publish the app: name, version, publisher,
         install and uninstall command, detection rule, architecture and install context.
         For an MSI the product code, version, name and publisher are read from the MSI and used as
-        defaults: install with msiexec /i, uninstall and detect with the product code.
+        defaults: install with msiexec /i, uninstall and detect with the product code. For an EXE the
+        product name, version and company of its version information are the defaults for name,
+        version and publisher.
         Nothing is sent to a tenant; publishing is Publish-JorIntunePackage.
     .PARAMETER SourceFolder
         Folder with the installer and everything it needs. Not a drive root; at most 30 GB.
@@ -43,6 +45,9 @@ function New-JorIntunePackage {
         Id in the library. Default: name and version, for example 7-zip-23.01.
     .PARAMETER Force
         Replace a package with the same id.
+    .PARAMETER SetupFileOnly
+        Pack only SetupFile, not the rest of SourceFolder: for a single MSI or EXE in a folder with
+        other files, such as Downloads.
     .EXAMPLE
         New-JorIntunePackage -SourceFolder D:\Installers\7zip -SetupFile 7z2301-x64.msi
     .EXAMPLE
@@ -111,14 +116,17 @@ function New-JorIntunePackage {
         $Id,
 
         [switch]
-        $Force
+        $Force,
+
+        [switch]
+        $SetupFileOnly
     )
 
     if (-not (Test-Path -LiteralPath $SourceFolder -PathType Container)) {
         throw "Bronmap '$SourceFolder' bestaat niet."
     }
     $source = (Resolve-Path -LiteralPath $SourceFolder).ProviderPath.TrimEnd('\')
-    if ($source -match '^[A-Za-z]:$' -or $source -match '^\\\\[^\\]+\\[^\\]+$') {
+    if (-not $SetupFileOnly -and ($source -match '^[A-Za-z]:$' -or $source -match '^\\\\[^\\]+\\[^\\]+$')) {
         throw 'Kies een map met alleen de installer en wat die nodig heeft, niet de hoofdmap van een schijf of share.'
     }
     $dataPath = (Get-JorConfig).DataPath
@@ -132,25 +140,24 @@ function New-JorIntunePackage {
     if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) {
         throw "Installatiebestand '$SetupFile' staat niet in '$source'."
     }
-    $size = (Get-ChildItem -LiteralPath $source -Recurse -File -Force | Measure-Object -Property Length -Sum).Sum
+    $size = if ($SetupFileOnly) {
+        (Get-Item -LiteralPath $setupPath -Force).Length
+    }
+    else {
+        (Get-ChildItem -LiteralPath $source -Recurse -File -Force | Measure-Object -Property Length -Sum).Sum
+    }
     if ($size -gt 30GB) {
         throw "De bronmap is $([math]::Round($size / 1GB, 1)) GB; Intune accepteert maximaal 30 GB."
     }
 
-    $msi = $null
-    if ($SetupFile -match '\.msi$') {
-        $msi = Get-JorMsiInformation -Path $setupPath
-        if ($msi) {
-            Write-JorLog -Message "MSI gelezen: $($msi.ProductName) $($msi.ProductVersion), productcode $($msi.ProductCode)."
-        }
-    }
-
-    if (-not $DisplayName) { $DisplayName = if ($msi) { $msi.ProductName } else { $null } }
-    if (-not $Version) { $Version = if ($msi) { $msi.ProductVersion } else { $null } }
-    if (-not $Publisher) { $Publisher = if ($msi) { $msi.Manufacturer } else { $null } }
-    if (-not $InstallCommand -and $msi) { $InstallCommand = "msiexec /i `"$SetupFile`" /qn /norestart" }
-    if (-not $UninstallCommand -and $msi -and $msi.ProductCode) { $UninstallCommand = "msiexec /x $($msi.ProductCode) /qn /norestart" }
-    if (-not $DetectionType) { $DetectionType = if ($msi -and $msi.ProductCode) { 'msi' } else { '' } }
+    $defaults = Get-JorInstallerDefault -SetupPath $setupPath -SetupFile $SetupFile
+    $msi = $defaults.Msi
+    if (-not $DisplayName) { $DisplayName = $defaults.DisplayName }
+    if (-not $Version) { $Version = $defaults.Version }
+    if (-not $Publisher) { $Publisher = $defaults.Publisher }
+    if (-not $InstallCommand) { $InstallCommand = $defaults.InstallCommand }
+    if (-not $UninstallCommand) { $UninstallCommand = $defaults.UninstallCommand }
+    if (-not $DetectionType) { $DetectionType = if ($defaults.DetectionType) { $defaults.DetectionType } else { '' } }
 
     $missing = [System.Collections.Generic.List[string]]::new()
     if (-not $DisplayName) { $missing.Add('naam') }
@@ -160,7 +167,7 @@ function New-JorIntunePackage {
     if (-not $UninstallCommand) { $missing.Add('verwijderopdracht') }
     if (-not $DetectionType) { $missing.Add('detectie') }
     if ($missing.Count -gt 0) {
-        throw "Vul in: $($missing -join ', '). Die zijn alleen bij een MSI automatisch bekend."
+        throw "Vul in: $($missing -join ', '). Bij een MSI vult JorShell die zelf in; bij een EXE alleen naam, versie en uitgever."
     }
 
     $detection = switch ($DetectionType) {
@@ -181,11 +188,15 @@ function New-JorIntunePackage {
     }
 
     if (-not $Id) {
+        # Built in a plain variable: $Id itself keeps its ValidatePattern, so a long name would fail before it is cut.
         $slug = ($DisplayName.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
         $versionSlug = ($Version.ToLowerInvariant() -replace '[^a-z0-9.]+', '-').Trim('-')
-        $Id = (("$slug-$versionSlug").Trim('-'))
-        if ($Id.Length -gt 64) { $Id = $Id.Substring(0, 64).Trim('-', '.') }
-        if ($Id -notmatch '^[a-z0-9][a-z0-9.-]{0,63}$') { $Id = 'pakket-' + [guid]::NewGuid().ToString('N').Substring(0, 8) }
+        # A long name is cut, never the version: two versions of one app must keep two ids.
+        $room = [math]::Max(1, 63 - $versionSlug.Length)
+        if ($slug.Length -gt $room) { $slug = $slug.Substring(0, $room).Trim('-') }
+        $newId = "$slug-$versionSlug".Trim('-')
+        if ($newId -notmatch '^[a-z0-9][a-z0-9.-]{0,63}$') { $newId = 'pakket-' + [guid]::NewGuid().ToString('N').Substring(0, 8) }
+        $Id = $newId
     }
 
     $library = Get-JorPackageLibraryPath
@@ -202,7 +213,16 @@ function New-JorIntunePackage {
     try {
         $fileName = "$Id.intunewin"
         $output = Join-Path $work $fileName
-        $built = Build-JorIntuneWinFile -SourceFolder $source -SetupFile $SetupFile -OutputFile $output -WorkFolder $work -Msi $msi
+        $packFolder = $source
+        if ($SetupFileOnly) {
+            # A folder with only the installer, in its own relative place so the commands still match.
+            $packFolder = Join-Path $work 'source'
+            $target = Join-Path $packFolder $SetupFile
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force
+            Copy-Item -LiteralPath $setupPath -Destination $target
+            Write-JorLog -Message "Alleen '$SetupFile' gaat mee in het pakket."
+        }
+        $built = Build-JorIntuneWinFile -SourceFolder $packFolder -SetupFile $SetupFile -OutputFile $output -WorkFolder $work -Msi $msi
 
         $package = [ordered]@{
             id               = $Id

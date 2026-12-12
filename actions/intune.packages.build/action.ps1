@@ -4,6 +4,8 @@
 .DESCRIPTION
     Local only: reads the source folder on this computer and writes data/packages/<id>. Publishing
     to a tenant is the action intune.packages.publish.
+    The form gives SetupFile as the full path of the installer (Bladeren); its folder is the source
+    folder. SourceFolder with a bare file name still works for scripts and older runs.
 #>
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'JorContext', Justification = 'Every action receives the context; building a package is local.')]
 [CmdletBinding()]
@@ -12,13 +14,15 @@ param(
     [PSTypeName('JorShell.Context')]
     $JorContext,
 
-    [Parameter(Mandatory)]
     [string]
     $SourceFolder,
 
     [Parameter(Mandatory)]
     [string]
     $SetupFile,
+
+    [bool]
+    $SetupFileOnly = $false,
 
     [string]
     $DisplayName,
@@ -60,9 +64,19 @@ param(
     $Replace = $false
 )
 
+$setup = $SetupFile.Trim().Trim('"')
+$folder = $SourceFolder.Trim().Trim('"')
+if (-not $folder) {
+    if (-not [IO.Path]::IsPathFullyQualified($setup)) {
+        throw 'Kies het installatiebestand met Bladeren, of geef het volledige pad, zoals D:\Installers\app.msi.'
+    }
+    $folder = Split-Path -Parent $setup
+    $setup = Split-Path -Leaf $setup
+}
 $arguments = @{
-    SourceFolder     = $SourceFolder.Trim().Trim('"')
-    SetupFile        = $SetupFile.Trim().Trim('"')
+    SourceFolder     = $folder
+    SetupFile        = $setup
+    SetupFileOnly    = $SetupFileOnly
     DisplayName      = $DisplayName
     Version          = $Version
     Publisher        = $Publisher

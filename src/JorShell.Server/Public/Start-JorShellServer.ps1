@@ -351,6 +351,14 @@ function Start-JorShellServer {
                 $result = Invoke-JorApiHandler -Name PackageList
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
+            Add-PodeRoute -Method Post -Path '/api/packages/pick' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name PackagePick
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Post -Path '/api/packages/inspect' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name PackageInspect -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
             Add-PodeRoute -Method Delete -Path '/api/tenants/:id/packages/:packageId' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name PackageRemove -Id $WebEvent.Parameters['id'] -PackageId ([string]$WebEvent.Parameters['packageId'])
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12

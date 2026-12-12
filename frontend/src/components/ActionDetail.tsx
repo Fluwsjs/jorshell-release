@@ -219,12 +219,29 @@ function ActionForm({
   const [deniedScopes, setDeniedScopes] = useState<string[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const [plannedNote, setPlannedNote] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const formId = `form-${action.id}`;
   // On- and offboarding can also be planned: a dossier with these values, started on the day itself.
   const planKind = action.id === 'workflow.onboarding' ? 'onboarding' : action.id === 'workflow.offboarding' ? 'offboarding' : null;
   const isChange = action.risk !== 'read';
   const isDestructive = action.risk === 'destructive';
   const ready = readiness(action, tenant, signIn, blockedReason);
+  const setField = (name: string, value: ParameterValue) => setValues((current) => ({ ...current, [name]: value }));
+  const field = (parameter: ActionParameter) => (
+    <ParameterField
+      key={parameter.name}
+      tenantId={tenant.id}
+      parameter={parameter}
+      value={values[parameter.name]}
+      error={errors[parameter.name]}
+      onChange={(value) => setField(parameter.name, value)}
+      values={values}
+      onSetField={setField}
+    />
+  );
+  // Options most runs leave alone; folded open when one of them has an error.
+  const advanced = action.parameters.filter((parameter) => parameter.advanced);
+  const advancedError = advanced.some((parameter) => errors[parameter.name]);
   const busy = running || submitting;
 
   // The result panel follows the preview run: take over its status, changes and finish time.
@@ -448,16 +465,17 @@ function ActionForm({
           {action.parameters.length === 0 ? (
             <p className="text-sm text-muted">Deze actie heeft geen parameters.</p>
           ) : (
-            action.parameters.map((parameter) => (
-              <ParameterField
-                key={parameter.name}
-                tenantId={tenant.id}
-                parameter={parameter}
-                value={values[parameter.name]}
-                error={errors[parameter.name]}
-                onChange={(value) => setValues((current) => ({ ...current, [parameter.name]: value }))}
-              />
-            ))
+            <>
+              {action.parameters.filter((parameter) => !parameter.advanced).map(field)}
+              {advanced.length > 0 && (
+                <details open={moreOpen || advancedError} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
+                  <summary className="w-fit cursor-pointer rounded text-[13px] font-medium text-muted select-none hover:text-fg-2">
+                    Meer opties
+                  </summary>
+                  <div className="mt-3 space-y-4">{advanced.map(field)}</div>
+                </details>
+              )}
+            </>
           )}
         </form>
       </div>

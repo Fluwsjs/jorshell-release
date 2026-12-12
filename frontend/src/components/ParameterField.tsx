@@ -1,10 +1,196 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CircleAlert, FileCheck2, FolderOpen, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { api } from '../api';
-import type { ActionParameter, PackageList, ParameterValue, RoleTemplateList } from '../types';
-import { describeDetection } from '../lib/packages';
+import type { ActionParameter, InstallerInfo, PackageList, ParameterValue, RoleTemplateList } from '../types';
+import { describeDetection, formatSize } from '../lib/packages';
 import { cx } from '../lib/util';
 import { DirectoryPicker, UserListField } from './DirectoryPicker';
+import { buttonClass } from './ui';
+
+const KIND_LABEL: Record<InstallerInfo['kind'], string> = { msi: 'MSI', exe: 'EXE', script: 'Script', other: 'Bestand' };
+
+/** A full Windows path, with or without the quotes of 'Copy as path'. */
+const isFullPath = (text: string) => /^([A-Za-z]:\\|\\\\)/.test(text.trim().replace(/^"|"$/g, ''));
+
+function joinDutch(items: string[]): string {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} en ${items[items.length - 1]}`;
+}
+
+/**
+ * An installer on this computer: Bladeren opens the Windows dialog (through the local server, as a
+ * browser never hands out a full path), or type or paste the path. Below it JorShell shows what it
+ * read from the file, what is still missing and how much of the folder goes along. In a folder
+ * like Downloads it switches on packing only this file (SetupFileOnly).
+ */
+function InstallerField({
+  id,
+  value,
+  onChange,
+  describedBy,
+  invalid,
+  placeholder,
+  onlyFile,
+  onSetField,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: ParameterValue) => void;
+  describedBy?: string;
+  invalid: boolean;
+  placeholder?: string;
+  onlyFile: boolean;
+  onSetField?: (name: string, value: ParameterValue) => void;
+}) {
+  const [info, setInfo] = useState<InstallerInfo | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const [picking, setPicking] = useState(false);
+  // The path the info belongs to: a pick brings its info along, so it is not read twice.
+  const readFor = useRef<string | null>(null);
+
+  const apply = (next: InstallerInfo) => {
+    setInfo(next);
+    setProblem(null);
+    if (next.folder.broad && !onlyFile) onSetField?.('SetupFileOnly', true);
+  };
+
+  useEffect(() => {
+    const path = value.trim();
+    if (path === readFor.current) return;
+    readFor.current = path;
+    setInfo(null);
+    setProblem(null);
+    if (!isFullPath(path)) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setReading(true);
+      api
+        .inspectInstaller(path)
+        .then((next) => active && apply(next))
+        .catch((error: unknown) => active && setProblem(error instanceof Error ? error.message : String(error)))
+        .finally(() => active && setReading(false));
+    }, 350);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+    // apply only reads the latest props; the path is what matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const browse = () => {
+    setPicking(true);
+    setProblem(null);
+    api
+      .pickInstaller()
+      .then((result) => {
+        if (!result.path) return;
+        readFor.current = result.path;
+        onChange(result.path);
+        if (result.info) apply(result.info);
+      })
+      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)))
+      .finally(() => setPicking(false));
+  };
+
+  const folder = info?.folder;
+  const folderText =
+    folder &&
+    `${folder.capped ? 'meer dan ' : ''}${folder.files.toLocaleString('nl-NL')} ${folder.files === 1 ? 'bestand' : 'bestanden'}, ${formatSize(folder.bytes)}`;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <input
+          id={id}
+          type="text"
+          spellCheck={false}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={cx(inputClass, 'h-9 min-w-0 flex-1 font-mono text-[12.5px]')}
+        />
+        <button type="button" onClick={browse} disabled={picking} className={cx(buttonClass.secondary, 'h-9 shrink-0')}>
+          {picking ? (
+            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <FolderOpen className="size-3.5" aria-hidden="true" />
+          )}
+          {picking ? 'Venster open…' : 'Bladeren…'}
+        </button>
+      </div>
+      {picking && <p className="text-xs text-muted">Kies het bestand in het Windows-venster. Zie je het niet, kijk dan in de taakbalk.</p>}
+      {reading && !info && <p className="text-xs text-muted">Bestand lezen…</p>}
+      {problem && <p className="text-xs text-risk-destructive">{problem}</p>}
+      {info && (
+        <div className="reveal rounded-lg border border-line bg-raised/60 px-3 py-2.5 text-xs" role="status">
+          <p className="flex items-center gap-2 font-medium text-fg-2">
+            <FileCheck2 className="size-3.5 shrink-0 text-risk-read" aria-hidden="true" />
+            <span className="truncate">{info.setupFile}</span>
+            <span className="shrink-0 font-normal text-muted">
+              {KIND_LABEL[info.kind]} · {formatSize(info.size)}
+            </span>
+          </p>
+          {(info.displayName || info.version || info.publisher) && (
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-muted">
+              {info.displayName && (
+                <>
+                  <dt>Naam</dt>
+                  <dd className="text-fg-3">{info.displayName}</dd>
+                </>
+              )}
+              {info.version && (
+                <>
+                  <dt>Versie</dt>
+                  <dd className="text-fg-3">{info.version}</dd>
+                </>
+              )}
+              {info.publisher && (
+                <>
+                  <dt>Uitgever</dt>
+                  <dd className="text-fg-3">{info.publisher}</dd>
+                </>
+              )}
+              {info.detection === 'msi' && (
+                <>
+                  <dt>Detectie</dt>
+                  <dd className="text-fg-3">Productcode, met opdrachten voor stil installeren en verwijderen</dd>
+                </>
+              )}
+            </dl>
+          )}
+          {info.missing.length > 0 && (
+            <p className="mt-2 flex items-start gap-1.5 text-risk-change">
+              <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Vul nog in: {joinDutch(info.missing)}.{info.kind !== 'msi' && ' Die staan niet in dit soort bestand.'}
+              </span>
+            </p>
+          )}
+          <p className="mt-2 border-t border-line pt-2 text-muted">
+            {onlyFile ? (
+              <>
+                Alleen dit bestand gaat mee in het pakket.
+                {folder?.broad && ` De map zelf (${folderText}) is te breed om mee te nemen, zoals Downloads of het bureaublad.`}
+              </>
+            ) : (
+              <>
+                De hele map gaat mee: <span className="text-fg-3">{folderText}</span>.
+                {folder && folder.files > 1 && onSetField && (
+                  <button type="button" onClick={() => onSetField('SetupFileOnly', true)} className="ml-1 text-accent hover:underline">
+                    Alleen dit bestand
+                  </button>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** A package of the library; shows what will be published. */
 function PackageField({
@@ -163,12 +349,16 @@ interface Props {
   value: ParameterValue | undefined;
   error?: string;
   onChange: (value: ParameterValue) => void;
+  /** The other values of the form, for a field that depends on them. */
+  values?: Record<string, ParameterValue>;
+  /** Sets another field of the form (the installer field switches on SetupFileOnly). */
+  onSetField?: (name: string, value: ParameterValue) => void;
 }
 
 export const inputClass =
   'w-full rounded-md border border-line-input bg-canvas px-3 text-sm text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-invalid:border-risk-destructive/70';
 
-export function ParameterField({ tenantId, parameter, value, error, onChange }: Props) {
+export function ParameterField({ tenantId, parameter, value, error, onChange, values, onSetField }: Props) {
   const id = `param-${parameter.name}`;
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
@@ -291,6 +481,20 @@ export function ParameterField({ tenantId, parameter, value, error, onChange }: 
           onChange={onChange}
           describedBy={describedBy}
           invalid={Boolean(error)}
+        />
+      );
+      break;
+    case 'installer':
+      control = (
+        <InstallerField
+          id={id}
+          value={value === undefined ? '' : String(value)}
+          onChange={onChange}
+          describedBy={describedBy}
+          invalid={Boolean(error)}
+          placeholder={parameter.placeholder}
+          onlyFile={values?.SetupFileOnly === true}
+          onSetField={onSetField}
         />
       );
       break;

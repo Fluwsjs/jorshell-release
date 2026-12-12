@@ -3,6 +3,21 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.23.0
+
+- Win32-pakket bouwen: kies het installatiebestand met Bladeren in plaats van het pad te typen.
+  JorShell leest het bestand meteen. Bij een MSI vult het naam, versie, uitgever, opdrachten en
+  detectie zelf in, bij een EXE naam, versie en uitgever. Je ziet vooraf wat er nog ontbreekt
+  en hoeveel bestanden er meegaan.
+- Staat het bestand in een brede map zoals Downloads of het bureaublad, dan gaat alleen dat
+  bestand mee in het pakket, niet de hele map.
+- Minder velden in beeld: omschrijving, architectuur, installeren als en vervangen staan onder
+  Meer opties.
+- Na het bouwen staat er een knop Publiceren in de tenant, met het nieuwe pakket al gekozen.
+- Een MSI met een lange naam gaf een fout bij het bouwen. Dat is opgelost.
+- Publiceren uploadt vier blokken tegelijk en probeert een mislukt blok tot drie keer opnieuw.
+  In het logboek zie je de voortgang en de snelheid.
+
 ## 0.22.1
 
 - Is een run klaar, dan zie je dat even in de bovenbalk, ook op een ander scherm: Gereed of

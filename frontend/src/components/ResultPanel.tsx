@@ -28,6 +28,7 @@ import {
   Terminal,
   Trash2,
   TriangleAlert,
+  Upload,
   UserMinus,
   UserPlus,
   type LucideIcon,
@@ -295,7 +296,7 @@ export function ResultPanel({
           {tab === 'result' ? (
             <>
               {record && <RunOutputs key={record.runId} record={record} />}
-              {record && onOpenAction && <FollowUp record={record} rows={rows} onOpenAction={onOpenAction} />}
+              {record && onOpenAction && <FollowUp record={record} rows={rows} tenant={tenant} onOpenAction={onOpenAction} />}
               {run && showSteps ? (
                 <StepList steps={steps} record={run.record} />
               ) : (
@@ -555,17 +556,47 @@ function ResultView({
   );
 }
 
-/** An onboarding whose mailbox was not there yet: a button that opens 'Onboarding afronden' for that account. */
+/**
+ * The next step a run leaves: a built package goes on to 'Win32-app publiceren' with that package
+ * chosen; an onboarding whose mailbox was not there yet opens 'Onboarding afronden' for the account.
+ */
 function FollowUp({
   record,
   rows,
+  tenant,
   onOpenAction,
 }: {
   record: RunRecord;
   rows: Row[];
+  tenant: Tenant;
   onOpenAction: (actionId: string, values: Record<string, unknown>) => void;
 }) {
-  if (record.action !== 'workflow.onboarding' || record.whatIf || record.status !== 'success') return null;
+  if (record.whatIf || record.status !== 'success') return null;
+  if (record.action === 'intune.packages.build') {
+    const built = rows[0];
+    if (!built?.Package) return null;
+    return (
+      <div className="border-b border-raised px-3 py-2.5">
+        <Banner
+          tone="info"
+          action={
+            <button
+              type="button"
+              onClick={() => onOpenAction('intune.packages.publish', { Package: String(built.Package) })}
+              className={buttonClass.primary}
+            >
+              <Upload className="size-3.5" aria-hidden="true" />
+              Publiceren in {tenant.displayName}
+            </button>
+          }
+        >
+          {String(built.Name ?? built.Package)} {String(built.Version ?? '')} staat in de pakketbibliotheek. Publiceer het nu, of later
+          vanuit Pakketten.
+        </Banner>
+      </div>
+    );
+  }
+  if (record.action !== 'workflow.onboarding') return null;
   const waiting = rows.some((row) => row.Onderdeel === 'Wachten op mailbox' && String(row.Details ?? '').includes('Onboarding afronden'));
   // The first step of the onboarding names the account: "UPN jan@contoso.nl, profiel ...".
   const upn = /^UPN (\S+?),/.exec(String(rows[0]?.Details ?? ''))?.[1];

@@ -29,6 +29,7 @@ import type {
   SignInService,
   Tenant,
   TenantProfile,
+  InstallerInfo,
   PackageList,
   UserOverview,
   UpdateStatus,
@@ -172,6 +173,9 @@ export const api = {
   health: () => request<{ status: string; version: string; startedAt: string }>('GET', '/api/health'),
   /** The package library, shared by all tenants. */
   packages: () => request<PackageList>('GET', '/api/packages'),
+  /** Opens the Windows 'Open' dialog on this computer; path null when nothing was chosen. */
+  pickInstaller: () => request<{ path: string | null; info: InstallerInfo | null }>('POST', '/api/packages/pick'),
+  inspectInstaller: (path: string) => request<InstallerInfo>('POST', '/api/packages/inspect', { path }),
   /** Removes a package from the library; audited under the given tenant. */
   removePackage: (tenantId: string, id: string) =>
     request<{ removed: string }>('DELETE', `/api/tenants/${encodeURIComponent(tenantId)}/packages/${encodeURIComponent(id)}`),

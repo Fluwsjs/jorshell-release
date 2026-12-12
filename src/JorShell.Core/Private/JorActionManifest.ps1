@@ -3,10 +3,11 @@
 # is reported clearly instead of failing halfway through a run.
 
 $script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Assessment', 'Workflows')
-$script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package')
+$script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package', 'installer')
 $script:JorActionServices = @('Graph', 'Exchange', 'Teams', 'AD')
 $script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon')
-$script:JorActionParameterKeys = @('name', 'type', 'label', 'required', 'default', 'choices', 'help', 'placeholder', 'min', 'max', 'filter')
+$script:JorActionParameterKeys = @('name', 'type', 'label', 'required', 'default', 'choices', 'help', 'placeholder', 'min', 'max', 'filter', 'advanced')
+# 'advanced': the form folds the parameter under 'Meer opties'. 'installer' is the full path of a local installer, chosen with Bladeren.
 # 'filter' of a group-picker: members-editable greys out groups whose members JorShell cannot change.
 $script:JorGroupPickerFilters = @('members-editable')
 # Names PowerShell or JorShell itself passes to every action script.
@@ -170,6 +171,14 @@ function ConvertTo-JorActionParameterDefinition {
         }
         else {
             $definition.required = $InputObject['required']
+        }
+    }
+    if ($InputObject.Contains('advanced')) {
+        if ($InputObject['advanced'] -isnot [bool]) {
+            $problems.Add("${field}: 'advanced' moet true of false zijn.")
+        }
+        elseif ($InputObject['advanced']) {
+            $definition['advanced'] = $true
         }
     }
 

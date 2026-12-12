@@ -123,6 +123,34 @@ Describe 'New-JorIntunePackage' {
         $package.detection.type | Should -Be 'msi'
         $package.msi.upgradeCode | Should -Be '{AAAAAAAA-2222-3333-4444-555555555555}'
     }
+
+    It 'packs only the installer when asked, also from a folder with other files' {
+        $source = Add-SourceFolder 'src-only'
+        $package = New-JorIntunePackage -SourceFolder $source -SetupFile install.cmd -SetupFileOnly -DisplayName 'Only' -Version '1' -Publisher P `
+            -InstallCommand install.cmd -UninstallCommand x -DetectionType file -DetectionPath 'C:\O' -DetectionName o.exe -Confirm:$false 6>$null
+        $package.sourceSize | Should -Be (Get-Item -LiteralPath (Join-Path $source 'install.cmd')).Length
+        $package.sourceFolder | Should -Be $source
+    }
+
+    It 'takes name, version and publisher from the version information of an EXE' {
+        $source = Join-Path $testRoot 'src-exe'
+        $null = New-Item -ItemType Directory -Path $source -Force
+        Copy-Item -LiteralPath (Get-Process -Id $PID).Path -Destination (Join-Path $source 'setup.exe')
+        $package = New-JorIntunePackage -SourceFolder $source -SetupFile setup.exe -InstallCommand 'setup.exe /S' -UninstallCommand x `
+            -DetectionType file -DetectionPath 'C:\E' -DetectionName e.exe -Confirm:$false 6>$null
+        $package.displayName | Should -Be 'PowerShell'
+        $package.publisher | Should -Be 'Microsoft Corporation'
+        $package.version | Should -Match '^\d+\.\d+\.\d+(\.\d+)?$'
+    }
+
+    It 'shortens a long MSI name into an id that keeps the whole version' {
+        Mock Get-JorMsiInformation -ModuleName JorShell.Core { [pscustomobject]@{ ProductCode = '{CF2BEA3C-26EA-32F8-AA9B-331F7E34BA97}'; ProductVersion = '11.0.61030'; ProductName = 'Microsoft Visual C++ 2012 x64 Minimum Runtime - 11.0.61030'; Manufacturer = 'Microsoft Corporation'; UpgradeCode = $null } }
+        $source = Add-SourceFolder 'src-long-msi'
+        Set-Content -LiteralPath (Join-Path $source 'app.msi') -Value 'not really an msi'
+        $package = New-JorIntunePackage -SourceFolder $source -SetupFile app.msi -Confirm:$false 6>$null
+        $package.id.Length | Should -BeLessOrEqual 64
+        $package.id | Should -Match '^microsoft-visual-c-2012-.*-11\.0\.61030$'
+    }
 }
 
 Describe 'Get-JorIntunePackage and Remove-JorIntunePackage' {
@@ -217,6 +245,92 @@ Describe 'Send-JorAzureBlob' {
         { & (Get-Module JorShell.Core) { param($F) Send-JorAzureBlob -Uri 'https://evil.example.com/x?sig=1' -Path $F } $file } | Should -Throw '*Azure Storage*'
         { & (Get-Module JorShell.Core) { param($F) Send-JorAzureBlob -Uri 'http://a.blob.core.windows.net/x?sig=1' -Path $F } $file } | Should -Throw '*Azure Storage*'
     }
+
+    It 'checks a renewed upload URL too, and the renewal still sees the variables of its caller' {
+        Mock Send-JorBlobContent -ModuleName JorShell.Core { & $RenewScript }
+        $file = Join-Path $testRoot 'blob.bin'
+        [IO.File]::WriteAllBytes($file, [byte[]](1, 2, 3))
+        $renew = { param($F, $To) $next = $To; Send-JorAzureBlob -Uri 'https://a.blob.core.windows.net/x?sig=1' -Path $F -RenewScript { $next } }
+        & (Get-Module JorShell.Core) $renew $file 'https://b.blob.core.windows.net/x?sig=2' | Should -Be 'https://b.blob.core.windows.net/x?sig=2'
+        { & (Get-Module JorShell.Core) $renew $file 'https://evil.example.com/x?sig=2' } | Should -Throw '*Azure Storage*'
+    }
+}
+
+Describe 'Send-JorBlobContent' {
+    BeforeAll {
+        # A local stand-in for Azure Storage: keeps every block it accepts and the block list, and
+        # answers a block with an error status the first $Times attempts when asked to.
+        function Open-FakeBlobServer([hashtable]$Failures = @{}) {
+            $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+            $probe.Start()
+            $port = $probe.LocalEndpoint.Port
+            $probe.Stop()
+            $listener = [Net.HttpListener]::new()
+            $listener.Prefixes.Add("http://localhost:$port/")
+            $listener.Start()
+            $state = [hashtable]::Synchronized(@{ blocks = @{}; attempts = @{}; list = $null })
+            $job = Start-ThreadJob -ScriptBlock {
+                $Listener = $using:listener
+                $State = $using:state
+                $Failures = $using:Failures
+                while ($Listener.IsListening) {
+                    try { $context = $Listener.GetContext() } catch { break }
+                    $query = [Web.HttpUtility]::ParseQueryString($context.Request.Url.Query)
+                    $body = [IO.MemoryStream]::new()
+                    $context.Request.InputStream.CopyTo($body)
+                    $code = 201
+                    if ($query['comp'] -eq 'block') {
+                        $id = $query['blockid']
+                        $State.attempts[$id] = 1 + [int]$State.attempts[$id]
+                        if ($Failures.ContainsKey($id) -and $State.attempts[$id] -le $Failures[$id].Times) { $code = $Failures[$id].Status }
+                        else { $State.blocks[$id] = $body.ToArray() }
+                    }
+                    elseif ($query['comp'] -eq 'blocklist') { $State.list = [Text.Encoding]::UTF8.GetString($body.ToArray()) }
+                    $context.Response.StatusCode = $code
+                    $context.Response.Close()
+                }
+            }
+            [pscustomobject]@{ Uri = "http://localhost:$port/blob?sig=test"; State = $state; Listener = $listener; Job = $job }
+        }
+
+        function Close-FakeBlobServer($Server) {
+            $Server.Listener.Close()
+            $Server.Job | Remove-Job -Force
+        }
+
+        function Get-BlockId([int]$Index) { [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($Index.ToString('0000'))) }
+
+        $content = [byte[]]::new([int](5.5 * 1MB))
+        [Random]::new(7).NextBytes($content)
+        $blobFile = Join-Path $testRoot 'upload.bin'
+        [IO.File]::WriteAllBytes($blobFile, $content)
+    }
+
+    It 'uploads all blocks in rounds, tries a failed block again and commits them in order' {
+        $server = Open-FakeBlobServer -Failures @{ (Get-BlockId 1) = @{ Times = 1; Status = 503 } }
+        try {
+            & (Get-Module JorShell.Core) { param($U, $F) Send-JorBlobContent -Uri $U -Path $F -BlockSizeMB 1 -Parallel 2 } $server.Uri $blobFile 6>$null
+            $ids = 0..5 | ForEach-Object { Get-BlockId $_ }
+            $server.State.list | Should -Be ('<?xml version="1.0" encoding="utf-8"?><BlockList>' + (($ids | ForEach-Object { "<Latest>$_</Latest>" }) -join '') + '</BlockList>')
+            $server.State.attempts[(Get-BlockId 1)] | Should -Be 2
+            $server.State.attempts[(Get-BlockId 2)] | Should -Be 1
+            $joined = [IO.MemoryStream]::new()
+            foreach ($id in $ids) { $joined.Write($server.State.blocks[$id], 0, $server.State.blocks[$id].Length) }
+            [Convert]::ToBase64String($joined.ToArray()) | Should -Be ([Convert]::ToBase64String($content))
+        }
+        finally { Close-FakeBlobServer $server }
+    }
+
+    It 'stops at once on a refusal such as an expired upload URL, without trying again' {
+        $server = Open-FakeBlobServer -Failures @{ (Get-BlockId 0) = @{ Times = 9; Status = 403 } }
+        try {
+            { & (Get-Module JorShell.Core) { param($U, $F) Send-JorBlobContent -Uri $U -Path $F -BlockSizeMB 1 -Parallel 2 } $server.Uri $blobFile 6>$null } |
+                Should -Throw 'Blok 1 van 6 uploaden mislukt na 1 poging(en)*'
+            $server.State.attempts[(Get-BlockId 0)] | Should -Be 1
+            $server.State.list | Should -BeNullOrEmpty
+        }
+        finally { Close-FakeBlobServer $server }
+    }
 }
 
 Describe 'Set-JorIntuneAppAssignment' {
@@ -288,10 +402,61 @@ Describe 'Package actions' {
         $row.Detection | Should -Be 'Bestand C:\B\b.exe'
     }
 
+    It 'builds from the full path of the installer, as the form sends it' {
+        $source = Add-SourceFolder 'src-action-path'
+        $row = & (Join-Path $repoRoot 'actions' 'intune.packages.build' 'action.ps1') -JorContext (Get-ChangeContext) -SetupFile (Join-Path $source 'install.cmd') -SetupFileOnly $true `
+            -DisplayName 'Path' -Version '3' -Publisher P -InstallCommand install.cmd -UninstallCommand x -DetectionType file -DetectionPath 'C:\P' -DetectionName p.exe 6>$null
+        $row.Package | Should -Be 'path-3'
+        { & (Join-Path $repoRoot 'actions' 'intune.packages.build' 'action.ps1') -JorContext (Get-ChangeContext) -SetupFile install.cmd 6>$null } | Should -Throw '*Bladeren*'
+    }
+
+    It 'accepts only a full path for an installer parameter' {
+        $manifest = Get-JorAction -Id intune.packages.build
+        $checked = & (Get-Module JorShell.Core) { param($M) ConvertTo-JorActionParameterSet -Action $M -InputObject @{ SetupFile = 'setup.exe' } } $manifest
+        @($checked.Problems).field | Should -Contain 'SetupFile'
+        $checked = & (Get-Module JorShell.Core) { param($M) ConvertTo-JorActionParameterSet -Action $M -InputObject @{ SetupFile = 'D:\Installers\setup.exe' } } $manifest
+        @($checked.Problems).field | Should -Not -Contain 'SetupFile'
+        @($manifest.parameters | Where-Object { $_['advanced'] }).name | Should -Be @('Description', 'Architecture', 'RunAs', 'Replace')
+    }
+
     It 'accepts only a library id for a package parameter' {
         $manifest = Get-JorAction -Id intune.packages.publish
         $checked = & (Get-Module JorShell.Core) { param($M) ConvertTo-JorActionParameterSet -Action $M -InputObject @{ Package = '../evil' } } $manifest
         @($checked.Problems).field | Should -Contain 'Package'
+    }
+}
+
+Describe 'Get-JorInstallerInfo' {
+    It 'reads an EXE and says what is still missing' {
+        $source = Join-Path $testRoot 'info-exe'
+        $null = New-Item -ItemType Directory -Path $source -Force
+        Copy-Item -LiteralPath (Get-Process -Id $PID).Path -Destination (Join-Path $source 'setup.exe')
+        Set-Content -LiteralPath (Join-Path $source 'readme.txt') -Value 'x'
+        $info = Get-JorInstallerInfo -Path "`"$(Join-Path $source 'setup.exe')`""
+        $info.kind | Should -Be 'exe'
+        $info.setupFile | Should -Be 'setup.exe'
+        $info.sourceFolder | Should -Be $source
+        $info.displayName | Should -Be 'PowerShell'
+        $info.missing | Should -Be @('installatieopdracht', 'verwijderopdracht', 'detectie')
+        $info.folder.files | Should -Be 2
+        $info.folder.broad | Should -BeFalse
+    }
+
+    It 'fills in everything for an MSI' {
+        Mock Get-JorMsiInformation -ModuleName JorShell.Core { [pscustomobject]@{ ProductCode = '{11111111-2222-3333-4444-555555555555}'; ProductVersion = '23.01'; ProductName = '7-Zip'; Manufacturer = 'Igor Pavlov'; UpgradeCode = $null } }
+        $source = Add-SourceFolder 'info-msi'
+        Set-Content -LiteralPath (Join-Path $source 'app.msi') -Value 'not really an msi'
+        $info = Get-JorInstallerInfo -Path (Join-Path $source 'app.msi')
+        $info.missing | Should -BeNullOrEmpty
+        $info.detection | Should -Be 'msi'
+        $info.uninstallCommand | Should -Be 'msiexec /x {11111111-2222-3333-4444-555555555555} /qn /norestart'
+    }
+
+    It 'calls the profile folder broad and refuses a relative path' {
+        (Get-JorInstallerInfo -Path (Get-Process -Id $PID).Path).folder.broad | Should -BeFalse
+        { Get-JorInstallerInfo -Path 'setup.exe' } | Should -Throw '*volledige pad*'
+        $profileFile = Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('UserProfile')) -File -Force -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($profileFile) { (Get-JorInstallerInfo -Path $profileFile.FullName).folder.broad | Should -BeTrue }
     }
 }
 

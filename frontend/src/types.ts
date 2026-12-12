@@ -3,7 +3,18 @@ export type Risk = 'read' | 'change' | 'destructive';
 /** user-list: like multiline (one UPN per line), with a user search above the list. */
 /** date: yyyy-MM-dd. role-template: the id of a job profile of the tenant (config/roletemplates.json). */
 export type ParameterType =
-  'string' | 'int' | 'bool' | 'choice' | 'user-picker' | 'group-picker' | 'multiline' | 'user-list' | 'date' | 'role-template' | 'package';
+  | 'string'
+  | 'int'
+  | 'bool'
+  | 'choice'
+  | 'user-picker'
+  | 'group-picker'
+  | 'multiline'
+  | 'user-list'
+  | 'date'
+  | 'role-template'
+  | 'package'
+  | 'installer';
 
 export type ParameterValue = string | number | boolean;
 
@@ -26,6 +37,8 @@ export interface ActionParameter {
   max?: number;
   /** group-picker only: members-editable greys out groups whose members JorShell cannot change. */
   filter?: 'members-editable';
+  /** Folded under 'Meer opties' in the form. */
+  advanced?: boolean;
 }
 
 export type DirectoryKind = 'user' | 'group';
@@ -579,6 +592,25 @@ export interface IntunePackage {
 export interface PackageList {
   packages: IntunePackage[];
   problems: string[];
+}
+
+/** What JorShell reads from an installer before it builds a package. */
+export interface InstallerInfo {
+  path: string;
+  sourceFolder: string;
+  setupFile: string;
+  kind: 'msi' | 'exe' | 'script' | 'other';
+  size: number;
+  /** The folder the installer is in; counting stops at 10,000 files (capped). Broad: Downloads, Desktop and the like. */
+  folder: { files: number; bytes: number; capped: boolean; broad: boolean };
+  displayName: string | null;
+  version: string | null;
+  publisher: string | null;
+  installCommand: string | null;
+  uninstallCommand: string | null;
+  detection: 'msi' | null;
+  /** What still has to be filled in by hand, in Dutch. */
+  missing: string[];
 }
 
 export type FindingSeverity360 = 'error' | 'warning' | 'info' | 'ok';

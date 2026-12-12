@@ -69,6 +69,103 @@ function Get-JorMsiInformation {
     }
 }
 
+function Get-JorExeInformation {
+    <#
+    .SYNOPSIS
+        Reads product name, version and company from the version information of an EXE.
+    .DESCRIPTION
+        Returns $null when the file has no version information worth using.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Path
+    )
+
+    try {
+        $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
+    }
+    catch {
+        Write-JorLog -Level Warn -Message "Kon de versiegegevens van '$Path' niet lezen: $($_.Exception.Message)"
+        return $null
+    }
+    $name = @($info.ProductName, $info.FileDescription) | Where-Object { "$_".Trim() } | Select-Object -First 1
+    # Only the version number: some products add a build hash ('7.4.1 SHA: ...'), old ones write '1, 2, 3, 4'.
+    $version = @($info.ProductVersion, $info.FileVersion) | ForEach-Object {
+        if ("$_" -match '^\s*(\d+(?:\s*[.,]\s*\d+){0,3})') { $Matches[1] -replace '\s*[.,]\s*', '.' }
+    } | Select-Object -First 1
+    if (-not $name -and -not $version) { return $null }
+    [pscustomobject]@{
+        ProductName    = if ($name) { "$name".Trim() } else { $null }
+        ProductVersion = $version
+        Manufacturer   = if ("$($info.CompanyName)".Trim()) { "$($info.CompanyName)".Trim() } else { $null }
+    }
+}
+
+function Get-JorInstallerDefault {
+    <#
+    .SYNOPSIS
+        What JorShell fills in by itself for an installer: from an MSI the name, version, publisher,
+        commands and product code detection; from an EXE the name, version and publisher.
+    .DESCRIPTION
+        Values are cut to the lengths a package allows. Missing lists, in Dutch, what still has to
+        be filled in by hand.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $SetupPath,
+
+        [Parameter(Mandatory)]
+        [string]
+        $SetupFile
+    )
+
+    $msi = $null
+    $exe = $null
+    if ($SetupFile -match '\.msi$') {
+        $msi = Get-JorMsiInformation -Path $SetupPath
+        if ($msi) {
+            Write-JorLog -Message "MSI gelezen: $($msi.ProductName) $($msi.ProductVersion), productcode $($msi.ProductCode)."
+        }
+    }
+    elseif ($SetupFile -match '\.exe$') {
+        $exe = Get-JorExeInformation -Path $SetupPath
+    }
+    $source = if ($msi) { $msi } else { $exe }
+    $cut = {
+        param($Text, [int]$Max)
+        if ("$Text".Trim()) {
+            $value = "$Text".Trim()
+            if ($value.Length -gt $Max) { $value.Substring(0, $Max).Trim() } else { $value }
+        }
+    }
+    $productCode = if ($msi -and $msi.ProductCode) { $msi.ProductCode } else { $null }
+    $defaults = [pscustomobject]@{
+        Msi              = $msi
+        DisplayName      = if ($source) { & $cut $source.ProductName 100 } else { $null }
+        Version          = if ($source) { & $cut $source.ProductVersion 50 } else { $null }
+        Publisher        = if ($source) { & $cut $source.Manufacturer 100 } else { $null }
+        InstallCommand   = if ($msi) { "msiexec /i `"$SetupFile`" /qn /norestart" } else { $null }
+        UninstallCommand = if ($productCode) { "msiexec /x $productCode /qn /norestart" } else { $null }
+        DetectionType    = if ($productCode) { 'msi' } else { $null }
+        Missing          = @()
+    }
+    $defaults.Missing = @(
+        if (-not $defaults.DisplayName) { 'naam' }
+        if (-not $defaults.Version) { 'versie' }
+        if (-not $defaults.Publisher) { 'uitgever' }
+        if (-not $defaults.InstallCommand) { 'installatieopdracht' }
+        if (-not $defaults.UninstallCommand) { 'verwijderopdracht' }
+        if (-not $defaults.DetectionType) { 'detectie' }
+    )
+    $defaults
+}
+
 function Protect-JorIntuneWinContent {
     <#
     .SYNOPSIS
@@ -404,13 +501,137 @@ function ConvertTo-JorWin32AppBody {
     $body
 }
 
+function Invoke-JorBlobRequest {
+    <#
+    .SYNOPSIS
+        One PUT to Azure Storage, tried up to three times.
+    .DESCRIPTION
+        A network error, a timeout, 408, 429 or a 5xx is worth another try; any other 4xx (an
+        expired SAS URL, a refused block) is not. Self-contained: Send-JorBlobContent copies it into
+        its parallel runspaces, where the module's other functions do not exist.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Uri,
+
+        [Parameter(Mandatory)]
+        $Body,
+
+        [Parameter(Mandatory)]
+        [string]
+        $ContentType,
+
+        [hashtable]
+        $Headers = @{},
+
+        [Parameter(Mandatory)]
+        [string]
+        $What
+    )
+
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            $null = Invoke-WebRequest -Method Put -Uri $Uri -Body $Body -Headers $Headers -ContentType $ContentType -TimeoutSec 300 -ErrorAction Stop
+            return
+        }
+        catch {
+            $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+            if ($attempt -ge 3 -or ($status -ge 400 -and $status -lt 500 -and $status -notin 408, 429)) {
+                throw "$What mislukt na $attempt poging(en): $($_.Exception.Message)"
+            }
+            Start-Sleep -Seconds (2 * $attempt)
+        }
+    }
+}
+
+function Send-JorBlobContent {
+    <#
+    .SYNOPSIS
+        Uploads a file to a blob URL in blocks, several at a time, and commits the block list.
+    .DESCRIPTION
+        Blocks go up $Parallel at a time in rounds of $Parallel * 2; between rounds the SAS URL is
+        renewed via -RenewScript once it is older than 5 minutes. Every block and the block list are
+        tried up to three times (Invoke-JorBlobRequest). Does not check the host: Send-JorAzureBlob
+        does, and is the only caller.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Uri,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Path,
+
+        [scriptblock]
+        $RenewScript,
+
+        [ValidateRange(1, 100)]
+        [int]
+        $BlockSizeMB = 6,
+
+        [ValidateRange(1, 16)]
+        [int]
+        $Parallel = 4
+    )
+
+    $blockSize = $BlockSizeMB * 1MB
+    $total = (Get-Item -LiteralPath $Path).Length
+    $blocks = [int][math]::Max(1, [math]::Ceiling($total / $blockSize))
+    $ids = [string[]](0..($blocks - 1) | ForEach-Object { [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($_.ToString('0000'))) })
+    $request = ${function:Invoke-JorBlobRequest}.ToString()
+    $sas = [Diagnostics.Stopwatch]::StartNew()
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $nextLog = 10
+
+    for ($first = 0; $first -lt $blocks; $first += $Parallel * 2) {
+        if ($RenewScript -and $sas.Elapsed.TotalMinutes -gt 5) {
+            $Uri = [string](& $RenewScript)
+            $sas.Restart()
+        }
+        $last = [math]::Min($first + $Parallel * 2, $blocks) - 1
+        $failed = $null
+        $first..$last | ForEach-Object -ThrottleLimit $Parallel -ErrorVariable failed -Parallel {
+            ${function:Invoke-JorBlobRequest} = $using:request
+            $size = $using:blockSize
+            $stream = [System.IO.File]::Open($using:Path, 'Open', 'Read', 'Read')
+            try {
+                $offset = [long]$_ * $size
+                $chunk = [byte[]]::new([math]::Min($size, $stream.Length - $offset))
+                $stream.Position = $offset
+                $stream.ReadExactly($chunk, 0, $chunk.Length)
+            }
+            finally {
+                $stream.Dispose()
+            }
+            $id = ($using:ids)[$_]
+            Invoke-JorBlobRequest -Uri "$using:Uri&comp=block&blockid=$([uri]::EscapeDataString($id))" -Body $chunk -ContentType 'application/octet-stream' -Headers @{ 'x-ms-blob-type' = 'BlockBlob' } -What "Blok $($_ + 1) van $using:blocks uploaden"
+        } 2>$null
+        if ($failed) { throw $failed[0].Exception.Message }
+
+        $percent = [math]::Floor(($last + 1) * 100 / $blocks)
+        if ($percent -ge $nextLog) {
+            Write-JorLog -Message "Upload: $percent% ($([math]::Round([math]::Min(($last + 1) * [long]$blockSize, $total) / 1MB)) van $([math]::Round($total / 1MB)) MB)."
+            $nextLog = $percent - $percent % 10 + 10
+        }
+    }
+
+    $list = '<?xml version="1.0" encoding="utf-8"?><BlockList>' + (($ids | ForEach-Object { "<Latest>$_</Latest>" }) -join '') + '</BlockList>'
+    Invoke-JorBlobRequest -Uri "$Uri&comp=blocklist" -Body $list -ContentType 'application/xml' -What 'Upload afronden'
+    $seconds = [math]::Max(0.1, $clock.Elapsed.TotalSeconds)
+    Write-JorLog -Message "Upload klaar: $([math]::Round($total / 1MB, 1)) MB in $([math]::Round($seconds)) s ($([math]::Round($total / 1MB / $seconds, 1)) MB/s)."
+}
+
 function Send-JorAzureBlob {
     <#
     .SYNOPSIS
         Uploads a file to the Azure Storage SAS URL that Intune hands out, in blocks.
     .DESCRIPTION
-        Only accepts https URLs on *.blob.core.windows.net (Microsoft's storage for Intune content).
-        The SAS URL is renewed via -RenewScript when the upload takes longer than 7 minutes.
+        Only accepts https URLs on *.blob.core.windows.net (Microsoft's storage for Intune content),
+        also after a renewal via -RenewScript. The upload itself: Send-JorBlobContent.
     #>
     [CmdletBinding()]
     param(
@@ -438,42 +659,16 @@ function Send-JorAzureBlob {
         }
     }
     & $assertUri $Uri
-
-    $blockSize = $BlockSizeMB * 1MB
-    $buffer = [byte[]]::new($blockSize)
-    $ids = [System.Collections.Generic.List[string]]::new()
-    $started = [Diagnostics.Stopwatch]::StartNew()
-    $total = (Get-Item -LiteralPath $Path).Length
-    $blocks = [math]::Max(1, [math]::Ceiling($total / $blockSize))
-    $stream = [System.IO.File]::OpenRead($Path)
-    try {
-        $index = 0
-        while (($read = $stream.Read($buffer, 0, $blockSize)) -gt 0) {
-            if ($RenewScript -and $started.Elapsed.TotalMinutes -gt 7) {
-                $Uri = [string](& $RenewScript)
-                & $assertUri $Uri
-                $started.Restart()
-            }
-            $id = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($index.ToString('0000')))
-            $chunk = $buffer
-            if ($read -lt $blockSize) {
-                $chunk = [byte[]]::new($read)
-                [Array]::Copy($buffer, $chunk, $read)
-            }
-            $null = Invoke-WebRequest -Method Put -Uri "$Uri&comp=block&blockid=$([uri]::EscapeDataString($id))" -Body $chunk -Headers @{ 'x-ms-blob-type' = 'BlockBlob' } -ContentType 'application/octet-stream' -ErrorAction Stop
-            $ids.Add($id)
-            $index++
-            if ($index % 10 -eq 0 -or $index -eq $blocks) {
-                Write-JorLog -Message "Upload: blok $index van $blocks."
-            }
-        }
+    $renew = $null
+    if ($RenewScript) {
+        # A closure: inside Send-JorBlobContent the name $RenewScript means this wrapper itself.
+        $renew = {
+            $renewed = [string](& $RenewScript)
+            & $assertUri $renewed
+            $renewed
+        }.GetNewClosure()
     }
-    finally {
-        $stream.Dispose()
-    }
-
-    $list = '<?xml version="1.0" encoding="utf-8"?><BlockList>' + (($ids | ForEach-Object { "<Latest>$_</Latest>" }) -join '') + '</BlockList>'
-    $null = Invoke-WebRequest -Method Put -Uri "$Uri&comp=blocklist" -Body $list -ContentType 'application/xml' -ErrorAction Stop
+    Send-JorBlobContent -Uri $Uri -Path $Path -RenewScript $renew -BlockSizeMB $BlockSizeMB
 }
 
 function Wait-JorIntuneFileState {

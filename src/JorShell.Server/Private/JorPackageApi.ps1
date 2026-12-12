@@ -77,3 +77,42 @@ function Invoke-JorPackageRemoveHandler {
     Remove-JorIntunePackage -Id $PackageId -Tenant $Id.ToLowerInvariant() -Confirm:$false
     New-JorApiResult -Body @{ removed = $PackageId }
 }
+
+function Invoke-JorPackagePickHandler {
+    <#
+    .SYNOPSIS
+        POST /api/packages/pick: shows the Windows 'Open' dialog for an installer; returns the path
+        and what JorShell reads from it, or path null when nothing was chosen.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $path = Show-JorOpenFileDialog -Title 'Installatiebestand kiezen' -Filter 'Installatiebestanden (*.msi;*.exe;*.cmd;*.bat;*.ps1)|*.msi;*.exe;*.cmd;*.bat;*.ps1|Alle bestanden (*.*)|*.*'
+    if (-not $path) {
+        return New-JorApiResult -Body ([ordered]@{ path = $null; info = $null })
+    }
+    New-JorApiResult -Body ([ordered]@{ path = $path; info = (Get-JorInstallerInfo -Path $path) })
+}
+
+function Invoke-JorPackageInspectHandler {
+    <#
+    .SYNOPSIS
+        POST /api/packages/inspect: what JorShell reads from an installer before it builds a
+        package (body: { path }).
+    #>
+    [CmdletBinding()]
+    param(
+        $Body
+    )
+
+    $path = [string](Get-JorApiBodyValue -Body $Body -Name 'path')
+    if (-not $path.Trim() -or $path.Length -gt 1024) {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Geef het volledige pad van het installatiebestand.' }
+    }
+    try {
+        New-JorApiResult -Body (Get-JorInstallerInfo -Path $path)
+    }
+    catch {
+        New-JorApiResult -StatusCode 400 -Body @{ error = $_.Exception.Message }
+    }
+}

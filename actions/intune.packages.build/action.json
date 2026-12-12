@@ -1,7 +1,7 @@
 {
   "id": "intune.packages.build",
   "name": "Win32-pakket bouwen",
-  "description": "Maakt van een map met een installer een .intunewin-pakket en zet het in de pakketbibliotheek. Bij een MSI worden naam, versie, uitgever, opdrachten en detectie automatisch ingevuld. Wijzigt niets in de tenant.",
+  "description": "Maakt van een installer een .intunewin-pakket en zet het in de pakketbibliotheek. Bij een MSI vult JorShell naam, versie, uitgever, opdrachten en detectie zelf in, bij een EXE naam, versie en uitgever. Wijzigt niets in de tenant.",
   "product": "Intune",
   "category": "Apps",
   "risk": "read",
@@ -9,12 +9,12 @@
   "services": [],
   "timeoutMinutes": 60,
   "parameters": [
-    { "name": "SourceFolder", "type": "string", "label": "Bronmap", "required": true, "placeholder": "D:\\Installers\\7-Zip", "help": "Map op deze computer met de installer en alles wat die nodig heeft. Alles in de map gaat mee in het pakket (maximaal 30 GB)." },
-    { "name": "SetupFile", "type": "string", "label": "Installatiebestand", "required": true, "placeholder": "7z2301-x64.msi", "help": "Bestandsnaam in de bronmap, bijvoorbeeld setup.exe, install.cmd of app.msi." },
-    { "name": "DisplayName", "type": "string", "label": "Naam", "placeholder": "Automatisch bij een MSI", "help": "Naam in Intune en de Bedrijfsportal." },
-    { "name": "Version", "type": "string", "label": "Versie", "placeholder": "Automatisch bij een MSI" },
-    { "name": "Publisher", "type": "string", "label": "Uitgever", "placeholder": "Automatisch bij een MSI" },
-    { "name": "Description", "type": "multiline", "label": "Omschrijving", "help": "Zichtbaar in de Bedrijfsportal. Leeg: de naam." },
+    { "name": "SetupFile", "type": "installer", "label": "Installatiebestand", "required": true, "placeholder": "D:\\Installers\\7-Zip\\7z2301-x64.msi", "help": "Een MSI, EXE of script. De map waarin het staat gaat mee in het pakket (maximaal 30 GB)." },
+    { "name": "SetupFileOnly", "type": "bool", "label": "Alleen het installatiebestand inpakken", "default": false, "help": "Laat de rest van de map weg. Handig voor een losse MSI of EXE, bijvoorbeeld uit Downloads." },
+    { "name": "DisplayName", "type": "string", "label": "Naam", "placeholder": "Automatisch uit het installatiebestand", "help": "Naam in Intune en de Bedrijfsportal." },
+    { "name": "Version", "type": "string", "label": "Versie", "placeholder": "Automatisch uit het installatiebestand" },
+    { "name": "Publisher", "type": "string", "label": "Uitgever", "placeholder": "Automatisch uit het installatiebestand" },
+    { "name": "Description", "type": "multiline", "label": "Omschrijving", "help": "Zichtbaar in de Bedrijfsportal. Leeg: de naam.", "advanced": true },
     { "name": "InstallCommand", "type": "string", "label": "Installatieopdracht", "placeholder": "setup.exe /S", "help": "Stil installeren, zonder vragen. Bij een MSI automatisch: msiexec /i \"app.msi\" /qn /norestart." },
     { "name": "UninstallCommand", "type": "string", "label": "Verwijderopdracht", "placeholder": "\"C:\\Program Files\\App\\uninstall.exe\" /S", "help": "Bij een MSI automatisch: msiexec /x {productcode} /qn /norestart." },
     {
@@ -35,6 +35,7 @@
       "name": "Architecture",
       "type": "choice",
       "label": "Architectuur",
+      "advanced": true,
       "default": "x64",
       "choices": [
         { "value": "x64", "label": "64-bit" },
@@ -46,13 +47,14 @@
       "name": "RunAs",
       "type": "choice",
       "label": "Installeren als",
+      "advanced": true,
       "default": "system",
       "choices": [
         { "value": "system", "label": "Systeem (voor alle gebruikers)" },
         { "value": "user", "label": "Gebruiker" }
       ]
     },
-    { "name": "Replace", "type": "bool", "label": "Bestaand pakket met dezelfde naam en versie vervangen", "default": false }
+    { "name": "Replace", "type": "bool", "label": "Bestaand pakket met dezelfde naam en versie vervangen", "default": false, "advanced": true }
   ],
   "output": { "type": "table", "defaultColumns": ["Package", "Name", "Version", "Publisher", "Detection", "SizeMB", "Result"] },
   "assessment": false

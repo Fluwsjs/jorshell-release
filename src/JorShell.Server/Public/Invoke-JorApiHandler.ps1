@@ -39,7 +39,7 @@ function Invoke-JorApiHandler {
         [Parameter(Mandatory)]
         [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
             'ActionList', 'RunStart', 'RunList', 'RunningList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
-            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'Restart',
+            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'PackagePick', 'PackageInspect', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'Restart',
             'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove')]
         [string]
         $Name,
@@ -120,6 +120,8 @@ function Invoke-JorApiHandler {
             'RoleTemplateList' { Invoke-JorRoleTemplateListHandler -Id $Id }
             'RoleTemplateSave' { Invoke-JorRoleTemplateSaveHandler -Id $Id -Body $Body }
             'PackageList' { Invoke-JorPackageListHandler }
+            'PackagePick' { Invoke-JorPackagePickHandler }
+            'PackageInspect' { Invoke-JorPackageInspectHandler -Body $Body }
             'UpdateStatus' { Invoke-JorUpdateStatusHandler -Query $Query }
             'UpdateInstall' { Invoke-JorUpdateInstallHandler }
             'Restart' { Invoke-JorRestartHandler }
