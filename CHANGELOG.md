@@ -3,6 +3,15 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.21.2
+
+- De installatie voor nieuwe collega's ziet er rustiger uit: genummerde stappen met per stap
+  klaar, overgeslagen of mislukt, en aan het eind waar je JorShell vindt.
+- Gaat de installatie mis, dan zie je in het Nederlands wat er mis ging en waar het logboek
+  staat. Elke installatie schrijft een logboek in data\logs, handig als je iemand helpt.
+- JorShell-Setup.cmd controleert of PowerShell 7.4 of nieuwer aanwezig is en biedt anders aan
+  om het bij te werken.
+
 ## 0.21.1
 
 - Gaat er iets mis bij het tonen van een scherm, dan blijft de rest van JorShell werken. Alleen
