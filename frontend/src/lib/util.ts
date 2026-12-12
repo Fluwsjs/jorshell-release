@@ -30,3 +30,6 @@ export function formatTime(iso: string): string {
 export function personName(user: string): string {
   return user.includes('\\') ? user.slice(user.lastIndexOf('\\') + 1) : user;
 }
+
+/** Workflows show their steps live on the Result tab instead of the log. */
+export const isWorkflow = (actionId: string, product: string) => product === 'Workflows' || actionId.startsWith('workflow.');

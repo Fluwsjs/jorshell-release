@@ -694,6 +694,10 @@ Describe 'Workflows in the run engine (phase 6)' {
         ($events.message -join "`n") | Should -Not -Match 'Geheim-Wachtwoord-123'
         $events.message | Should -Contain 'Tijdelijk wachtwoord voor jan@contoso.example is eenmalig getoond (niet opgeslagen).'
         (Get-JorRunResult -Tenant 'contoso-test' -RunId $run.RunId).rows.Count | Should -Be 3
+        $steps = { param($List) @($List | Where-Object { $_['step'] } | ForEach-Object { "$($_['step'].number) $($_['step'].name) $($_['step'].status)" }) }
+        $expected = @('1 Eerste Running', '1 Eerste Done', '2 Tweede Running', '2 Tweede Failed', '3 Derde NotRun')
+        & $steps $events | Should -Be $expected -Because 'the result panel follows the steps live'
+        & $steps (Get-JorRun -Tenant 'contoso-test' -RunId $run.RunId -IncludeLog).events | Should -Be $expected -Because 'an earlier run shows the same steps'
         $folder = Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath "runs/$($run.RunId)"
         foreach ($file in Get-ChildItem -LiteralPath $folder -File -Recurse) {
             Get-Content -LiteralPath $file.FullName -Raw | Should -Not -Match 'Geheim-Wachtwoord-123'

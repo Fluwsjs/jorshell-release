@@ -49,9 +49,9 @@ function Invoke-JorRun {
     $jorRunState = $Run.State
     $jorRunOnEvent = $OnEvent
     $jorRunEmit = {
-        param([string]$Level, [string]$Message, [string]$Timestamp, $Change)
+        param([string]$Level, [string]$Message, [string]$Timestamp, $Change, $Step)
         if ($Level -notin 'Info', 'Warn', 'Error') { $Level = 'Info' }
-        $runEvent = Add-JorRunEvent -State $jorRunState -Level $Level -Message $Message -Timestamp $Timestamp -Change $Change
+        $runEvent = Add-JorRunEvent -State $jorRunState -Level $Level -Message $Message -Timestamp $Timestamp -Change $Change -Step $Step
         if ($jorRunOnEvent) {
             try { & $jorRunOnEvent $runEvent } catch { Write-Verbose "OnEvent faalde: $($_.Exception.Message)" }
         }
@@ -82,7 +82,7 @@ function Invoke-JorRun {
             $child = Invoke-JorChildProcess -Operation 'Invoke-JorActionCore' -UseSession:$Run.UseSession -TimeoutSeconds ([Math]::Max(60, $Run.TimeoutSeconds)) `
                 -Parameters $childParameters -CancellationToken $CancellationToken -OnStart $OnStart -OnSecret $OnSecret `
                 -OnFile { param($Item) $null = Add-JorRunFile -State $jorRunState -Path ([string]$Item.path) -Name ([string]$Item.name) } `
-                -OnLog { param($Entry) & $jorRunEmit ([string]$Entry.level) ([string]$Entry.message) ([string]$Entry.timestamp) (ConvertTo-JorRunChange -InputObject $Entry) }
+                -OnLog { param($Entry) & $jorRunEmit ([string]$Entry.level) ([string]$Entry.message) ([string]$Entry.timestamp) (ConvertTo-JorRunChange -InputObject $Entry) (ConvertTo-JorRunStep -InputObject $Entry) }
             if ($child.Cancelled) {
                 $status = 'cancelled'
             }

@@ -219,6 +219,26 @@ export const api = {
   /** A file the run published, such as the offboarding report. */
   downloadRunFile: (tenantId: string, runId: string, name: string) =>
     download(`${runPath(tenantId, runId)}/files/${encodeURIComponent(name)}`, name),
+  /**
+   * Shows an HTML file of a run (a report) in a new window. The window opens before the fetch,
+   * while the click still counts, so no popup blocker stops it; the page keeps the CSP of the
+   * app (no scripts), and gets no handle back to the app.
+   */
+  openRunFile: async (tenantId: string, runId: string, name: string) => {
+    const win = window.open('about:blank', '_blank');
+    if (!win) throw new ApiError(0, 'Het venster werd geblokkeerd. Download het bestand en open het zelf.');
+    win.opener = null;
+    try {
+      const response = await fetch(`${runPath(tenantId, runId)}/files/${encodeURIComponent(name)}`, { credentials: 'same-origin' });
+      if (!response.ok) throw await errorFromResponse(response);
+      const url = URL.createObjectURL(new Blob([await response.arrayBuffer()], { type: 'text/html' }));
+      win.location.replace(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      win.close();
+      throw e instanceof ApiError ? e : new ApiError(0, 'De JorShell-server is niet bereikbaar.');
+    }
+  },
   /** Values the run shows once (a temporary password). The server forgets them after this call. */
   runSecrets: async (tenantId: string, runId: string) =>
     (await request<{ secrets: RunSecret[] }>('POST', `${runPath(tenantId, runId)}/secrets`)).secrets,

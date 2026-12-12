@@ -1,47 +1,49 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Archive,
+  BadgeCheck,
   Ban,
   ChevronDown,
   ChevronUp,
   CircleCheck,
   CircleX,
   Columns3,
-  Copy,
-  Eye,
-  FileDown,
-  KeyRound,
   Download,
   Filter,
   FlaskConical,
+  Forward,
+  KeyRound,
   ListChecks,
+  ListFilter,
+  ListOrdered,
   LoaderCircle,
+  LogOut,
+  Mail,
   OctagonX,
+  PencilLine,
+  RefreshCw,
+  Smartphone,
   Square,
   Table2,
   Terminal,
+  Trash2,
   TriangleAlert,
+  UserMinus,
+  UserPlus,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../api';
-import type {
-  ChangeStatus,
-  ChangeSummary,
-  ExportFormat,
-  LogEntry,
-  Row,
-  RunChange,
-  RunRecord,
-  RunSecret,
-  RunStatus,
-  Tenant,
-} from '../types';
+import type { ChangeStatus, ExportFormat, Row, RunChange, RunRecord, RunStatus, Tenant } from '../types';
 import type { RunView } from '../lib/useRun';
 import { useLocalStorage } from '../lib/useLocalStorage';
-import { cx, formatDuration, formatTime } from '../lib/util';
+import { cx, formatDuration, formatTime, isWorkflow } from '../lib/util';
 import { ChangeStatusBadge, TenantChip, WhatIfBadge } from './Badges';
 import { DataTable } from './DataTable';
 import { EmptyState } from './EmptyState';
 import { TableSkeleton } from './Table';
+import { RunLog } from './RunLog';
+import { RunOutputs } from './RunOutputs';
+import { RunHeader, StepList, deriveSteps } from './RunSteps';
 import { Banner, buttonClass } from './ui';
 
 export type ResultTab = 'result' | 'changes' | 'log';
@@ -67,6 +69,8 @@ const EXPORTS: { format: ExportFormat; label: string }[] = [
   { format: 'json', label: 'JSON' },
 ];
 
+const isWorkflowView = (value: unknown): value is 'steps' | 'table' => value === 'steps' || value === 'table';
+
 const isColumnChoice = (value: unknown): value is Record<string, string[]> =>
   typeof value === 'object' &&
   value !== null &&
@@ -90,6 +94,8 @@ export function ResultPanel({
   const [exportError, setExportError] = useState<string | null>(null);
   // Chosen columns per action, kept between runs.
   const [columnChoice, setColumnChoice] = useLocalStorage<Record<string, string[]>>('jorshell.columns', {}, isColumnChoice);
+  // A workflow shows its steps; the plain table (with filter and columns) stays one click away.
+  const [workflowView, setWorkflowView] = useLocalStorage<'steps' | 'table'>('jorshell.workflowView', 'steps', isWorkflowView);
 
   const runId = run?.record.runId;
   useEffect(() => {
@@ -147,6 +153,8 @@ export function ResultPanel({
     [run?.events],
   );
   const showChanges = record !== null && record.risk !== 'read';
+  const steps = useMemo(() => (run ? deriveSteps(run.record, run.events, rows) : []), [run, rows]);
+  const showSteps = steps.length > 0 && (workflowView === 'steps' || rows.length === 0);
 
   return (
     <section
@@ -178,7 +186,7 @@ export function ResultPanel({
           <TabButton icon={Terminal} label="Log" count={run?.events.length} active={tab === 'log'} onClick={() => selectTab('log')} />
         </div>
 
-        {run && <RunStatusLine run={run} tenant={tenant} />}
+        {run && collapsed && <RunStatusLine run={run} tenant={tenant} />}
 
         {record?.status === 'running' && record.active && (
           <button
@@ -204,7 +212,32 @@ export function ResultPanel({
           </span>
         )}
 
-        {!collapsed && tab === 'result' && rows.length > 0 && (
+        {!collapsed && tab === 'result' && steps.length > 0 && rows.length > 0 && (
+          <div role="group" aria-label="Weergave" className="mr-2 flex shrink-0 items-center rounded-md border border-line p-0.5">
+            {(
+              [
+                ['steps', 'Stappen', ListOrdered],
+                ['table', 'Tabel', Table2],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={workflowView === value}
+                onClick={() => setWorkflowView(value)}
+                className={cx(
+                  'flex h-6 items-center gap-1 rounded px-2 text-xs transition',
+                  workflowView === value ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
+                )}
+              >
+                <Icon className="size-3.5" aria-hidden="true" />
+                <span className="@max-3xl:sr-only">{label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!collapsed && tab === 'result' && rows.length > 0 && !showSteps && (
           <>
             <ColumnPicker
               columns={allColumns}
@@ -255,18 +288,24 @@ export function ResultPanel({
         </button>
       </div>
 
+      {!collapsed && run && <RunHeader run={run} tenant={tenant} steps={steps} />}
+
       {!collapsed && (
         <div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
           {tab === 'result' ? (
             <>
               {record && <RunOutputs key={record.runId} record={record} />}
               {record && onOpenAction && <FollowUp record={record} rows={rows} onOpenAction={onOpenAction} />}
-              <ResultView run={run} columns={visibleColumns} filter={filter} onOpenUser={onOpenUser} />
+              {run && showSteps ? (
+                <StepList steps={steps} record={run.record} />
+              ) : (
+                <ResultView run={run} columns={visibleColumns} filter={filter} onOpenUser={onOpenUser} />
+              )}
             </>
           ) : tab === 'changes' && showChanges && run ? (
             <ChangesView run={run} changes={changes} />
           ) : (
-            <LogView entries={run?.events ?? []} />
+            <RunLog entries={run?.events ?? []} />
           )}
         </div>
       )}
@@ -454,7 +493,11 @@ function ResultView({
   }
   const { record } = run;
   if (record.status === 'running') {
-    return (
+    return isWorkflow(record.action, record.product) ? (
+      <EmptyState icon={ListOrdered} title="Workflow gestart">
+        De stappen verschijnen hier zodra de eerste begint.
+      </EmptyState>
+    ) : (
       <EmptyState icon={LoaderCircle} title="Bezig met uitvoeren…">
         Volg de voortgang live op het tabblad Log.
       </EmptyState>
@@ -512,139 +555,6 @@ function ResultView({
   );
 }
 
-const formatSize = (bytes: number) =>
-  bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} kB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
-/**
- * What a workflow leaves besides its rows: files to download (the offboarding report) and values
- * it shows once (the temporary password of onboarding). The server forgets those after one fetch.
- */
-function RunOutputs({ record }: { record: RunRecord }) {
-  const [secrets, setSecrets] = useState<RunSecret[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<number | null>(null);
-  const files = record.files ?? [];
-  const waiting = (record.secrets ?? 0) > 0 && secrets === null;
-  if (files.length === 0 && !waiting && secrets === null && !error) {
-    return null;
-  }
-
-  const reveal = () => {
-    setBusy('secrets');
-    setError(null);
-    api
-      .runSecrets(record.tenant, record.runId)
-      .then(setSecrets)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Ophalen is mislukt.'))
-      .finally(() => setBusy(null));
-  };
-
-  const download = (name: string) => {
-    setBusy(name);
-    setError(null);
-    api
-      .downloadRunFile(record.tenant, record.runId, name)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Downloaden is mislukt.'))
-      .finally(() => setBusy(null));
-  };
-
-  const copy = (index: number, value: string) => {
-    navigator.clipboard
-      .writeText(value)
-      .then(() => {
-        setCopied(index);
-        window.setTimeout(() => setCopied((c) => (c === index ? null : c)), 2000);
-      })
-      .catch(() => setError('Kopiëren lukte niet; selecteer de tekst en kopieer hem zelf.'));
-  };
-
-  return (
-    <div className="space-y-2 border-b border-raised px-3 py-2.5">
-      {waiting && (
-        <div className="flex flex-wrap items-center gap-3 rounded-md border border-risk-change/45 bg-risk-change/8 px-3 py-2 text-xs text-fg-2">
-          <KeyRound className="size-4 shrink-0 text-risk-change" aria-hidden="true" />
-          <span className="flex-1">
-            Deze run heeft inloggegevens klaargezet. Ze worden <strong>één keer</strong> getoond en niet bewaard.
-          </span>
-          <button
-            type="button"
-            onClick={reveal}
-            disabled={busy !== null}
-            className="flex h-7 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-medium text-on-accent transition enabled:hover:brightness-110 disabled:opacity-60"
-          >
-            {busy === 'secrets' ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Eye className="size-3.5" aria-hidden="true" />
-            )}
-            Inloggegevens tonen
-          </button>
-        </div>
-      )}
-      {secrets && (
-        <div className="rounded-md border border-risk-change/45 bg-risk-change/8 px-3 py-2 text-xs text-fg-2">
-          <p className="mb-2 flex items-center gap-2">
-            <KeyRound className="size-4 shrink-0 text-risk-change" aria-hidden="true" />
-            Geef dit veilig door. JorShell heeft het nu vergeten: na verversen is het weg.
-          </p>
-          {secrets.length === 0 && <p className="text-muted">Er waren geen gegevens meer.</p>}
-          <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5">
-            {secrets.map((secret, index) => (
-              <div key={`${secret.target}-${secret.name}`} className="contents">
-                <dt className="text-muted">
-                  {secret.name} <span className="text-subtle">voor</span> <span className="font-mono text-fg-3">{secret.target}</span>
-                </dt>
-                <dd className="font-mono text-sm text-fg select-all">{secret.value}</dd>
-                <button
-                  type="button"
-                  onClick={() => copy(index, secret.value)}
-                  className="flex h-7 items-center gap-1 rounded-md px-2 text-muted transition hover:bg-raised hover:text-fg"
-                  aria-label={`${secret.name} kopiëren`}
-                >
-                  {copied === index ? (
-                    <CircleCheck className="size-3.5 text-risk-read" aria-hidden="true" />
-                  ) : (
-                    <Copy className="size-3.5" aria-hidden="true" />
-                  )}
-                  {copied === index ? 'Gekopieerd' : 'Kopiëren'}
-                </button>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-      {files.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-subtle">Bestanden van deze run:</span>
-          {files.map((file) => (
-            <button
-              key={file.name}
-              type="button"
-              onClick={() => download(file.name)}
-              disabled={busy !== null}
-              className="flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-fg-3 transition enabled:hover:border-accent/60 enabled:hover:text-fg disabled:opacity-60"
-            >
-              {busy === file.name ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <FileDown className="size-3.5" aria-hidden="true" />
-              )}
-              {file.name}
-              <span className="text-subtle tabular-nums">{formatSize(file.size)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-risk-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /** An onboarding whose mailbox was not there yet: a button that opens 'Onboarding afronden' for that account. */
 function FollowUp({
   record,
@@ -680,62 +590,52 @@ function FollowUp({
   );
 }
 
-const LEVEL_CLASS: Record<LogEntry['level'], string> = {
-  Info: 'text-muted',
-  Warn: 'text-risk-change',
-  Error: 'text-risk-destructive',
+/** What kind of change a line is, read from its wording, for the icon in front of it. */
+const OPERATION_ICONS: [RegExp, LucideIcon][] = [
+  [/wachtwoord/i, KeyRound],
+  [/sessies|tokens/i, LogOut],
+  [/mfa|authenticat|toegangspas/i, Smartphone],
+  [/doorsturen/i, Forward],
+  [/inboxregel/i, ListFilter],
+  [/licentie/i, BadgeCheck],
+  [/bewijs|snapshot|opslaan/i, Archive],
+  [/synchron/i, RefreshCw],
+  [/verwijderen uit|uit (de )?groep/i, UserMinus],
+  [/blokk|uitschakel|buiten gebruik/i, Ban],
+  [/wissen|verwijder|annuleren/i, Trash2],
+  [/eigenaar|lid maken|toevoegen|toegang|delen/i, UserPlus],
+  [/mailbox|adreslijst|verbergen|antwoord|gedeeld/i, Mail],
+];
+
+const operationIcon = (operation: string) => OPERATION_ICONS.find(([pattern]) => pattern.test(operation))?.[1] ?? PencilLine;
+
+const CHANGE_TILE: Record<ChangeStatus, string> = {
+  planned: 'bg-preview/12 text-preview',
+  done: 'bg-risk-read/12 text-risk-read',
+  failed: 'bg-risk-destructive/12 text-risk-destructive',
+  skipped: 'bg-raised text-muted',
+  declined: 'bg-raised text-muted',
 };
 
-function LogView({ entries }: { entries: LogEntry[] }) {
-  const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [entries.length]);
-
-  if (entries.length === 0) {
-    return (
-      <EmptyState icon={Terminal} title="Nog geen logregels">
-        Tijdens een run verschijnt de log hier live.
-      </EmptyState>
-    );
-  }
-
-  return (
-    <div className="px-4 py-2 font-mono text-xs leading-6" aria-live="polite">
-      {entries.map((entry, index) => (
-        <div key={index} className="flex gap-3">
-          <span className="shrink-0 text-subtle tabular-nums">{formatTime(entry.timestamp)}</span>
-          <span className={cx('w-12 shrink-0 font-semibold', LEVEL_CLASS[entry.level])}>{entry.level.toUpperCase()}</span>
-          <span className="whitespace-pre-wrap text-fg-2">{entry.message}</span>
-        </div>
-      ))}
-      <div ref={endRef} />
-    </div>
-  );
+/** Time since the start of the run: what happened when reads easier than the clock. */
+function sinceStart(timestamp: string, startedAt: string): string {
+  const ms = Date.parse(timestamp) - Date.parse(startedAt);
+  if (!Number.isFinite(ms) || ms < 0) return formatTime(timestamp);
+  if (ms < 60_000) return `+${formatDuration(ms)}`;
+  return `+${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
 }
 
-const SUMMARY_ORDER: ChangeStatus[] = ['planned', 'done', 'skipped', 'failed', 'declined'];
-const SUMMARY_WORD: Record<ChangeStatus, string> = {
-  planned: 'gepland',
-  done: 'uitgevoerd',
-  skipped: 'overgeslagen',
-  failed: 'mislukt',
-  declined: 'niet uitgevoerd',
-};
-
-function summarize(changes: ChangeSummary | null): string {
-  if (!changes) return '';
-  return SUMMARY_ORDER.filter((status) => (changes[status] ?? 0) > 0)
-    .map((status) => `${changes[status]} ${SUMMARY_WORD[status]}`)
-    .join(' · ');
-}
-
-/** The changes of a preview or an execution, one line per Invoke-JorChange. */
+/** The changes of a preview or an execution, one line per Invoke-JorChange, grouped per target. */
 function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; timestamp: string; change: RunChange }[] }) {
   const { record } = run;
   const preview = record.whatIf;
-  const summary = summarize(record.changes);
+  const groups = useMemo(() => {
+    const byTarget = new Map<string, typeof changes>();
+    for (const item of changes) {
+      byTarget.set(item.change.target, [...(byTarget.get(item.change.target) ?? []), item]);
+    }
+    return [...byTarget.entries()];
+  }, [changes]);
   return (
     <div className="flex min-h-full flex-col">
       <div
@@ -753,11 +653,10 @@ function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; t
           {preview
             ? record.status === 'running'
               ? 'Preview loopt: JorShell plant de wijzigingen en wijzigt nog niets.'
-              : `Preview: er is niets gewijzigd. ${changes.length === 0 ? 'Er zijn geen wijzigingen nodig.' : 'Dit zou er gebeuren bij Uitvoeren.'}`
+              : `Preview: er is niets gewijzigd. ${changes.length === 0 ? 'Er zijn geen wijzigingen nodig.' : 'Dit gebeurt er bij Uitvoeren, en niets anders.'}`
             : record.previewRunId
               ? `Uitgevoerd op basis van preview ${record.previewRunId}. Alleen wijzigingen uit die preview zijn uitgevoerd.`
               : 'Uitgevoerd vanuit de console.'}
-          {summary && <span className="ml-1 font-medium text-fg">{summary}</span>}
         </span>
       </div>
       {changes.length === 0 ? (
@@ -767,39 +666,45 @@ function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; t
             : 'Deze run plande of voerde geen wijzigingen uit. Bekijk het tabblad Resultaat of Log voor details.'}
         </EmptyState>
       ) : (
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 bg-panel text-muted">
-            <tr className="border-b border-raised">
-              <th scope="col" className="w-36 px-4 py-2 font-medium">
-                Status
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Wijziging
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                Doel
-              </th>
-              <th scope="col" className="w-20 px-3 py-2 text-right font-medium">
-                Tijd
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {changes.map(({ seq, timestamp, change }) => (
-              <tr key={seq} className="border-b border-raised/70 align-top">
-                <td className="px-4 py-1.5">
-                  <ChangeStatusBadge status={change.status} />
-                </td>
-                <td className="px-3 py-1.5 text-fg-2">
-                  {change.operation}
-                  {change.error && <p className="mt-0.5 break-words text-risk-destructive">{change.error}</p>}
-                </td>
-                <td className="px-3 py-1.5 font-mono break-all text-fg">{change.target}</td>
-                <td className="px-3 py-1.5 text-right text-subtle tabular-nums">{formatTime(timestamp)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="px-3 py-1.5">
+          {groups.map(([target, items]) => (
+            <section key={target} aria-label={target} className="py-1">
+              <h3 className="flex min-w-0 items-center gap-2 px-1 py-1.5 text-xs text-muted">
+                <span className="truncate font-mono text-fg-3">{target}</span>
+                <span className="shrink-0 text-subtle">
+                  · {items.length} {items.length === 1 ? 'wijziging' : 'wijzigingen'}
+                </span>
+              </h3>
+              <ul>
+                {items.map(({ seq, timestamp, change }) => {
+                  const Icon = operationIcon(change.operation);
+                  return (
+                    <li
+                      key={seq}
+                      className="reveal grid grid-cols-[1.75rem_minmax(0,1fr)_auto_4.5rem] items-center gap-x-3 rounded-md px-1 py-1.5 transition-colors hover:bg-raised/60"
+                    >
+                      <span className={cx('flex size-7 items-center justify-center rounded-md', CHANGE_TILE[change.status])}>
+                        <Icon className="size-3.5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[13px] break-words text-fg-2">{change.operation}</p>
+                        {change.error && <p className="mt-0.5 text-xs break-words text-risk-destructive">{change.error}</p>}
+                      </div>
+                      <ChangeStatusBadge
+                        key={change.status}
+                        status={change.status}
+                        className={change.status === 'planned' ? undefined : 'pop'}
+                      />
+                      <span className="text-right text-[11px] text-subtle tabular-nums" title={formatTime(timestamp)}>
+                        {sinceStart(timestamp, record.startedAt)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
     </div>
   );

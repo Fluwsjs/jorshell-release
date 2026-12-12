@@ -326,7 +326,11 @@ function Add-JorRunEvent {
 
         # A change of Invoke-JorChange: { target, operation, status, error }.
         [System.Collections.IDictionary]
-        $Change
+        $Change,
+
+        # A workflow step of Invoke-JorWorkflowStep: { number, name, status, detail }.
+        [System.Collections.IDictionary]
+        $Step
     )
 
     if ($Message.Length -gt 4000) {
@@ -340,6 +344,9 @@ function Add-JorRunEvent {
     if ($Change) {
         $line['change'] = $Change
     }
+    if ($Step) {
+        $line['step'] = $Step
+    }
     [System.Threading.Monitor]::Enter($State.Lock)
     try {
         Add-JorJsonLine -Path (Join-Path $State.Folder 'events.jsonl') -Line ($line | ConvertTo-Json -Compress -Depth 4) -MutexName "JorShell.Run.$($State.Record.runId)"
@@ -352,6 +359,9 @@ function Add-JorRunEvent {
     $runEvent = [ordered]@{ seq = $seq; timestamp = $line.timestamp; level = $Level; message = $Message }
     if ($Change) {
         $runEvent['change'] = $Change
+    }
+    if ($Step) {
+        $runEvent['step'] = $Step
     }
     $runEvent
 }
@@ -384,6 +394,10 @@ function Read-JorRunEvent {
             $change = ConvertTo-JorRunChange -InputObject $entry
             if ($change) {
                 $runEvent['change'] = $change
+            }
+            $step = ConvertTo-JorRunStep -InputObject $entry
+            if ($step) {
+                $runEvent['step'] = $step
             }
             $runEvent
         }

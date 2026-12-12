@@ -15,7 +15,7 @@ import { useLocalStorage } from './lib/useLocalStorage';
 import { useRun } from './lib/useRun';
 import { useSignIn, type SignInControl } from './lib/useSignIn';
 import { productInfo } from './lib/products';
-import { clamp, safeColor } from './lib/util';
+import { clamp, isWorkflow, safeColor } from './lib/util';
 import { ActionDetail, type Prefill } from './components/ActionDetail';
 import { ActionList, type RiskFilter } from './components/ActionList';
 import { AssessmentView } from './components/AssessmentView';
@@ -302,14 +302,22 @@ function Workspace({
       return null;
     }
     const record = await runs.start(tenant.id, selected.id, values, options);
-    setResultTab('log');
+    setResultTab(isWorkflow(selected.id, selected.product) ? 'result' : 'log');
     setResultCollapsed(false);
     return record;
   };
 
   const openRun = (record: RunRecord) => {
     runs.open(record);
-    setResultTab(record.status === 'running' ? 'log' : record.risk !== 'read' ? 'changes' : 'result');
+    setResultTab(
+      isWorkflow(record.action, record.product)
+        ? 'result'
+        : record.status === 'running'
+          ? 'log'
+          : record.risk !== 'read'
+            ? 'changes'
+            : 'result',
+    );
     setResultCollapsed(false);
   };
 
@@ -369,16 +377,17 @@ function Workspace({
   };
 
   // When a run finishes, switch from the live log to its changes (actions that change) or
-  // to the result table (read actions). A failed run keeps the log in view.
+  // to the result table (read actions). A failed run keeps the log in view; a workflow stays on its steps.
   const status: RunStatus | null = run?.record.status ?? null;
   const changesRun = run !== null && run.record.risk !== 'read';
+  const workflowRun = run !== null && isWorkflow(run.record.action, run.record.product);
   const previousStatus = useRef<RunStatus | null>(null);
   useEffect(() => {
-    if (previousStatus.current === 'running' && status === 'success') {
+    if (previousStatus.current === 'running' && status === 'success' && !workflowRun) {
       setResultTab(changesRun ? 'changes' : 'result');
     }
     previousStatus.current = status;
-  }, [status, changesRun]);
+  }, [status, changesRun, workflowRun]);
 
   const running = run?.record.status === 'running' && run.record.tenant === tenant.id;
   const assessmentAction = actions.find((a) => a.assessment === true && a.risk === 'read') ?? null;

@@ -129,6 +129,44 @@ function ConvertTo-JorRunChange {
     }
 }
 
+function ConvertTo-JorRunStep {
+    <#
+    .SYNOPSIS
+        The workflow step of a log entry or run event (its 'step' or 'data.step'), or $null.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [AllowNull()]
+        $InputObject
+    )
+
+    if ($null -eq $InputObject) {
+        return $null
+    }
+    $step = Get-JorMemberValue -InputObject $InputObject -Name 'step'
+    if ($null -eq $step) {
+        $data = Get-JorMemberValue -InputObject $InputObject -Name 'data'
+        if ($null -ne $data) {
+            $step = Get-JorMemberValue -InputObject $data -Name 'step'
+        }
+    }
+    if ($null -eq $step) {
+        return $null
+    }
+    $status = [string](Get-JorMemberValue -InputObject $step -Name 'status')
+    if ($status -notin 'Running', 'Done', 'Skipped', 'Planned', 'Failed', 'NotRun') {
+        return $null
+    }
+    $detail = Get-JorMemberValue -InputObject $step -Name 'detail'
+    [ordered]@{
+        number = [int](Get-JorMemberValue -InputObject $step -Name 'number')
+        name   = [string](Get-JorMemberValue -InputObject $step -Name 'name')
+        status = $status
+        detail = if ($detail) { [string]$detail } else { $null }
+    }
+}
+
 function Get-JorRunChangeSummary {
     <#
     .SYNOPSIS

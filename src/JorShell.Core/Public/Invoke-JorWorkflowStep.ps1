@@ -72,7 +72,7 @@ function Invoke-JorWorkflowStep {
         $detail = $SkipReason
     }
     else {
-        Write-JorLog -Message "Stap ${number}: $Name"
+        Write-JorLog -Message "Stap ${number}: $Name" -Data @{ step = [ordered]@{ number = $number; name = $Name; status = 'Running'; detail = $null } }
         $before = [ordered]@{}
         foreach ($key in @($context.Changes.Keys)) { $before[$key] = [int]$context.Changes[$key] }
         try {

@@ -346,11 +346,23 @@ export interface RunChange {
 
 export type ChangeSummary = Record<ChangeStatus, number>;
 
+/** A step of a workflow (Invoke-JorWorkflowStep); 'Running' is logged when it starts. */
+export type StepStatus = 'Running' | 'Done' | 'Skipped' | 'Planned' | 'Failed' | 'NotRun';
+
+export interface RunStep {
+  number: number;
+  name: string;
+  status: StepStatus;
+  detail: string | null;
+}
+
 /** One line of a run's live log; seq is its line number in events.jsonl. */
 export interface RunEvent extends LogEntry {
   seq: number;
   /** Set on the log lines of Invoke-JorChange. */
   change?: RunChange | null;
+  /** Set on the log lines of a workflow step. */
+  step?: RunStep | null;
 }
 
 /** How a run starts: a read run, a WhatIf preview, or the execution of an approved preview. */

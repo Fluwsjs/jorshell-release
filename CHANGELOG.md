@@ -3,6 +3,21 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.20.0
+
+- Het resultaat van een run ziet er nieuw uit. Bovenaan staat een kop met de actie, voor wie
+  hij draait, de tenant, hoe lang hij duurt en hoeveel er gelukt, gepland of mislukt is.
+- Workflows volg je live per stap: je ziet welke stap bezig is, welke klaar zijn en welke
+  overgeslagen. Mislukt er een stap, dan staat die bovenaan met de fout erbij. Wil je liever de
+  tabel, dan schakel je om met Stappen of Tabel.
+- Een tijdelijk wachtwoord staat in een eigen kaart: klik op Tonen, kopieer het met één klik of
+  verberg het weer als je je scherm deelt. Rapporten en andere bestanden krijgen ook een kaart.
+  Een HTML-rapport open je met Openen direct in een eigen venster.
+- Het tabblad Wijzigingen groepeert per account en laat met een icoon zien wat voor wijziging het
+  is, met de tijd sinds de start van de run.
+- In de log filter je op Alles, Let op en fouten of alleen Fouten. Bij een workflow begint elke
+  stap met een eigen regel, en met Alles kopiëren zet je de log in één keer op je klembord.
+
 ## 0.19.0
 
 - Nieuwe workflow "Gehackt account herstellen" (Entra ID, Beveiligingsincident). Eerst legt
