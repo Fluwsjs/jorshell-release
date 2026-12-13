@@ -522,7 +522,7 @@ function ModeOption({
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-meta font-semibold tracking-wider text-subtle uppercase">{title}</h3>
+      <h3 className="eyebrow">{title}</h3>
       {description && <p className="mt-1 text-xs text-muted">{description}</p>}
       <div className="mt-3">{children}</div>
     </section>

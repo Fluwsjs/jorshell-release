@@ -142,6 +142,7 @@ function DossierCard({
   const [due, setDue] = useState('');
   const now = today();
   const lastRun = dossier.runs.at(-1);
+  const doneTasks = dossier.tasks.filter((task) => task.done).length;
   const facts = [
     dossier.user !== dossier.name && dossier.user,
     dossier.roleTemplate && `profiel ${dossier.roleTemplate}`,
@@ -161,7 +162,7 @@ function DossierCard({
     <Card
       title={
         <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-xs font-medium tracking-wide text-muted uppercase">{KIND_LABEL[dossier.kind]}</span>
+          <span className="eyebrow">{KIND_LABEL[dossier.kind]}</span>
           <span>{dossier.name}</span>
         </span>
       }
@@ -193,6 +194,29 @@ function DossierCard({
         </div>
       }
     >
+      {dossier.tasks.length > 0 && (
+        <div className="mb-2 flex items-center gap-3">
+          <div
+            role="progressbar"
+            aria-label={`Taken voor ${dossier.name}`}
+            aria-valuemin={0}
+            aria-valuemax={dossier.tasks.length}
+            aria-valuenow={doneTasks}
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised-2"
+          >
+            <div
+              className={cx(
+                'h-full rounded-full transition-[width] duration-300',
+                doneTasks === dossier.tasks.length ? 'bg-risk-read' : 'bg-accent',
+              )}
+              style={{ width: `${(doneTasks / dossier.tasks.length) * 100}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-xs text-muted tabular-nums">
+            {doneTasks} van {dossier.tasks.length} taken
+          </span>
+        </div>
+      )}
       {dossier.tasks.length > 0 && (
         <ul className="space-y-1" aria-label={`Taken voor ${dossier.name}`}>
           {dossier.tasks.map((task) => {
@@ -233,7 +257,7 @@ function DossierCard({
         </ul>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line/60 pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-subtle pt-3">
         <form onSubmit={add} className="grid min-w-0 flex-1 grid-cols-[minmax(10rem,1fr)_10rem_auto] items-center gap-2">
           <input
             type="text"
@@ -259,15 +283,11 @@ function DossierCard({
         {confirming ? (
           <span className="flex items-center gap-2">
             <span className="text-xs text-fg-3">Dossier verwijderen? Runs blijven in de historie.</span>
-            <button
-              type="button"
-              onClick={onRemove}
-              className="h-7 rounded-md bg-risk-destructive px-2.5 text-xs font-medium text-on-risk disabled:opacity-50"
-            >
-              Verwijderen
-            </button>
-            <button type="button" onClick={() => setConfirming(false)} className="h-7 rounded-md px-2 text-xs text-muted hover:text-fg">
+            <button type="button" onClick={() => setConfirming(false)} className={cx(buttonClass.ghost, 'h-7')}>
               Annuleren
+            </button>
+            <button type="button" onClick={onRemove} className={cx(buttonClass.danger, 'h-7')}>
+              Verwijderen
             </button>
           </span>
         ) : (

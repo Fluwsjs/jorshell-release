@@ -196,7 +196,7 @@ export function RunHeader({ run, tenant, steps }: { run: RunView; tenant: Tenant
   for (const step of steps) counts.set(step.status, (counts.get(step.status) ?? 0) + 1);
 
   return (
-    <div className="shrink-0 border-b border-line/60">
+    <div className="shrink-0 border-b border-line">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
         <span
           key={`${record.status}-${preview}`}

@@ -22,11 +22,12 @@ import type { Check as CheckResult, ConnectionTestResult, ConnectionTestRun, Ten
 import { SERVICE_LABEL, formatDateTime, servicesFor } from '../lib/connection';
 import { isSignedIn, isSigningIn, type SignInControl, type SignInService } from '../lib/useSignIn';
 import { cx, formatDuration, formatTime, safeColor } from '../lib/util';
-import { AuthModeBadge, StatusDot, StatusPill, TenantChip } from './Badges';
+import { AuthModeBadge, StatusDot, StatusPill } from './Badges';
+import { TenantMark } from './Home';
 import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { TenantForm } from './TenantForm';
-import { buttonClass, Dialog, PageHeader } from './ui';
+import { badgeClass, buttonClass, CopyButton, Dialog, PageHeader, toneClass } from './ui';
 
 interface Props {
   tenants: Tenant[];
@@ -100,7 +101,7 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
                       <span className="flex items-center gap-1.5 truncate text-body font-medium text-fg">
                         {tenant.displayName}
-                        {tenant.id === activeId && <span className="text-micro font-semibold text-accent uppercase">Actief</span>}
+                        {tenant.id === activeId && <span className={cx(badgeClass, toneClass.info, 'px-1 text-micro')}>Actief</span>}
                       </span>
                       <span className="truncate text-meta text-muted">{tenant.primaryDomain}</span>
                     </span>
@@ -260,49 +261,36 @@ function TenantDetail({
   };
 
   const setupCommand = `.\\setup\\New-JorShellTenantApp.ps1 -TenantId ${tenant.tenantId} -Id ${tenant.id}`;
-  const buttonBase =
-    'flex h-9 items-center gap-2 rounded-md px-3.5 text-sm whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50';
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header
-        className="border-b border-line bg-canvas px-6 pt-5 pb-4"
-        style={{ boxShadow: `inset 3px 0 0 ${safeColor(tenant.accentColor)}` }}
-      >
+      <header className="border-b border-line bg-canvas px-6 pt-5 pb-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <TenantChip tenant={tenant} className="text-sm" />
-              <AuthModeBadge mode={tenant.authMode} />
-              {tenant.isHybrid && (
-                <span className="rounded bg-line px-1.5 py-0.5 text-micro font-semibold tracking-wide text-fg-3 uppercase">Hybride</span>
-              )}
-              {isActive && <span className="text-meta font-semibold text-accent uppercase">Actieve tenant</span>}
+          <div className="flex min-w-0 items-start gap-3.5">
+            <TenantMark color={tenant.accentColor} />
+            <div className="min-w-0">
+              <h2 className="truncate text-title font-semibold tracking-tight text-fg">{tenant.displayName}</h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <AuthModeBadge mode={tenant.authMode} />
+                {tenant.isHybrid && <span className={cx(badgeClass, toneClass.neutral)}>Hybride</span>}
+                {isActive && <span className={cx(badgeClass, toneClass.info)}>Actieve tenant</span>}
+              </div>
+              <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                {tenant.primaryDomain}
+                {tenant.initialDomain ? ` · ${tenant.initialDomain}` : ''} ·
+                <code className="font-mono whitespace-nowrap">{tenant.tenantId}</code>
+                <CopyButton value={tenant.tenantId} label="Tenant-ID kopiëren" />
+              </p>
             </div>
-            <p className="mt-1.5 text-xs text-muted">
-              {tenant.primaryDomain}
-              {tenant.initialDomain ? ` · ${tenant.initialDomain}` : ''} ·{' '}
-              <code className="font-mono whitespace-nowrap">{tenant.tenantId}</code>
-            </p>
           </div>
           <div className="flex gap-2">
             {!isActive && onActivate && (
-              <button
-                type="button"
-                onClick={() => onActivate(tenant.id)}
-                className={cx(buttonBase, 'border border-line text-fg-2 hover:border-line-strong')}
-              >
-                <Check className="size-4" aria-hidden="true" />
+              <button type="button" onClick={() => onActivate(tenant.id)} className={buttonClass.secondary}>
+                <Check className="size-3.5" aria-hidden="true" />
                 Actief maken
               </button>
             )}
-            <button
-              type="button"
-              onClick={onEdit}
-              disabled={testing || signingIn}
-              className={cx(buttonBase, 'border border-line text-fg-2 enabled:hover:border-line-strong')}
-            >
-              <Pencil className="size-4" aria-hidden="true" />
+            <button type="button" onClick={onEdit} disabled={testing || signingIn} className={buttonClass.secondary}>
+              <Pencil className="size-3.5" aria-hidden="true" />
               Bewerken
             </button>
             <button
@@ -310,31 +298,29 @@ function TenantDetail({
               onClick={() => setRemoving(true)}
               disabled={testing || signingIn}
               aria-label={`${tenant.displayName} verwijderen`}
-              className={cx(
-                buttonBase,
-                'border border-line px-2.5 text-fg-3 enabled:hover:border-risk-destructive/60 enabled:hover:text-risk-destructive',
-              )}
+              title="Tenantprofiel verwijderen"
+              className={cx(buttonClass.secondary, 'px-2 enabled:hover:border-risk-destructive/60 enabled:hover:text-risk-destructive')}
             >
-              <Trash2 className="size-4" aria-hidden="true" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-page px-6 py-5">
         {delegated && (
-          <section aria-labelledby="signin-title">
-            <h2 id="signin-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
+          <section aria-labelledby="signin-title" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="signin-title" className="eyebrow">
               Aanmelding
             </h2>
             <SignInCard tenant={tenant} control={signIn} busy={testing} />
           </section>
         )}
 
-        <section aria-labelledby="connection-title">
+        <section aria-labelledby="connection-title" className="rounded-xl border border-line bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <h2 id="connection-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
+              <h2 id="connection-title" className="eyebrow">
                 Verbinding
               </h2>
               <StatusPill status={tenant.connection.overall} />
@@ -356,7 +342,7 @@ function TenantDetail({
                     value={role}
                     disabled={testing}
                     onChange={(e) => setRole(e.target.value as 'both' | 'reader' | 'operator')}
-                    className={cx(inputClass, 'h-9 w-44! pr-8')}
+                    className={cx(inputClass, 'h-8 w-44! pr-8 text-xs')}
                   >
                     <option value="both">Reader en Operator</option>
                     <option value="reader">Alleen Reader</option>
@@ -369,12 +355,12 @@ function TenantDetail({
                 onClick={() => void startTest()}
                 disabled={testing || otherTestRunning || cannotTest !== null}
                 title={cannotTest ?? undefined}
-                className={cx(buttonBase, 'bg-accent-solid font-semibold text-on-accent enabled:hover:bg-accent-solid-hover')}
+                className={buttonClass.primary}
               >
                 {testing ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <PlugZap className="size-4" aria-hidden="true" />
+                  <PlugZap className="size-3.5" aria-hidden="true" />
                 )}
                 Test verbinding
               </button>
@@ -408,7 +394,7 @@ function TenantDetail({
             {servicesFor(tenant).map((service) => {
               const check = tenant.connection.services[service];
               return (
-                <div key={service} className="rounded-lg border border-line/70 bg-canvas/60 p-3">
+                <div key={service} className="rounded-lg border border-line-subtle bg-canvas/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-body font-semibold text-fg">{SERVICE_LABEL[service]}</span>
                     <StatusPill status={check.status} />
@@ -457,15 +443,15 @@ function TenantDetail({
         </section>
 
         {!delegated && (
-          <section aria-labelledby="apps-title">
-            <h2 id="apps-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
+          <section aria-labelledby="apps-title" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="apps-title" className="eyebrow">
               App-registraties
             </h2>
             <dl className="mt-3 grid gap-2.5 md:grid-cols-2">
               {(['reader', 'operator'] as const).map((key) => {
                 const app = tenant.apps[key];
                 return (
-                  <div key={key} className="rounded-lg border border-line/70 bg-canvas/60 p-3">
+                  <div key={key} className="rounded-lg border border-line-subtle bg-canvas/60 p-3">
                     <dt className="text-body font-semibold text-fg">{key === 'reader' ? 'JorShell-Reader' : 'JorShell-Operator'}</dt>
                     <dd className="mt-1.5 space-y-0.5 text-xs text-muted">
                       {app ? (
@@ -497,8 +483,8 @@ function TenantDetail({
         )}
 
         {tenant.isHybrid && (
-          <section aria-labelledby="hybrid-title">
-            <h2 id="hybrid-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
+          <section aria-labelledby="hybrid-title" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="hybrid-title" className="eyebrow">
               Hybride
             </h2>
             <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[max-content_1fr]">
@@ -513,8 +499,8 @@ function TenantDetail({
         )}
 
         {tenant.notes && (
-          <section aria-labelledby="notes-title">
-            <h2 id="notes-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
+          <section aria-labelledby="notes-title" className="rounded-xl border border-line bg-card p-4">
+            <h2 id="notes-title" className="eyebrow">
               Notities
             </h2>
             <p className="mt-2 text-sm whitespace-pre-line text-fg-3">{tenant.notes}</p>

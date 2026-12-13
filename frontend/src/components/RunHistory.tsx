@@ -144,10 +144,10 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                       fresh.has(run.runId) && 'row-flash',
                     )}
                   >
-                    <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                    <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                       {dateTime.format(new Date(run.startedAt))}
                     </td>
-                    <td className="max-w-64 border-b border-line/60 px-3 py-1.5">
+                    <td className="max-w-64 border-b border-line-subtle px-3 py-1.5">
                       <button
                         type="button"
                         onClick={(event) => {
@@ -166,24 +166,27 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                         {run.whatIf && <WhatIfBadge />}
                       </span>
                     </td>
-                    <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap">
+                    <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap">
                       <span title={run.error ?? undefined}>
                         <RunStatusBadge status={run.status} />
                       </span>
                       {changes && <span className="mt-0.5 block text-meta text-subtle">{changes}</span>}
                     </td>
-                    <td className="border-b border-line/60 px-3 py-1.5 text-right text-fg-3 tabular-nums">
+                    <td className="border-b border-line-subtle px-3 py-1.5 text-right text-fg-3 tabular-nums">
                       {run.rowCount === null ? '–' : run.rowCount.toLocaleString('nl-NL')}
                     </td>
-                    <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                    <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                       {run.durationMs === null ? '–' : formatDuration(run.durationMs)}
                     </td>
-                    <td className="border-b border-line/60 px-3 py-1.5 text-muted">{run.source === 'console' ? 'Console' : 'Web'}</td>
-                    <td className="border-b border-line/60 px-3 py-1.5 text-muted" title={`${run.account ?? run.user} op ${run.computer}`}>
+                    <td className="border-b border-line-subtle px-3 py-1.5 text-muted">{run.source === 'console' ? 'Console' : 'Web'}</td>
+                    <td
+                      className="border-b border-line-subtle px-3 py-1.5 text-muted"
+                      title={`${run.account ?? run.user} op ${run.computer}`}
+                    >
                       {/* A table cell ignores max-width, so the block inside truncates. DOMAIN\user shows as user. */}
                       <span className="block max-w-40 truncate">{run.account ?? run.user.split('\\').pop()}</span>
                     </td>
-                    <td className="border-b border-line/60 px-3 py-1.5 text-right whitespace-nowrap">
+                    <td className="border-b border-line-subtle px-3 py-1.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         disabled={!canRerun}

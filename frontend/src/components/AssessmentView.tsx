@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, PageHeader } from './ui';
+import { buttonClass, fieldClass, PageHeader } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -402,7 +402,7 @@ function AssessmentReport({
 
       {/* Top risks */}
       <div>
-        <h3 className="mb-2 text-xs font-semibold tracking-wider text-muted uppercase">Top 10 risico&apos;s</h3>
+        <h3 className="eyebrow mb-2">Top 10 risico&apos;s</h3>
         {top.length === 0 ? (
           <p className="text-xs text-muted">Geen openstaande risico&apos;s gevonden.</p>
         ) : (
@@ -429,7 +429,7 @@ function AssessmentReport({
       {/* All findings */}
       <div ref={findingsRef} className="scroll-mt-4">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h3 className="mr-2 text-xs font-semibold tracking-wider text-muted uppercase">Bevindingen</h3>
+          <h3 className="eyebrow mr-2">Bevindingen</h3>
           {STATUS_ORDER.map((status) => {
             const active = statusFilter.includes(status);
             const meta = STATUSES[status];
@@ -469,7 +469,7 @@ function AssessmentReport({
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Zoek in bevindingen en objecten"
               aria-label="Zoeken in bevindingen"
-              className="h-7 w-full rounded-md border border-line-input bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
+              className={cx(fieldClass, 'w-full pr-2 pl-7')}
             />
           </div>
         </div>
@@ -503,7 +503,7 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
   ];
   return (
     <div>
-      <h3 className="mb-2 text-xs font-semibold tracking-wider text-muted uppercase">
+      <h3 className="eyebrow mb-2">
         Sinds het vorige assessment <span className="font-normal normal-case">({dateTime.format(new Date(comparison.previousAt))})</span>
       </h3>
       <div className="grid gap-3 md:grid-cols-3">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LoaderCircle, Plus, RotateCcw, Save, Trash2, UserCog } from 'lucide-react';
 import { buttonClass, PageHeader } from './ui';
 import { api, ApiError } from '../api';
@@ -339,7 +339,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
           {(fileProblems.length > 0 || saveProblems.length > 0 || (dirty && problems.length > 0)) && (
             <div className="space-y-2 px-5 pt-4">
               {fileProblems.length > 0 && (
-                <div role="status" className="rounded-md border border-risk-change/45 bg-risk-change/8 px-3 py-2 text-xs text-fg-2">
+                <div role="status" className="rounded-lg border border-risk-change/45 bg-risk-change/8 px-3 py-2 text-xs text-fg-2">
                   <p className="mb-1 font-medium text-risk-change">roletemplates.json bevat fouten; die profielen staan hier niet.</p>
                   <ul className="list-inside list-disc">
                     {fileProblems.map((problem) => (
@@ -352,7 +352,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
               {(saveProblems.length > 0 || (dirty && problems.length > 0)) && (
                 <div
                   role="alert"
-                  className="rounded-md border border-risk-destructive/45 bg-risk-destructive/8 px-3 py-2 text-xs text-fg-2"
+                  className="rounded-lg border border-risk-destructive/45 bg-risk-destructive/8 px-3 py-2 text-xs text-fg-2"
                 >
                   <ul className="list-inside list-disc">
                     {[...problems, ...saveProblems].map((problem) => (
@@ -364,9 +364,11 @@ export function RoleTemplateEditor({ tenant }: Props) {
             </div>
           )}
 
-          <details className="mx-5 mt-4 rounded-md border border-line bg-panel/40">
-            <summary className="cursor-pointer px-3 py-2 text-body font-medium text-fg-2">Standaardwaarden van deze tenant</summary>
-            <div className="grid grid-cols-1 gap-4 border-t border-line/60 p-4 md:grid-cols-3">
+          <details className="mx-5 mt-4 rounded-xl border border-line bg-card">
+            <summary className="cursor-pointer rounded-xl px-4 py-2.5 text-body font-medium text-fg-2 hover:text-fg">
+              Standaardwaarden van deze tenant
+            </summary>
+            <div className="grid grid-cols-1 gap-4 border-t border-line-subtle p-4 md:grid-cols-3">
               {field('Gebruikslocatie', defaults.usageLocation, (v) => setDefaults({ ...defaults, usageLocation: v }), {
                 help: 'Landcode voor licenties, zoals NL.',
               })}
@@ -432,8 +434,10 @@ export function RoleTemplateEditor({ tenant }: Props) {
                       onClick={() => setSelectedKey(p.key)}
                       aria-current={p.key === selectedKey ? 'true' : undefined}
                       className={cx(
-                        'flex w-full flex-col items-start rounded-md px-2.5 py-1.5 text-left transition',
-                        p.key === selectedKey ? 'bg-raised text-fg' : 'text-fg-3 hover:bg-canvas',
+                        'relative flex w-full flex-col items-start rounded-lg px-3 py-2 text-left transition',
+                        p.key === selectedKey
+                          ? 'bg-raised text-fg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-accent'
+                          : 'text-fg-3 hover:bg-raised/60',
                       )}
                     >
                       <span className="truncate text-body font-medium">{p.name || 'Nieuw profiel'}</span>
@@ -445,14 +449,14 @@ export function RoleTemplateEditor({ tenant }: Props) {
               <button
                 type="button"
                 onClick={addProfile}
-                className="mt-2 flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-line text-xs text-fg-3 transition hover:border-accent/60 hover:text-fg"
+                className="mt-2 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-xs text-fg-3 transition hover:border-accent/60 hover:text-fg"
               >
                 <Plus className="size-3.5" aria-hidden="true" />
                 Nieuw profiel
               </button>
             </div>
 
-            <div className="min-w-0 flex-1 border-l border-line/60 pl-5">
+            <div className="min-w-0 flex-1 border-l border-line-subtle pl-5">
               {!selected ? (
                 <EmptyState icon={UserCog} title="Geen functieprofielen">
                   Maak een profiel per functie: welke groepen (en daarmee licenties), Teams, distributielijsten en gedeelde mailboxen een
@@ -460,60 +464,64 @@ export function RoleTemplateEditor({ tenant }: Props) {
                 </EmptyState>
               ) : (
                 <div className="max-w-3xl space-y-4">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {field('Naam', selected.name, (v) =>
-                      updateSelected({
-                        name: v,
-                        // A new profile follows its name until the id is typed by hand.
-                        ...(selected.id === '' || selected.id === idFromName(selected.name) ? { id: idFromName(v) } : {}),
-                      }),
-                    )}
-                    {field('Id', selected.id, (v) => updateSelected({ id: v }), {
-                      mono: true,
-                      help: 'Kleine letters, cijfers en streepjes. Wijzig je dit, pas dan ook eigen scripts aan die het id gebruiken.',
-                    })}
-                    {field('Omschrijving', selected.description, (v) => updateSelected({ description: v }))}
-                    <div />
-                    {field('Afdeling', selected.department, (v) => updateSelected({ department: v }))}
-                    {field('Functie', selected.jobTitle, (v) => updateSelected({ jobTitle: v }))}
-                  </div>
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {listField(
-                      'Groepen',
-                      selected.groups,
-                      (v) => updateSelected({ groups: v }),
-                      'Cloudgroepen, ook voor licenties via groepen. Naam, e-mailadres of object-ID.',
-                    )}
-                    {listField(
-                      'Licenties (direct)',
-                      selected.licenses,
-                      (v) => updateSelected({ licenses: v }),
-                      'Alleen zonder licenties via groepen (Entra ID P1). SKU, zoals SPB of O365_BUSINESS_PREMIUM.',
-                    )}
-                    {listField('Teams', selected.teams, (v) => updateSelected({ teams: v }), 'Naam of object-ID van het team.')}
-                    {listField(
-                      'Distributielijsten',
-                      selected.distributionLists,
-                      (v) => updateSelected({ distributionLists: v }),
-                      'E-mailadres van de lijst.',
-                    )}
-                    {listField(
-                      'Checklist (extra)',
-                      selected.checklist,
-                      (v) => updateSelected({ checklist: v }),
-                      'Taken voor deze functie, bovenop de checklist onboarding.',
-                    )}
-                    {tenant.isHybrid &&
-                      listField(
-                        'AD-groepen',
-                        selected.adGroups,
-                        (v) => updateSelected({ adGroups: v }),
-                        'Groepen in on-prem AD (hybride tenants).',
+                  <ProfileSection title="Profiel">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {field('Naam', selected.name, (v) =>
+                        updateSelected({
+                          name: v,
+                          // A new profile follows its name until the id is typed by hand.
+                          ...(selected.id === '' || selected.id === idFromName(selected.name) ? { id: idFromName(v) } : {}),
+                        }),
                       )}
-                  </div>
+                      {field('Id', selected.id, (v) => updateSelected({ id: v }), {
+                        mono: true,
+                        help: 'Kleine letters, cijfers en streepjes. Wijzig je dit, pas dan ook eigen scripts aan die het id gebruiken.',
+                      })}
+                      {field('Omschrijving', selected.description, (v) => updateSelected({ description: v }))}
+                      <div />
+                      {field('Afdeling', selected.department, (v) => updateSelected({ department: v }))}
+                      {field('Functie', selected.jobTitle, (v) => updateSelected({ jobTitle: v }))}
+                    </div>
+                  </ProfileSection>
+                  <ProfileSection title="Toegang en checklist">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {listField(
+                        'Groepen',
+                        selected.groups,
+                        (v) => updateSelected({ groups: v }),
+                        'Cloudgroepen, ook voor licenties via groepen. Naam, e-mailadres of object-ID.',
+                      )}
+                      {listField(
+                        'Licenties (direct)',
+                        selected.licenses,
+                        (v) => updateSelected({ licenses: v }),
+                        'Alleen zonder licenties via groepen (Entra ID P1). SKU, zoals SPB of O365_BUSINESS_PREMIUM.',
+                      )}
+                      {listField('Teams', selected.teams, (v) => updateSelected({ teams: v }), 'Naam of object-ID van het team.')}
+                      {listField(
+                        'Distributielijsten',
+                        selected.distributionLists,
+                        (v) => updateSelected({ distributionLists: v }),
+                        'E-mailadres van de lijst.',
+                      )}
+                      {listField(
+                        'Checklist (extra)',
+                        selected.checklist,
+                        (v) => updateSelected({ checklist: v }),
+                        'Taken voor deze functie, bovenop de checklist onboarding.',
+                      )}
+                      {tenant.isHybrid &&
+                        listField(
+                          'AD-groepen',
+                          selected.adGroups,
+                          (v) => updateSelected({ adGroups: v }),
+                          'Groepen in on-prem AD (hybride tenants).',
+                        )}
+                    </div>
+                  </ProfileSection>
 
-                  <fieldset>
-                    <legend className="mb-1.5 text-body font-medium text-fg-2">Gedeelde mailboxen</legend>
+                  <fieldset className="rounded-xl border border-line bg-card p-4">
+                    <legend className="eyebrow float-left mb-3 w-full">Gedeelde mailboxen</legend>
                     <div className="space-y-1.5">
                       {selected.sharedMailboxes.map((m, index) => (
                         <div key={index} className="flex items-center gap-3">
@@ -570,14 +578,14 @@ export function RoleTemplateEditor({ tenant }: Props) {
                     </div>
                   </fieldset>
 
-                  <div className="flex items-center justify-between border-t border-line/60 pt-4">
+                  <div className="flex items-center justify-between gap-4 pt-1">
                     <p className="text-xs text-subtle">
                       JorShell controleert groepen, lijsten en mailboxen bij elke onboarding, vóór de eerste wijziging.
                     </p>
                     <button
                       type="button"
                       onClick={removeSelected}
-                      className="flex h-8 items-center gap-1.5 rounded-md border border-risk-destructive/50 px-2.5 text-xs text-risk-destructive transition hover:bg-risk-destructive/10"
+                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-risk-destructive/50 px-2.5 text-xs text-risk-destructive transition hover:bg-risk-destructive/10"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       Profiel verwijderen
@@ -589,6 +597,16 @@ export function RoleTemplateEditor({ tenant }: Props) {
           </div>
         </div>
       )}
+    </section>
+  );
+}
+
+/** A group of fields in the profile form, as one card. */
+function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-line bg-card p-4">
+      <h3 className="eyebrow mb-3">{title}</h3>
+      {children}
     </section>
   );
 }

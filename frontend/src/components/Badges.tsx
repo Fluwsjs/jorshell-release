@@ -97,11 +97,7 @@ export function AuthModeBadge({ mode, className }: { mode: AuthMode; className?:
           ? 'Verbindt met je eigen beheerdersaccount. Aanmelding blijft alleen in het geheugen van JorShell.'
           : 'Verbindt met de app-registraties JorShell-Reader en JorShell-Operator (certificaat).'
       }
-      className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-micro font-semibold tracking-wide uppercase ring-1 ring-inset',
-        'bg-raised text-fg-3 ring-line',
-        className,
-      )}
+      className={cx(badgeClass, toneClass.neutral, className)}
     >
       <Icon className="size-3" aria-hidden="true" />
       {delegated ? 'Eigen account' : 'App-registratie'}
@@ -127,14 +123,7 @@ export function TenantChip({ tenant, className }: { tenant: Pick<Tenant, 'accent
 /** Marks a preview (a -WhatIf run): the run planned its changes but changed nothing. */
 export function WhatIfBadge({ className }: { className?: string }) {
   return (
-    <span
-      title="Preview: er is niets gewijzigd"
-      className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-px text-micro font-semibold tracking-wide uppercase ring-1 ring-inset',
-        'bg-preview/10 text-preview ring-preview/35',
-        className,
-      )}
-    >
+    <span title="Preview: er is niets gewijzigd" className={cx(badgeClass, 'bg-preview/10 text-preview ring-preview/30', className)}>
       <FlaskConical className="size-3" aria-hidden="true" />
       Preview
     </span>

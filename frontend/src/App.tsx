@@ -280,14 +280,18 @@ function Workspace({
     }
   }, [actions, view, favorites]);
 
-  const filtered = useMemo(() => {
+  const searched = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return inView.filter(
-      (a) =>
-        (riskFilter === 'all' || a.risk === riskFilter) &&
-        (!needle || `${a.name} ${a.description} ${a.id} ${a.category}`.toLowerCase().includes(needle)),
-    );
-  }, [inView, search, riskFilter]);
+    return needle
+      ? inView.filter((a) => `${a.name} ${a.description} ${a.id} ${a.category} ${a.product}`.toLowerCase().includes(needle))
+      : inView;
+  }, [inView, search]);
+  const filtered = useMemo(() => (riskFilter === 'all' ? searched : searched.filter((a) => a.risk === riskFilter)), [searched, riskFilter]);
+  const riskCounts = useMemo(() => {
+    const counts: Record<RiskFilter, number> = { all: searched.length, read: 0, change: 0, destructive: 0 };
+    for (const a of searched) counts[a.risk] += 1;
+    return counts;
+  }, [searched]);
 
   const selected = actions.find((a) => a.id === selectedId) ?? null;
   const notHybridReason = `${tenant.displayName} is geen hybride tenant: on-prem AD-acties zijn hier niet beschikbaar.`;
@@ -588,6 +592,8 @@ function Workspace({
                           ref={searchRef}
                           title={title}
                           actions={filtered}
+                          total={inView.length}
+                          riskCounts={riskCounts}
                           groupBy={view.kind === 'product' ? 'category' : 'product'}
                           selectedId={selectedId}
                           onSelect={setSelectedId}

@@ -11,7 +11,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, PageHeader } from './ui';
+import { buttonClass, fieldClass, PageHeader } from './ui';
 import { personName } from '../lib/util';
 import { api } from '../api';
 import type { ActionManifest, AuditEntry, AuditKind, AuditPage, AuditResult, ChangeStatus, Tenant } from '../types';
@@ -143,7 +143,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
     setSearchText('');
   };
 
-  const selectClass = 'h-8 rounded-md border border-line-input bg-canvas px-2 text-xs text-fg-2 focus:border-accent/70 focus:outline-none';
+  const selectClass = cx(fieldClass, 'px-2 text-fg-2');
 
   return (
     <section aria-label="Auditlog" className="flex min-w-0 flex-1 flex-col">
@@ -208,7 +208,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
               onChange={(event) => setSearchText(event.target.value)}
               placeholder="Zoek op actie, gebruiker, computer, run-id of detail"
               aria-label="Zoeken in het auditlog"
-              className="h-8 w-full rounded-md border border-line-input bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
+              className={cx(fieldClass, 'w-full pr-2 pl-7')}
             />
           </div>
         </div>
@@ -236,7 +236,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
         ) : (
           <>
             {load.page.truncated && (
-              <p className="flex items-center gap-2 border-b border-line/60 px-5 py-2 text-xs text-risk-change">
+              <p className="flex items-center gap-2 border-b border-line-subtle px-5 py-2 text-xs text-risk-change">
                 <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
                 De nieuwste {load.page.entries.length.toLocaleString('nl-NL')} van {load.page.total.toLocaleString('nl-NL')} records.
                 Verfijn de filters om oudere te zien.
@@ -265,7 +265,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                         onClick={() => setOpenKey(open ? null : key)}
                         className={cx('cursor-pointer align-top', open ? 'bg-raised/70' : tableClass.row)}
                       >
-                        <td className="w-6 border-b border-line/60 py-1.5 pl-2 text-subtle">
+                        <td className="w-6 border-b border-line-subtle py-1.5 pl-2 text-subtle">
                           <button
                             type="button"
                             data-row-focus
@@ -283,40 +283,40 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                             />
                           </button>
                         </td>
-                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                        <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                           {dateTime.format(new Date(entry.timestamp))}
                         </td>
-                        <td className="max-w-44 border-b border-line/60 px-3 py-1.5">
+                        <td className="max-w-44 border-b border-line-subtle px-3 py-1.5">
                           {tenant ? (
                             <TenantChip tenant={tenant} className="max-w-full" />
                           ) : (
                             <span className="block truncate text-muted">{entry.tenant ?? '–'}</span>
                           )}
                         </td>
-                        <td className="max-w-64 border-b border-line/60 px-3 py-1.5">
+                        <td className="max-w-64 border-b border-line-subtle px-3 py-1.5">
                           <span className="flex min-w-0 items-center gap-1.5">
                             <span className="truncate font-medium text-fg">{actionName(entry)}</span>
                             {entry.risk && entry.risk !== 'read' && <RiskBadge risk={entry.risk} />}
                           </span>
                           <span className="block truncate font-mono text-meta text-subtle">{entry.action}</span>
                         </td>
-                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3">
+                        <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap text-fg-3">
                           {entry.kind === 'Preview' ? <WhatIfBadge /> : KINDS.find((k) => k.value === entry.kind)?.label}
                         </td>
-                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap">
+                        <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap">
                           <span className={cx('flex items-center gap-1.5', meta.className)}>
                             <ResultIcon className="size-3.5 shrink-0" aria-hidden="true" />
                             {meta.label}
                           </span>
                         </td>
-                        <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
+                        <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap text-fg-3 tabular-nums">
                           {/* JorShell's own records (sign-in, export) have no duration worth showing. */}
                           {!entry.durationMs ? '–' : formatDuration(entry.durationMs)}
                         </td>
-                        <td className="border-b border-line/60 px-3 py-1.5 text-muted" title={`${entry.user} op ${entry.computer}`}>
+                        <td className="border-b border-line-subtle px-3 py-1.5 text-muted" title={`${entry.user} op ${entry.computer}`}>
                           <span className="block max-w-36 truncate">{personName(entry.user)}</span>
                         </td>
-                        <td className="max-w-96 border-b border-line/60 px-3 py-1.5 text-fg-3">
+                        <td className="max-w-96 border-b border-line-subtle px-3 py-1.5 text-fg-3">
                           <span className="line-clamp-2 break-words">{entry.detail ?? ''}</span>
                         </td>
                       </tr>
@@ -351,8 +351,8 @@ function AuditDetail({ entry }: { entry: AuditEntry }) {
   const parameters = entry.parameters && Object.keys(entry.parameters).length > 0 ? JSON.stringify(entry.parameters, null, 2) : null;
   return (
     <tr className="bg-canvas/70">
-      <td className="border-b border-line/60" />
-      <td colSpan={8} className="border-b border-line/60 px-3 py-3">
+      <td className="border-b border-line-subtle" />
+      <td colSpan={8} className="border-b border-line-subtle px-3 py-3">
         <div className="reveal grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
             {facts

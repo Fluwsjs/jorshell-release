@@ -3,6 +3,20 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.25.0
+
+- Alle acties: het risicofilter toont per keuze hoeveel acties er overblijven, en boven de lijst
+  staat hoeveel acties je ziet ("11 van 38"). Zoeken vindt nu ook het onderdeel, zoals Exchange.
+  Elke rij toont de categorie, en "Filters wissen" helpt als je niets vindt.
+- Het detailpaneel van een actie toont het risico en hoe de actie loopt, met welke diensten hij
+  verbindt en welke Graph-rechten hij nodig heeft. Bij een wijziging zie je de stappen Preview,
+  Controleren en Uitvoeren. Het uitvoeren zelf werkt zoals eerst.
+- Gebruiker 360°: de blokken staan in kaarten, en tijdens het laden zie je de vorm van het profiel.
+  Ben je niet aangemeld, dan zie je een duidelijke melding met een knop om aan te melden.
+- On- en offboarding toont per dossier hoeveel taken af zijn. Functieprofielen zijn in blokken
+  verdeeld, Tenantbeheer heeft een duidelijkere kop met een knop om het tenant-ID te kopiëren.
+- Run-historie, Auditlog en het resultaatpaneel hebben dezelfde tabelstijl, zoekvelden en tabbladen.
+
 ## 0.24.0
 
 - Nieuw uiterlijk, eerste deel: een donkere stijl met elektrisch blauw als accentkleur, rustigere

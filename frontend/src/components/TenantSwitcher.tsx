@@ -5,7 +5,7 @@ import { usePopover } from '../lib/usePopover';
 import type { SignInControl } from '../lib/useSignIn';
 import { cx, safeColor } from '../lib/util';
 import { StatusDot } from './Badges';
-import { CopyButton, menuItemClass, popoverClass } from './ui';
+import { badgeClass, CopyButton, menuItemClass, popoverClass, toneClass } from './ui';
 
 interface Props {
   tenants: Tenant[];
@@ -65,11 +65,7 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
           <span className="truncate text-body font-semibold text-fg">{active.displayName}</span>
           <span className="hidden truncate text-meta text-muted md:block">{active.primaryDomain}</span>
         </span>
-        {active.isHybrid && (
-          <span className="hidden rounded-sm bg-raised-2 px-1.5 py-0.5 text-micro font-semibold tracking-wide text-fg-3 uppercase lg:inline">
-            Hybride
-          </span>
-        )}
+        {active.isHybrid && <span className={cx(badgeClass, toneClass.neutral, 'hidden lg:inline-flex')}>Hybride</span>}
         <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
       </button>
 

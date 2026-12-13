@@ -229,7 +229,7 @@ export const toneClass = {
 export const badgeClass = 'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-px text-meta font-medium ring-1 ring-inset';
 
 const RUN_STATUS: Record<RunStatus, { label: string; icon: LucideIcon; className: string }> = {
-  running: { label: 'Bezig', icon: LoaderCircle, className: toneClass.warn },
+  running: { label: 'Bezig', icon: LoaderCircle, className: toneClass.info },
   success: { label: 'Gereed', icon: CircleCheck, className: toneClass.good },
   failed: { label: 'Mislukt', icon: CircleX, className: toneClass.bad },
   cancelled: { label: 'Gestopt', icon: CircleSlash, className: toneClass.neutral },
@@ -289,6 +289,10 @@ export const menuItemClass =
 
 /** A key on the keyboard, as in Ctrl K or Esc. */
 export const kbdClass = 'rounded border border-line bg-raised px-1.5 py-px font-sans text-meta leading-4 text-muted';
+
+/** Search fields and selects in a filter bar: one height, radius and focus ring on every page. Add the width and padding. */
+export const fieldClass =
+  'h-8 rounded-lg border border-line-input bg-canvas text-xs text-fg placeholder:text-subtle transition duration-150 focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none';
 
 const BANNER = {
   warning: { icon: TriangleAlert, className: 'border-risk-change/30 bg-risk-change/8', iconClass: 'text-risk-change' },

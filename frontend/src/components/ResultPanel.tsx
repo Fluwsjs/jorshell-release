@@ -45,7 +45,7 @@ import { TableSkeleton } from './Table';
 import { RunLog } from './RunLog';
 import { RunOutputs } from './RunOutputs';
 import { RunHeader, StepList, deriveSteps } from './RunSteps';
-import { Banner, buttonClass } from './ui';
+import { Banner, buttonClass, fieldClass } from './ui';
 
 export type ResultTab = 'result' | 'changes' | 'log';
 
@@ -161,13 +161,10 @@ export function ResultPanel({
     <section
       aria-label="Resultaat en log"
       style={collapsed ? undefined : { height }}
-      className={cx(
-        'panel-enter @container flex flex-col border-t border-line/60 bg-panel',
-        collapsed ? 'h-10 shrink-0' : 'min-h-30 shrink',
-      )}
+      className={cx('panel-enter @container flex flex-col border-t border-line bg-panel', collapsed ? 'h-10 shrink-0' : 'min-h-30 shrink')}
     >
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line/60 px-2">
-        <div role="tablist" aria-label="Resultaatweergave" className="flex shrink-0 items-center gap-1">
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
+        <div role="tablist" aria-label="Resultaatweergave" className="flex shrink-0 items-center self-stretch">
           <TabButton
             icon={Table2}
             label="Resultaat"
@@ -254,7 +251,7 @@ export function ResultPanel({
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder="Filter rijen"
                 aria-label="Filter resultaatrijen"
-                className="h-7 w-full rounded-md border border-line-input bg-canvas pr-2 pl-7 text-xs text-fg placeholder:text-subtle focus:border-accent/70 focus:outline-none"
+                className={cx(fieldClass, 'w-full pr-2 pl-7')}
               />
             </div>
           </>
@@ -335,14 +332,16 @@ function TabButton({
       title={label}
       onClick={onClick}
       className={cx(
-        'relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-body transition',
-        active ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
+        'relative flex h-10 items-center gap-1.5 px-2.5 text-body transition',
+        active
+          ? 'font-medium text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent'
+          : 'text-muted hover:text-fg-2',
       )}
     >
       <Icon className={cx('size-4', active ? 'text-accent' : 'text-subtle')} aria-hidden="true" />
       <span className="@max-3xl:sr-only">{label}</span>
       {count !== undefined && count > 0 && (
-        <span className="rounded bg-line px-1.5 text-meta text-fg-3 tabular-nums">{count.toLocaleString('nl-NL')}</span>
+        <span className="rounded-md bg-raised-2 px-1.5 text-meta text-fg-3 tabular-nums">{count.toLocaleString('nl-NL')}</span>
       )}
     </button>
   );
@@ -385,7 +384,7 @@ function RunStatusLine({ run, tenant }: { run: RunView; tenant: Tenant }) {
         : runStatusLabel(record.status);
 
   return (
-    <div className="ml-3 flex min-w-0 items-center gap-2 border-l border-line/60 pl-3 text-xs text-muted">
+    <div className="ml-3 flex min-w-0 items-center gap-2 border-l border-line pl-3 text-xs text-muted">
       <RunStatusIcon key={record.status} status={record.status} className={running ? undefined : 'pop'} />
       <span className="truncate text-fg-3">{record.actionName}</span>
       {record.whatIf && <WhatIfBadge />}
@@ -450,7 +449,7 @@ function ColumnPicker({
       </button>
       {open && (
         <div className="pop-in absolute right-0 bottom-full z-30 mb-1 w-64 origin-bottom-right rounded-md border border-line bg-canvas py-1.5 shadow-xl shadow-black/40 [--pop-y:4px]">
-          <div className="flex gap-1 border-b border-line/60 px-2 pb-1.5">
+          <div className="flex gap-1 border-b border-line px-2 pb-1.5">
             <button type="button" onClick={onReset} className="rounded px-2 py-1 text-xs text-fg-3 hover:bg-raised">
               Standaard
             </button>

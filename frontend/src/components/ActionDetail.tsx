@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CalendarClock,
+  Check,
   CircleAlert,
   FlaskConical,
   KeyRound,
+  LayoutGrid,
   LoaderCircle,
   LogIn,
   MousePointerClick,
@@ -15,16 +17,25 @@ import {
   X,
 } from 'lucide-react';
 import { api, ApiError } from '../api';
-import type { ActionManifest, ActionParameter, ParameterValue, RunRecord, RunStartOptions, SignInService, Tenant } from '../types';
+import type { ActionManifest, ActionParameter, ParameterValue, Risk, RunRecord, RunStartOptions, SignInService, Tenant } from '../types';
+import { productInfo } from '../lib/products';
 import { isSignedIn, isSigningIn, type SignInControl } from '../lib/useSignIn';
 import { cx } from '../lib/util';
 import { RiskBadge, TenantChip } from './Badges';
 import { formatDay } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ParameterField } from './ParameterField';
+import { badgeClass, buttonClass, kbdClass, toneClass } from './ui';
 
 /** Same limit as $script:JorPreviewMaxMinutes on the server: older previews cannot be executed. */
 const PREVIEW_MAX_MINUTES = 30;
+
+/** How each risk runs: the safety flow the form below enforces. */
+const RISK_FLOW: Record<Risk, string> = {
+  read: 'Voert direct uit en wijzigt niets in de tenant.',
+  change: 'Eerst een preview; daarna voer je alleen die wijzigingen uit.',
+  destructive: 'Eerst een preview; daarna bevestig je met de tenantnaam.',
+};
 
 /** Values to start the form with, for example from "Opnieuw uitvoeren" in the run history. */
 export interface Prefill {
@@ -54,7 +65,7 @@ interface Props {
 export function ActionDetail({ action, tenant, width, running, blockedReason, signIn, prefill, currentRun, onRun, onClose }: Props) {
   const applied = prefill && action && prefill.actionId === action.id ? prefill : null;
   return (
-    <aside aria-label="Actiedetails" style={{ width }} className="fade-children flex shrink-0 flex-col border-l border-line/60 bg-panel/50">
+    <aside aria-label="Actiedetails" style={{ width }} className="fade-children flex shrink-0 flex-col border-l border-line bg-panel">
       {action ? (
         // key resets the form state (and a preview) for another action, tenant or prefill
         <ActionForm
@@ -70,9 +81,7 @@ export function ActionDetail({ action, tenant, width, running, blockedReason, si
           onClose={onClose}
         />
       ) : (
-        <EmptyState icon={MousePointerClick} title="Kies een actie">
-          Selecteer links een actie om de parameters in te vullen. Met <kbd className="text-fg-3">Ctrl K</kbd> zoek je snel.
-        </EmptyState>
+        <InspectorEmpty />
       )}
     </aside>
   );
@@ -279,6 +288,8 @@ function ActionForm({
               : 'ready';
   const firstPreview = isChange && ready.kind === 'ready' && previewState === 'none';
   const services = [...action.services, ...(action.optionalServices ?? []).map((service) => `${service} (optioneel)`)];
+  const ProductIcon = productInfo(action.product)?.icon ?? LayoutGrid;
+  const busyLabel = submitting ? 'Starten…' : 'Run loopt…';
 
   // The server's answer wins: it checked the sign-in that the execution would use.
   const missingScopes = deniedScopes.length > 0 ? deniedScopes : missingChangeScopes(action, tenant);
@@ -401,7 +412,7 @@ function ActionForm({
   const previewButtonLabel = busy
     ? previewState === 'running'
       ? 'Preview loopt…'
-      : 'Bezig…'
+      : busyLabel
     : previewState === 'none'
       ? 'Bekijk wat er verandert'
       : 'Nieuwe preview maken';
@@ -419,38 +430,78 @@ function ActionForm({
           }
         }}
       >
-        <div className="border-b border-line px-5 pt-5 pb-4">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-lg leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <RiskBadge risk={action.risk} />
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Actie sluiten"
-                title="Sluiten"
-                className="-mr-2 rounded-md p-1 text-subtle transition hover:bg-raised hover:text-fg"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
+        <div className="border-b border-line px-5 pt-5 pb-5">
+          <div className="flex items-start gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
+              <ProductIcon className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-subtle">
+                {action.product} · {action.category}
+              </p>
+              <h2 className="mt-0.5 text-card-title leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Actie sluiten"
+              title="Sluiten"
+              className={cx(buttonClass.icon, '-mt-0.5 -mr-2')}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
           </div>
-          <p className="mt-1 truncate text-xs text-subtle">
-            {action.product} · {action.category}
-          </p>
           <p className="mt-3 text-body leading-relaxed text-fg-3">{action.description}</p>
+
+          <dl className="mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2.5 text-xs">
+            <dt className="text-subtle">Risico</dt>
+            <dd className="space-y-1.5">
+              <RiskBadge risk={action.risk} />
+              <p className="leading-relaxed text-fg-3">{RISK_FLOW[action.risk]}</p>
+            </dd>
+            {services.length > 0 && (
+              <>
+                <dt className="text-subtle">Verbindt met</dt>
+                <dd className="flex flex-wrap gap-1">
+                  {services.map((service) => (
+                    <span key={service} className={cx(badgeClass, toneClass.neutral)}>
+                      {service}
+                    </span>
+                  ))}
+                </dd>
+              </>
+            )}
+            {(action.graphScopes ?? []).length > 0 && (
+              <>
+                <dt className="text-subtle">Graph-rechten</dt>
+                <dd className="flex flex-wrap gap-1">
+                  {action.graphScopes?.map((scope) => (
+                    <code key={scope} className="rounded bg-raised px-1.5 py-px font-mono text-meta text-fg-3">
+                      {scope}
+                    </code>
+                  ))}
+                </dd>
+              </>
+            )}
+          </dl>
+
+          {(action.warnings ?? []).length > 0 && (
+            <ul className="mt-4 space-y-1.5 rounded-lg border border-risk-change/35 bg-risk-change/8 px-3 py-2.5 text-xs leading-relaxed text-fg-2">
+              {action.warnings?.map((warning) => (
+                <li key={warning} className="flex gap-2">
+                  <TriangleAlert className="mt-px size-3.5 shrink-0 text-risk-change" aria-hidden="true" />
+                  <span>{warning}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
           {/* For console use: the names Invoke-JorAction takes. */}
-          <details className="mt-3 text-xs text-subtle">
+          <details className="mt-4 text-xs text-subtle">
             <summary className="w-fit cursor-pointer rounded select-none hover:text-muted">Technische details</summary>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <dt>Actie</dt>
               <dd className="font-mono break-all text-fg-3">{action.id}</dd>
-              {services.length > 0 && (
-                <>
-                  <dt>Diensten</dt>
-                  <dd className="text-fg-3">{services.join(', ')}</dd>
-                </>
-              )}
               {action.parameters.length > 0 && (
                 <>
                   <dt>Parameters</dt>
@@ -461,7 +512,10 @@ function ActionForm({
           </details>
         </div>
 
-        <form id={formId} onSubmit={submit} noValidate className="space-y-4 px-5 py-4">
+        <form id={formId} onSubmit={submit} noValidate aria-labelledby={`${formId}-title`} className="space-y-4 px-5 pt-4 pb-5">
+          <h3 id={`${formId}-title`} className="eyebrow">
+            Parameters
+          </h3>
           {action.parameters.length === 0 ? (
             <p className="text-sm text-muted">Deze actie heeft geen parameters.</p>
           ) : (
@@ -480,7 +534,10 @@ function ActionForm({
         </form>
       </div>
 
-      <div className="space-y-2.5 border-t border-line/60 px-5 py-3.5">
+      <div className="space-y-2.5 border-t border-line bg-card/40 px-5 py-3.5">
+        {isChange && ready.kind === 'ready' && (
+          <FlowSteps step={previewState === 'ready' || previewState === 'empty' ? (submitting ? 3 : 2) : 1} />
+        )}
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted">
           {!isChange ? (
             <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
@@ -584,7 +641,7 @@ function ActionForm({
                   onClick={execute}
                   disabled={busy || !confirmed}
                   className={cx(
-                    'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50',
+                    'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50',
                     isDestructive
                       ? 'bg-risk-destructive text-on-risk enabled:hover:brightness-110'
                       : 'bg-risk-change text-on-risk enabled:hover:brightness-110',
@@ -598,7 +655,7 @@ function ActionForm({
                     <Play className="size-4" aria-hidden="true" />
                   )}
                   {busy
-                    ? 'Bezig…'
+                    ? busyLabel
                     : `${isDestructive ? 'Definitief uitvoeren' : 'Uitvoeren'} (${planned} ${planned === 1 ? 'wijziging' : 'wijzigingen'})`}
                 </button>
               </>
@@ -619,7 +676,7 @@ function ActionForm({
           aria-keyshortcuts="Control+Enter"
           disabled={busy || ready.kind !== 'ready'}
           className={cx(
-            'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:opacity-50',
+            'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:opacity-50',
             isChange && previewState !== 'none'
               ? 'border border-line-strong text-fg-2 enabled:hover:bg-raised'
               : 'bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover',
@@ -633,7 +690,7 @@ function ActionForm({
           ) : (
             <Play className="size-4" aria-hidden="true" />
           )}
-          {isChange ? previewButtonLabel : busy ? 'Bezig…' : 'Uitvoeren'}
+          {isChange ? previewButtonLabel : busy ? busyLabel : 'Uitvoeren'}
         </button>
         {planKind && previewState === 'none' && (
           <button
@@ -680,5 +737,70 @@ function PreviewNotice({ state, planned, minutesLeft }: { state: Exclude<Preview
       )}
       <span>{text[state]}</span>
     </p>
+  );
+}
+
+/** Where a change stands in its safety flow: preview, check the changes, execute. */
+function FlowSteps({ step }: { step: 1 | 2 | 3 }) {
+  const labels = ['Preview', 'Controleren', 'Uitvoeren'];
+  return (
+    <ol aria-label="Stappen" className="flex items-center gap-2 pb-1 text-meta">
+      {labels.map((label, index) => {
+        const number = index + 1;
+        const state = number < step ? 'done' : number === step ? 'current' : 'next';
+        return (
+          <li
+            key={label}
+            aria-current={state === 'current' ? 'step' : undefined}
+            className="flex min-w-0 flex-1 items-center gap-2 last:flex-none"
+          >
+            <span
+              className={cx(
+                'grid size-4.5 shrink-0 place-items-center rounded-full text-micro font-semibold tabular-nums',
+                state === 'done' && 'bg-accent/15 text-accent',
+                state === 'current' && 'bg-accent-solid text-on-accent',
+                state === 'next' && 'text-subtle ring-1 ring-line-strong ring-inset',
+              )}
+            >
+              {state === 'done' ? <Check className="size-3" strokeWidth={2.5} aria-hidden="true" /> : number}
+            </span>
+            <span className={cx('truncate', state === 'current' ? 'font-medium text-fg' : state === 'done' ? 'text-fg-3' : 'text-subtle')}>
+              {label}
+              {state === 'done' && <span className="sr-only"> (klaar)</span>}
+            </span>
+            {number < labels.length && <span className="h-px min-w-3 flex-1 bg-line" aria-hidden="true" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** No action chosen yet: how the risks run, and the keys that help. */
+function InspectorEmpty() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-10">
+      <EmptyState icon={MousePointerClick} title="Kies een actie" className="py-0!">
+        Selecteer links een actie om te zien wat hij doet en de parameters in te vullen.
+      </EmptyState>
+      <ul className="mt-6 w-full max-w-72 space-y-2.5 rounded-xl border border-line bg-card px-4 py-3.5 text-xs">
+        {(['read', 'change', 'destructive'] as const).map((risk) => (
+          <li key={risk} className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-2">
+            <span>
+              <RiskBadge risk={risk} />
+            </span>
+            <span className="leading-relaxed text-fg-3">{RISK_FLOW[risk]}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-5 flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-meta text-subtle">
+        <span>
+          <kbd className={kbdClass}>Ctrl K</kbd> zoeken
+        </span>
+        <span>
+          <kbd className={kbdClass}>Ctrl ↵</kbd> uitvoeren of preview
+        </span>
+      </p>
+    </div>
   );
 }

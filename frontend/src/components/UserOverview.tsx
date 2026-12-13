@@ -9,13 +9,14 @@ import {
   History,
   Info,
   LoaderCircle,
+  LogIn,
   RefreshCw,
   ShieldAlert,
   TriangleAlert,
   UserSearch,
   type LucideIcon,
 } from 'lucide-react';
-import { Avatar, buttonClass, PageHeader } from './ui';
+import { Avatar, badgeClass, buttonClass, fieldClass, menuItemClass, PageHeader, popoverClass, toneClass } from './ui';
 import { ApiError, api } from '../api';
 import type {
   ActionManifest,
@@ -34,6 +35,7 @@ import { cx, flash } from '../lib/util';
 import { DirectoryPicker } from './DirectoryPicker';
 import { EmptyState } from './EmptyState';
 import { RESULTS } from './AuditLog';
+import { ListSkeleton, Skeleton } from './Table';
 import { formatDay, KIND_LABEL } from './DossierView';
 
 interface Props {
@@ -58,8 +60,7 @@ const SEVERITY: Record<FindingSeverity360, { icon: typeof Info; className: strin
   ok: { icon: CircleCheck, className: 'text-risk-read', label: 'In orde' },
 };
 
-const inputClass =
-  'w-full rounded-md border border-line-input bg-canvas px-2.5 text-body text-fg placeholder:text-subtle focus:border-accent focus:outline-none';
+const inputClass = cx(fieldClass, 'w-full px-2.5');
 
 /** Everything about one user and why sign-in fails, with the actions that help. */
 export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction, onOpenRun, onOpenDossiers, onSignIn }: Props) {
@@ -210,20 +211,41 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
           </EmptyState>
         )}
         {load.kind === 'loading' && (
-          <p className="flex items-center gap-2 px-8 py-6 text-xs text-muted">
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-            Gegevens en aanmeldingen lezen…
-          </p>
+          <div className="px-8 py-6">
+            <p className="flex items-center gap-2 text-xs text-muted">
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              Gegevens en aanmeldingen lezen…
+            </p>
+            <div className="mt-5 flex items-center gap-4" aria-hidden="true">
+              <Skeleton className="size-12 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="w-72" />
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-hidden="true">
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="h-14 rounded-xl" />
+              ))}
+            </div>
+            <ListSkeleton rows={4} label="Gegevens en aanmeldingen lezen" className="mt-6" />
+          </div>
         )}
         {load.kind === 'error' && (
-          <div className="px-8 py-6">
-            <p className="text-body text-risk-destructive">{load.message}</p>
-            {load.signIn && (
-              <button type="button" onClick={onSignIn} className={cx(buttonClass.primary, 'mt-3')}>
-                Aanmelden bij {tenant.displayName}
-              </button>
-            )}
-          </div>
+          <EmptyState
+            icon={load.signIn ? LogIn : TriangleAlert}
+            title={load.signIn ? 'Aanmelden nodig' : 'Gebruiker niet gelezen'}
+            action={
+              load.signIn && (
+                <button type="button" onClick={onSignIn} className={buttonClass.primary}>
+                  <LogIn className="size-3.5" aria-hidden="true" />
+                  Aanmelden bij {tenant.displayName}
+                </button>
+              )
+            }
+          >
+            <span role="alert">{load.message}</span>
+          </EmptyState>
         )}
         {load.kind === 'ready' && (
           <OverviewBody
@@ -256,7 +278,7 @@ interface Tile {
 const DAY = 86_400_000;
 const SEVERITY_ORDER: Record<FindingSeverity360, number> = { error: 0, warning: 1, info: 2, ok: 3 };
 const TONE: Record<Tone, { box: string; text: string; icon: LucideIcon | null }> = {
-  neutral: { box: 'border-line bg-card', text: 'text-fg', icon: null },
+  neutral: { box: 'border-line bg-card hover:bg-raised', text: 'text-fg', icon: null },
   warn: { box: 'border-risk-change/40 bg-risk-change/8', text: 'text-risk-change', icon: TriangleAlert },
   bad: { box: 'border-risk-destructive/40 bg-risk-destructive/8', text: 'text-risk-destructive', icon: CircleAlert },
 };
@@ -373,10 +395,10 @@ function OverviewBody({
   const exchangeReady =
     tenant.authMode !== 'delegated' || (tenant.session?.state === 'signed-in' && tenant.session.services.some((s) => s === 'exchange'));
   const tags = [
-    !user.accountEnabled && { label: 'Uitgeschakeld', className: 'text-risk-destructive' },
-    user.userType === 'Guest' && { label: 'Gast', className: 'text-fg-3' },
-    user.synced && { label: 'Uit on-prem AD', className: 'text-fg-3' },
-    data.risk && data.risk.riskState === 'atRisk' && { label: `Risico ${data.risk.riskLevel}`, className: 'text-risk-change' },
+    !user.accountEnabled && { label: 'Uitgeschakeld', className: toneClass.bad },
+    user.userType === 'Guest' && { label: 'Gast', className: toneClass.neutral },
+    user.synced && { label: 'Uit on-prem AD', className: toneClass.neutral },
+    data.risk && data.risk.riskState === 'atRisk' && { label: `Risico ${data.risk.riskLevel}`, className: toneClass.warn },
   ].filter((tag): tag is { label: string; className: string } => Boolean(tag));
 
   const has = (item: QuickAction) => actionName(item.id) !== null;
@@ -414,14 +436,14 @@ function OverviewBody({
 
   return (
     <div>
-      <div className="border-b border-line px-8 pt-5 pb-4">
+      <div className="border-b border-line px-8 pt-6 pb-5">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-          <Avatar name={user.displayName} className="size-11 text-sm" />
+          <Avatar name={user.displayName} className="size-12 text-sm" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <h2 className="text-lg font-semibold">{user.displayName}</h2>
+              <h2 className="text-title font-semibold tracking-tight text-fg">{user.displayName}</h2>
               {tags.map((tag) => (
-                <span key={tag.label} className={cx('rounded-sm bg-raised px-1.5 py-px text-meta font-medium', tag.className)}>
+                <span key={tag.label} className={cx(badgeClass, tag.className)}>
                   {tag.label}
                 </span>
               ))}
@@ -462,7 +484,7 @@ function OverviewBody({
 
       <Diagnosis findings={data.diagnosis} days={data.days} actionName={actionName} onOpenAction={onOpenAction} />
 
-      <div className="grid gap-px border-y border-line bg-line lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid gap-4 px-8 pb-5 lg:grid-cols-2 2xl:grid-cols-3">
         <Block id="u360-account" title="Account">
           <Facts
             rows={[
@@ -635,7 +657,7 @@ function StatusTile({ tile }: { tile: Tile }) {
         });
         flash(element);
       }}
-      className={cx('lift min-w-0 rounded-lg border px-3 py-2 text-left transition hover:border-line-strong', tone.box)}
+      className={cx('min-w-0 rounded-xl border px-3 py-2.5 text-left transition duration-150 hover:border-line-strong', tone.box)}
     >
       <span className="block truncate text-meta text-muted">{tile.label}</span>
       <span className={cx('mt-0.5 flex items-center gap-1.5 text-body font-semibold', tone.text)}>
@@ -662,10 +684,7 @@ function MoreActions({
         <ChevronDown className={cx('size-3.5 transition', open && 'rotate-180')} aria-hidden="true" />
       </button>
       {open && (
-        <div
-          role="menu"
-          className="pop-in absolute top-10 right-0 z-40 w-56 origin-top-right rounded-xl border border-line bg-card p-1.5 shadow-(--shadow-pop)"
-        >
+        <div role="menu" className={cx(popoverClass, 'top-10 right-0 w-56 origin-top-right p-1.5')}>
           {groups.map(({ group, items }, index) => (
             <div key={group}>
               {index > 0 && <div className="my-1 border-t border-line" />}
@@ -679,7 +698,7 @@ function MoreActions({
                     setOpen(false);
                     onOpenAction(item.id, item.values);
                   }}
-                  className="flex h-8 w-full items-center rounded-md px-2.5 text-left text-body text-fg-2 transition hover:bg-raised"
+                  className={menuItemClass}
                 >
                   {item.label}
                 </button>
@@ -732,27 +751,29 @@ function Diagnosis({
     );
   };
   return (
-    <div className="px-8 py-4">
-      <h3 className="mb-2 text-body font-semibold text-fg-2">Diagnose aanmelden · laatste {days} dagen</h3>
-      <ul className="divide-y divide-line/70 border-y border-line/70">
-        {problems.map(row)}
-        {fine.length > 0 && (
-          <li>
-            <button
-              type="button"
-              onClick={() => setShowFine((value) => !value)}
-              aria-expanded={showFine}
-              className="flex w-full items-center gap-3 py-2.5 text-left text-xs text-muted transition hover:text-fg-2"
-            >
-              <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
-              {problems.length === 0 ? 'Geen problemen gevonden: ' : ''}
-              {fine.length} {fine.length === 1 ? 'controle' : 'controles'} in orde
-              <ChevronDown className={cx('size-3.5 transition', showFine && 'rotate-180')} aria-hidden="true" />
-            </button>
-            {showFine && <ul className="divide-y divide-line/70 border-t border-line/70 pl-7">{fine.map(row)}</ul>}
-          </li>
-        )}
-      </ul>
+    <div className="px-8 py-5">
+      <div className="rounded-xl border border-line bg-card px-4 pt-3.5 pb-1">
+        <h3 className="mb-1 text-body font-semibold text-fg">Diagnose aanmelden · laatste {days} dagen</h3>
+        <ul className="divide-y divide-line-subtle">
+          {problems.map(row)}
+          {fine.length > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setShowFine((value) => !value)}
+                aria-expanded={showFine}
+                className="flex w-full items-center gap-3 py-2.5 text-left text-xs text-muted transition hover:text-fg-2"
+              >
+                <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
+                {problems.length === 0 ? 'Geen problemen gevonden: ' : ''}
+                {fine.length} {fine.length === 1 ? 'controle' : 'controles'} in orde
+                <ChevronDown className={cx('size-3.5 transition', showFine && 'rotate-180')} aria-hidden="true" />
+              </button>
+              {showFine && <ul className="divide-y divide-line-subtle border-t border-line-subtle pl-7">{fine.map(row)}</ul>}
+            </li>
+          )}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -840,9 +861,9 @@ function SignIns({
     (s) => (!onlyProblems || s.status === 'failure' || s.legacy) && (reason === null || (s.status === 'failure' && s.errorCode === reason)),
   );
   return (
-    <div id="u360-signins" className="scroll-mt-2 px-8 py-4">
-      <div className="mb-2 flex items-baseline gap-3">
-        <h3 className="text-body font-semibold text-fg-2">
+    <div id="u360-signins" className="mx-8 scroll-mt-4 rounded-xl border border-line bg-card px-4 py-3.5">
+      <div className="mb-2.5 flex items-baseline gap-3">
+        <h3 className="text-body font-semibold text-fg">
           Aanmeldingen · laatste {days} dagen ({signIns.length >= 50 ? 'de laatste 50' : signIns.length})
         </h3>
         <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
@@ -1226,9 +1247,9 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <div id={id} className={cx('scroll-mt-2 bg-canvas px-8 py-4', className)}>
-      <div className="mb-2 flex items-baseline gap-3">
-        <h3 className="text-body font-semibold text-fg-2">{title}</h3>
+    <div id={id} className={cx('scroll-mt-4 rounded-xl border border-line bg-card px-4 py-3.5', className)}>
+      <div className="mb-2.5 flex items-baseline gap-3">
+        <h3 className="text-body font-semibold text-fg">{title}</h3>
         {action && <div className="ml-auto">{action}</div>}
       </div>
       {section && !section.available ? <p className="text-xs text-muted">Niet beschikbaar: {section.message}</p> : children}
