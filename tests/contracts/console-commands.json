@@ -1,0 +1,429 @@
+{
+  "JorShell.Core\\Add-JorTenant": {
+    "InputObject": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Clear-JorRunHistory": {
+    "OffboardingDays": "System.Int32",
+    "RunDays": "System.Int32",
+    "Tenant": "System.String"
+  },
+  "JorShell.Core\\Complete-JorWorkflow": {
+    "Workflow": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Connect-JorTenant": {
+    "AccessToken": "System.Collections.Hashtable",
+    "Account": "System.String",
+    "Interactive": "System.Management.Automation.SwitchParameter",
+    "OptionalService": "System.String[]",
+    "Role": "System.String",
+    "Scopes": "System.String[]",
+    "Service": "System.String[]",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Connect-JorTenantSession": {
+    "Access": "System.String",
+    "Scope": "System.String[]",
+    "Service": "System.String[]",
+    "Tenant": "System.String (verplicht)",
+    "TimeoutSeconds": "System.Int32"
+  },
+  "JorShell.Core\\Disconnect-JorTenant": {
+    "JorContext": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Disconnect-JorTenantSession": {
+    "All": "System.Management.Automation.SwitchParameter (verplicht)",
+    "NewTenant": "System.Management.Automation.SwitchParameter (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Export-JorRunResult": {
+    "Format": "System.String (verplicht)",
+    "Path": "System.String",
+    "RunId": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Find-JorDirectoryObject": {
+    "Kind": "System.String (verplicht)",
+    "Query": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)",
+    "Top": "System.Int32"
+  },
+  "JorShell.Core\\Find-JorTenant": {
+    "Domain": "System.String",
+    "Service": "System.String[]",
+    "TimeoutSeconds": "System.Int32"
+  },
+  "JorShell.Core\\Get-JorAction": {
+    "Id": "System.String",
+    "IncludeInvalid": "System.Management.Automation.SwitchParameter"
+  },
+  "JorShell.Core\\Get-JorAdParameter": {
+    "JorContext": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Get-JorAppPermission": {
+    "Role": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorAssessment": {
+    "First": "System.Int32",
+    "Id": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorAssessmentData": {
+    "Assessment": "System.Object (verplicht)",
+    "Name": "System.String (verplicht)",
+    "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)"
+  },
+  "JorShell.Core\\Get-JorAuditEntry": {
+    "Action": "System.String",
+    "From": "System.DateTime",
+    "Kind": "System.String[]",
+    "Last": "System.Int32",
+    "Result": "System.String[]",
+    "Search": "System.String",
+    "Tenant": "System.String",
+    "To": "System.DateTime"
+  },
+  "JorShell.Core\\Get-JorCertificate": {
+    "JorShellOnly": "System.Management.Automation.SwitchParameter",
+    "Thumbprint": "System.String"
+  },
+  "JorShell.Core\\Get-JorConfig": {},
+  "JorShell.Core\\Get-JorDossier": {
+    "Id": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorExpiringItem": {
+    "Days": "System.Int32",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorIdentity": {},
+  "JorShell.Core\\Get-JorInstallerInfo": {
+    "Path": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorIntunePackage": {
+    "Id": "System.String"
+  },
+  "JorShell.Core\\Get-JorRoleTemplate": {
+    "Id": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorRun": {
+    "First": "System.Int32",
+    "IncludeLog": "System.Management.Automation.SwitchParameter",
+    "RunId": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorRunResult": {
+    "Raw": "System.Management.Automation.SwitchParameter",
+    "RunId": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorTenant": {
+    "Id": "System.String"
+  },
+  "JorShell.Core\\Get-JorTenantConnectionStatus": {
+    "Full": "System.Management.Automation.SwitchParameter",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorTenantDataPath": {
+    "ChildPath": "System.String",
+    "Create": "System.Management.Automation.SwitchParameter",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorTenantSession": {
+    "Tenant": "System.String"
+  },
+  "JorShell.Core\\Get-JorUpdateStatus": {
+    "Force": "System.Management.Automation.SwitchParameter"
+  },
+  "JorShell.Core\\Get-JorUserOverview": {
+    "Days": "System.Int32",
+    "Tenant": "System.String (verplicht)",
+    "User": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Install-JorUpdate": {},
+  "JorShell.Core\\Invoke-JorAction": {
+    "Action": "System.String (verplicht)",
+    "Parameters": "System.Collections.IDictionary",
+    "PreviewRunId": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorAssessment": {
+    "Category": "System.String[]",
+    "JorContext": "System.Object (verplicht)",
+    "OutputPath": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorChange": {
+    "Cmdlet": "System.Management.Automation.PSCmdlet (verplicht)",
+    "JorContext": "System.Object (verplicht)",
+    "Operation": "System.String (verplicht)",
+    "PassThru": "System.Management.Automation.SwitchParameter",
+    "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)",
+    "Target": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorCheck": {
+    "Assessment": "System.Object (verplicht)",
+    "Id": "System.String (verplicht)",
+    "Recommendation": "System.String",
+    "Reference": "System.String",
+    "Requires": "System.String[]",
+    "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)",
+    "Service": "System.String[]",
+    "Severity": "System.String (verplicht)",
+    "Title": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorChildProcess": {
+    "CancellationToken": "System.Threading.CancellationToken",
+    "OnFile": "System.Management.Automation.ScriptBlock",
+    "OnLog": "System.Management.Automation.ScriptBlock",
+    "OnSecret": "System.Management.Automation.ScriptBlock",
+    "OnStart": "System.Management.Automation.ScriptBlock",
+    "Operation": "System.String (verplicht)",
+    "Parameters": "System.Collections.Hashtable",
+    "TimeoutSeconds": "System.Int32",
+    "UseSession": "System.Management.Automation.SwitchParameter"
+  },
+  "JorShell.Core\\Invoke-JorExchangeOnPrem": {
+    "ArgumentList": "System.Object[]",
+    "JorContext": "System.Object (verplicht)",
+    "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorGraph": {
+    "All": "System.Management.Automation.SwitchParameter",
+    "ApiVersion": "System.String",
+    "Body": "System.Object",
+    "ConsistencyLevelEventual": "System.Management.Automation.SwitchParameter",
+    "Headers": "System.Collections.IDictionary",
+    "JorContext": "System.Object (verplicht)",
+    "MaxRetries": "System.Int32",
+    "Method": "System.String",
+    "Raw": "System.Management.Automation.SwitchParameter",
+    "ReadOnlyPost": "System.Management.Automation.SwitchParameter",
+    "Uri": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorGraphBatch": {
+    "ApiVersion": "System.String",
+    "Headers": "System.Collections.IDictionary",
+    "JorContext": "System.Object (verplicht)",
+    "Request": "System.Object[] (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorRun": {
+    "CancellationToken": "System.Threading.CancellationToken",
+    "OnEvent": "System.Management.Automation.ScriptBlock",
+    "OnSecret": "System.Management.Automation.ScriptBlock",
+    "OnStart": "System.Management.Automation.ScriptBlock",
+    "Run": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Invoke-JorWorkflowStep": {
+    "Name": "System.String (verplicht)",
+    "PassThru": "System.Management.Automation.SwitchParameter",
+    "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)",
+    "SkipReason": "System.String",
+    "Workflow": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\New-JorAction": {
+    "Category": "System.String (verplicht)",
+    "Description": "System.String (verplicht)",
+    "Id": "System.String (verplicht)",
+    "Name": "System.String (verplicht)",
+    "Path": "System.String",
+    "Product": "System.String (verplicht)",
+    "Risk": "System.String",
+    "Services": "System.String[]"
+  },
+  "JorShell.Core\\New-JorDossier": {
+    "Values": "System.Collections.IDictionary (verplicht)"
+  },
+  "JorShell.Core\\New-JorFinding": {
+    "AffectedObjects": "System.Object[]",
+    "Category": "System.String (verplicht)",
+    "Detail": "System.String",
+    "Id": "System.String (verplicht)",
+    "Recommendation": "System.String",
+    "Reference": "System.String",
+    "Severity": "System.String (verplicht)",
+    "Status": "System.String (verplicht)",
+    "Title": "System.String (verplicht)"
+  },
+  "JorShell.Core\\New-JorIntunePackage": {
+    "Architecture": "System.String",
+    "Description": "System.String",
+    "DetectionName": "System.String",
+    "DetectionPath": "System.String",
+    "DetectionType": "System.String",
+    "DisplayName": "System.String",
+    "Force": "System.Management.Automation.SwitchParameter",
+    "Id": "System.String",
+    "InstallCommand": "System.String",
+    "Publisher": "System.String",
+    "RunAs": "System.String",
+    "SetupFile": "System.String (verplicht)",
+    "SetupFileOnly": "System.Management.Automation.SwitchParameter",
+    "SourceFolder": "System.String (verplicht)",
+    "UninstallCommand": "System.String",
+    "Version": "System.String"
+  },
+  "JorShell.Core\\New-JorPassword": {
+    "Length": "System.Int32"
+  },
+  "JorShell.Core\\New-JorWorkflow": {
+    "JorContext": "System.Object (verplicht)",
+    "Name": "System.String (verplicht)",
+    "Subject": "System.String"
+  },
+  "JorShell.Core\\Publish-JorIntunePackage": {
+    "Id": "System.String (verplicht)",
+    "JorContext": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Publish-JorRunFile": {
+    "Name": "System.String",
+    "Path": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Register-JorLogHandler": {
+    "MinimumLevel": "System.String",
+    "Name": "System.String (verplicht)",
+    "Path": "System.String (verplicht)",
+    "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)"
+  },
+  "JorShell.Core\\Register-JorRun": {
+    "Action": "System.String (verplicht)",
+    "Confirmation": "System.String",
+    "Parameters": "System.Object",
+    "Preview": "System.Management.Automation.SwitchParameter",
+    "PreviewRunId": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Remove-JorDossier": {
+    "Id": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Remove-JorIntunePackage": {
+    "Id": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Remove-JorTenant": {
+    "Id": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Repair-JorInterruptedRun": {
+    "IncludeCurrentProcess": "System.Management.Automation.SwitchParameter"
+  },
+  "JorShell.Core\\Set-JorDossierTask": {
+    "Done": "System.Boolean (verplicht)",
+    "Due": "System.String",
+    "Id": "System.String (verplicht)",
+    "TaskId": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)",
+    "Text": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Set-JorIntuneAppAssignment": {
+    "AppId": "System.String (verplicht)",
+    "GroupId": "System.String",
+    "Intent": "System.String (verplicht)",
+    "JorContext": "System.Object (verplicht)",
+    "Target": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Set-JorRoleTemplate": {
+    "Defaults": "System.Object",
+    "Profiles": "System.Object[]",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Set-JorTenant": {
+    "Id": "System.String (verplicht)",
+    "InputObject": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Start-JorAdSync": {
+    "JorContext": "System.Object (verplicht)",
+    "Server": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Test-JorTenantConnection": {
+    "AccessToken": "System.Collections.Hashtable",
+    "Account": "System.String",
+    "Interactive": "System.Management.Automation.SwitchParameter",
+    "Role": "System.String",
+    "SkipService": "System.String[]",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Test-JorTenantProfile": {
+    "InputObject": "System.Object (verplicht)"
+  },
+  "JorShell.Core\\Unregister-JorLogHandler": {
+    "Name": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Write-JorAudit": {
+    "Action": "System.String (verplicht)",
+    "Changes": "System.Collections.IDictionary",
+    "Detail": "System.String",
+    "DurationMs": "System.Int64",
+    "IsWhatIf": "System.Boolean",
+    "Parameters": "System.Collections.IDictionary",
+    "PassThru": "System.Management.Automation.SwitchParameter",
+    "PreviewRunId": "System.String",
+    "Result": "System.String (verplicht)",
+    "Risk": "System.String",
+    "RunId": "System.String",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Write-JorLog": {
+    "Data": "System.Collections.IDictionary",
+    "Level": "System.String",
+    "Message": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Write-JorSecret": {
+    "Name": "System.String (verplicht)",
+    "Target": "System.String (verplicht)",
+    "Value": "System.String (verplicht)"
+  },
+  "JorShell.Server\\Find-JorFreePort": {
+    "MaxAttempts": "System.Int32",
+    "PreferredPort": "System.Int32 (verplicht)"
+  },
+  "JorShell.Server\\Get-JorRunStreamSnapshot": {
+    "RunId": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Server\\Invoke-JorApiHandler": {
+    "AssessmentId": "System.String",
+    "Body": "System.Object",
+    "DossierId": "System.String",
+    "FileName": "System.String",
+    "Format": "System.String",
+    "Id": "System.String",
+    "Name": "System.String (verplicht)",
+    "PackageId": "System.String",
+    "Query": "System.Collections.IDictionary",
+    "RunId": "System.String",
+    "UserId": "System.String"
+  },
+  "JorShell.Server\\Invoke-JorRunWorker": {
+    "RunId": "System.String (verplicht)"
+  },
+  "JorShell.Server\\New-JorSessionToken": {
+    "ByteCount": "System.Int32"
+  },
+  "JorShell.Server\\Open-JorAppWindow": {
+    "ProfilePath": "System.String (verplicht)",
+    "Url": "System.String (verplicht)"
+  },
+  "JorShell.Server\\Start-JorShellServer": {
+    "FrontendPath": "System.String",
+    "KeepWindow": "System.Management.Automation.SwitchParameter",
+    "OpenBrowser": "System.Management.Automation.SwitchParameter",
+    "Port": "System.Int32 (verplicht)",
+    "Threads": "System.Int32",
+    "Token": "System.String (verplicht)"
+  },
+  "JorShell.Server\\Test-JorApiRequest": {
+    "AllowedHosts": "System.String[] (verplicht)",
+    "ExpectedToken": "System.String (verplicht)",
+    "HostHeader": "System.String",
+    "Method": "System.String (verplicht)",
+    "Path": "System.String (verplicht)",
+    "RequestedWith": "System.String",
+    "SessionCookie": "System.String",
+    "TokenHeader": "System.String"
+  },
+  "JorShell.Server\\Test-JorSessionToken": {
+    "Actual": "System.String",
+    "Expected": "System.String (verplicht)"
+  }
+}

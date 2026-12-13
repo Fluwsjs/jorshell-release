@@ -306,3 +306,45 @@ Describe 'Contract shapes' {
         ConvertTo-Json -InputObject $events -Compress | Should -Be '{"end":{"status":"string"},"log":{"seq":"number"},"pode.close":"empty"}'
     }
 }
+
+# Console commands: every exported command of JorShell.Core and JorShell.Server with its
+# parameters (type, and whether it is required). A script that uses them keeps working only if
+# none disappears or changes; a deliberate change is recorded as for api.json.
+Describe 'Console commands' {
+    BeforeAll {
+        $repoRoot = Split-Path -Parent $PSScriptRoot
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1') -Force
+        $commandFile = Join-Path $PSScriptRoot 'contracts' 'console-commands.json'
+        $common = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+        $now = [ordered]@{}
+        foreach ($module in 'JorShell.Core', 'JorShell.Server') {
+            foreach ($command in Get-Command -Module $module | Sort-Object Name) {
+                $parameters = [ordered]@{}
+                foreach ($parameter in $command.Parameters.Values | Where-Object Name -NotIn $common | Sort-Object Name) {
+                    $required = @($parameter.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] -and $_.Mandatory }).Count -gt 0
+                    $parameters[$parameter.Name] = '{0}{1}' -f $parameter.ParameterType.FullName, $(if ($required) { ' (verplicht)' })
+                }
+                $now["$module\$($command.Name)"] = $parameters
+            }
+        }
+        if ($env:JORSHELL_UPDATE_CONTRACTS -eq '1') {
+            ConvertTo-Json -InputObject $now -Depth 5 | Set-Content -LiteralPath $commandFile -Encoding utf8
+        }
+        $was = Get-Content -LiteralPath $commandFile -Raw | ConvertFrom-Json -AsHashtable
+    }
+
+    It 'keeps every command with its parameters' {
+        $problems = foreach ($name in @($was.Keys | Sort-Object)) {
+            if (-not $now.Contains($name)) { "$name bestaat niet meer"; continue }
+            foreach ($parameter in @($was[$name].Keys | Sort-Object)) {
+                if (-not $now[$name].Contains($parameter)) { "${name}: parameter -$parameter bestaat niet meer"; continue }
+                if ($now[$name][$parameter] -ne $was[$name][$parameter]) { "${name} -${parameter}: was '$($was[$name][$parameter])', is nu '$($now[$name][$parameter])'" }
+            }
+            foreach ($parameter in @($now[$name].Keys | Where-Object { -not $was[$name].ContainsKey($_) })) { "${name}: nieuwe parameter -$parameter (werk het contract bij)" }
+        }
+        $problems += @($now.Keys | Where-Object { -not $was.ContainsKey($_) } | ForEach-Object { "nieuw commando $_ (werk het contract bij)" })
+        $problems | Should -BeNullOrEmpty
+        $was.Count | Should -BeGreaterThan 60
+    }
+}
