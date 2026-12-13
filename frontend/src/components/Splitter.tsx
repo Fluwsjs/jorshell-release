@@ -16,6 +16,7 @@ export function Splitter({ orientation, label, onDragStart, onDrag, onDoubleClic
   const vertical = orientation === 'vertical';
 
   return (
+    // oxlint-disable-next-line jsx-a11y/interactive-supports-focus, jsx-a11y/no-noninteractive-element-interactions -- alleen met de muis te verslepen; toetsenbordbediening staat als open punt (WCAG 2.5.7)
     <div
       role="separator"
       aria-orientation={vertical ? 'vertical' : 'horizontal'}

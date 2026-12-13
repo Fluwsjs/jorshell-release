@@ -464,6 +464,7 @@ function SecurityPosture({
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {parts.map((part) => (
+                  // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- de tekst staat in de knop, als aantal en label
                   <button
                     key={part.status}
                     type="button"

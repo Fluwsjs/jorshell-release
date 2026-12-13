@@ -420,6 +420,7 @@ function ActionForm({
   return (
     <>
       {/* Head and fields scroll together, so low windows keep room for the fields. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Ctrl+Enter vanuit een veld start de actie; de velden zelf zijn de bediening */}
       <div
         className="min-h-0 flex-1 overflow-y-auto"
         onKeyDown={(event) => {

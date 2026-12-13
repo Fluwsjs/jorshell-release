@@ -242,6 +242,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                 Verfijn de filters om oudere te zien.
               </p>
             )}
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pijltjes verplaatsen de focus tussen de knoppen in de rijen */}
             <table className={tableClass.table} onKeyDown={moveRowFocus}>
               <thead className={tableClass.thead}>
                 <tr>
@@ -351,7 +352,9 @@ function AuditDetail({ entry }: { entry: AuditEntry }) {
   const parameters = entry.parameters && Object.keys(entry.parameters).length > 0 ? JSON.stringify(entry.parameters, null, 2) : null;
   return (
     <tr className="bg-canvas/70">
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- lege cel onder de uitklapknop, geen bedieningselement */}
       <td className="border-b border-line-subtle" />
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- cel met de details, geen bedieningselement */}
       <td colSpan={8} className="border-b border-line-subtle px-3 py-3">
         <div className="reveal grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">

@@ -89,6 +89,7 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
               opdrachten en detectie zelf in.
             </EmptyState>
           ) : (
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pijltjes verplaatsen de focus tussen de knoppen in de rijen
             <table className={tableClass.table} onKeyDown={moveRowFocus}>
               <thead className={tableClass.thead}>
                 <tr>

@@ -240,6 +240,7 @@ export function CommandPalette({
 
   let index = -1;
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- klik op de achtergrond sluit; Escape doet hetzelfde
     <div
       className="reveal fixed inset-0 z-50 flex items-start justify-center bg-well/70 px-4 pt-[12vh] backdrop-blur-[2px]"
       onMouseDown={(event) => {
@@ -294,6 +295,7 @@ export function CommandPalette({
                     const current = index;
                     const Icon = item.icon;
                     return (
+                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- het zoekveld bedient de lijst met de pijltjes en Enter (aria-activedescendant)
                       <li
                         key={item.key}
                         id={`${listId}-${current}`}

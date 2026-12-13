@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // React 17+ JSX transform: React hoeft niet in scope te zijn.
+    "react/react-in-jsx-scope": "off",
+    // Stijlvoorkeur, geen WCAG-fout: de rollen volgen de WAI-ARIA-patronen (listbox/option,
+    // status, dialog, group). Native tags als <dialog> en <select> veranderen gedrag en opmaak.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Oxlint mist de standaarduitzonderingen van jsx-a11y (ul/li als listbox/option, het
+    // WAI-ARIA-patroon voor een combobox-lijst).
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+    // Fase 0: deze regels raken gedrag en worden pas opgelost als de e2e-tests staan (FASE_0_PLAN D).
+    "react/set-state-in-effect": "warn",
+    "react/purity": "warn",
+    "react/static-components": "warn",
+    "react/refs": "warn",
+    "react/immutability": "warn",
+    "react/no-did-update-set-state": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["src/components/DirectoryPicker.tsx", "src/components/Home.tsx", "src/components/ResultPanel.tsx", "src/components/TenantManager.tsx"],
+      "rules": { "react/exhaustive-deps": "warn" }
+    }
+  ],
+  "ignorePatterns": ["dist/**", "node_modules/**", "playwright-report/**", "test-results/**"]
+}

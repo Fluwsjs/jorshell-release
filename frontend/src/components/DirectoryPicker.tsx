@@ -270,6 +270,7 @@ function DirectorySearchBox({
       {open &&
         place &&
         createPortal(
+          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- vangt alleen mousedown af zodat het invoerveld de focus houdt
           <div
             style={{
               position: 'fixed',
@@ -292,6 +293,7 @@ function DirectorySearchBox({
               {search.items.map((item, index) => {
                 const reason = reasons[index];
                 return (
+                  // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- het invoerveld bedient de lijst met de pijltjes en Enter (aria-activedescendant)
                   <li
                     key={item.id}
                     id={optionId(index)}

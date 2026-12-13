@@ -116,6 +116,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
             Voer een actie uit; elke run verschijnt hier met zijn resultaat en log.
           </EmptyState>
         ) : (
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pijltjes verplaatsen de focus tussen de knoppen in de rijen
           <table className={tableClass.table} onKeyDown={moveRowFocus}>
             <thead className={tableClass.thead}>
               <tr>
