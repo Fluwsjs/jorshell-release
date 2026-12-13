@@ -74,12 +74,22 @@ function Get-JorAuditEntry {
     $fromUtc = if ($PSBoundParameters.ContainsKey('From')) { $From.ToUniversalTime() } else { [datetime]::MinValue }
     $toUtc = if ($PSBoundParameters.ContainsKey('To')) { $To.ToUniversalTime() } else { [datetime]::MaxValue }
     $needle = if ($Search) { $Search.Trim() } else { '' }
+    # Parsing a line is the slow part (about 0.6 ms), so first check text a match must contain in the raw
+    # JSON. Only text that ConvertTo-Json writes as is (no quote, backslash or control character) qualifies.
+    $mustContain = @($Tenant, $Action, $needle | Where-Object { $_ -and $_ -notmatch '["\\\p{Cc}]' })
 
     $entries = foreach ($file in $files) {
         $lineNumber = 0
         foreach ($line in [System.IO.File]::ReadLines($file.FullName)) {
             $lineNumber++
             if ([string]::IsNullOrWhiteSpace($line)) {
+                continue
+            }
+            $missing = $false
+            foreach ($text in $mustContain) {
+                $missing = $missing -or $line.IndexOf($text, [System.StringComparison]::OrdinalIgnoreCase) -lt 0
+            }
+            if ($missing) {
                 continue
             }
             try {

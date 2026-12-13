@@ -235,4 +235,12 @@ Describe 'Get-JorAuditEntry' {
         @(Get-JorAuditEntry).Count | Should -Be 0
         $env:JORSHELL_DATA_PATH = Join-Path $TestDrive 'audit-read'
     }
+
+    It 'finds records by search text in any case, also text with a quote or backslash' {
+        Write-JorAudit -Tenant 'alpha' -Action 'x.three' -Result Success -Detail 'Mailbox "Piet" van C:\data'
+        @(Get-JorAuditEntry -Tenant 'ALPHA' -Search 'MAILBOX' -WarningAction SilentlyContinue).action | Should -Be 'x.three'
+        @(Get-JorAuditEntry -Search '"Piet"' -WarningAction SilentlyContinue).action | Should -Be 'x.three'
+        @(Get-JorAuditEntry -Search 'C:\data' -WarningAction SilentlyContinue).action | Should -Be 'x.three'
+        @(Get-JorAuditEntry -Tenant 'beta' -Search 'mailbox' -WarningAction SilentlyContinue).Count | Should -Be 0
+    }
 }

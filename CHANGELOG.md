@@ -3,6 +3,14 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.23.2
+
+- Op een kleiner scherm verdween de titel van Alle acties zodra je een actie opende. De titel
+  blijft nu staan; de filters schuiven er dan onder.
+- De balk om je aan te melden bij een tenant staat alleen nog op Start. Op de andere schermen
+  vraagt de knop rechtsboven en het paneel van een actie erom, op de plek waar het nodig is.
+- Gebruiker 360 en het auditlog zoeken sneller in het auditlog, vooral als dat groot wordt.
+
 ## 0.23.1
 
 - Win32-pakket bouwen: ook een EXE vult nu alles zelf in. JorShell herkent installers van

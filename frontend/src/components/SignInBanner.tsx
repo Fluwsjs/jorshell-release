@@ -5,8 +5,8 @@ import type { SignInControl } from '../lib/useSignIn';
 import { Banner, PageContainer, buttonClass } from './ui';
 
 /**
- * Above the pages where you run actions, while the active tenant is not (fully) signed in with
- * your own admin account. Goes away as soon as the sign-in is done: it reads the live tenant state.
+ * On the Start screen, while the active tenant is not (fully) signed in with your own admin
+ * account. Goes away as soon as the sign-in is done: it reads the live tenant state.
  */
 export function SignInBanner({ tenant, signIn }: { tenant: Tenant; signIn: SignInControl }) {
   const state = connectionState(tenant, signIn);

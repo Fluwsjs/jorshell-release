@@ -47,7 +47,8 @@ export function PageHeader({
     <header className={cx('shrink-0 border-b border-line bg-canvas pt-5 pb-4', className)}>
       <PageContainer>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          {/* basis-64: the actions wrap below the title before the title can shrink to nothing. */}
+          <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
             {leading}
             {Icon && !leading && (
               <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">

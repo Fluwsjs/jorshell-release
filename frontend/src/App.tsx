@@ -174,8 +174,6 @@ function Shell({
 }
 
 // Pages where you run actions: they show the sign-in banner while the tenant is not signed in.
-const SIGN_IN_VIEWS = new Set<View['kind']>(['home', 'user', 'all', 'favorites', 'product', 'history', 'assessments', 'packages']);
-
 const isView = (value: unknown): value is View =>
   typeof value === 'object' && value !== null && 'kind' in value && typeof value.kind === 'string';
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -453,7 +451,8 @@ function Workspace({
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {SIGN_IN_VIEWS.has(view.kind) && <SignInBanner tenant={tenant} signIn={signIn} />}
+          {/* Start only: elsewhere the top-bar pill and the action panel ask for the sign-in where it is needed. */}
+          {view.kind === 'home' && <SignInBanner tenant={tenant} signIn={signIn} />}
           <div className="flex min-h-0 flex-1">
             <ErrorBoundary label="Dit scherm" resetKey={`${tenant.id}:${view.kind}`} className="flex-1">
               {view.kind === 'tenants' ? (
