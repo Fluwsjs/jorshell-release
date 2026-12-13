@@ -305,127 +305,20 @@ Describe 'Workflow API handlers (phase 6)' {
 
 Describe 'Start-JorShellServer' -Tag 'Integration' {
     BeforeAll {
-        $port = Find-JorFreePort -PreferredPort 18765
-        $token = New-JorSessionToken
-        $baseUrl = "http://127.0.0.1:$port"
-        $dataPath = Join-Path $TestDrive 'data'
-        $configPath = Join-Path $TestDrive 'config'
-        $actionsPath = Join-Path $TestDrive 'actions'
-        $actionScript = @'
-[CmdletBinding()]
-param([Parameter(Mandatory)]$JorContext, [int]$Count = 3, [int]$SleepSeconds = 0)
-Write-JorLog -Message "Maak $Count rijen"
-if ($SleepSeconds) { Start-Sleep -Seconds $SleepSeconds }
-for ($i = 1; $i -le $Count; $i++) { [pscustomobject]@{ Name = "Rij $i"; Number = $i } }
-'@
-        $testParameters = @(
-            @{ name = 'Count'; type = 'int'; label = 'Aantal'; default = 3 }
-            @{ name = 'SleepSeconds'; type = 'int'; label = 'Wacht'; default = 0 }
-        )
-        $testActions = @{
-            'test.demo.rows'  = @{ services = @(); parameters = $testParameters }
-            'test.demo.graph' = @{ services = @('Graph'); parameters = $testParameters }
-            'test.bad.action' = @{ services = @('Fax'); parameters = $testParameters }
-        }
-        foreach ($id in $testActions.Keys) {
-            $folder = New-Item -ItemType Directory -Path (Join-Path $actionsPath $id) -Force
-            $manifest = [ordered]@{ id = $id; name = "Test $id"; description = 'Test'; product = 'Entra ID'; category = 'Test'; risk = 'read'; supportsWhatIf = $false }
-            foreach ($key in $testActions[$id].Keys) { $manifest[$key] = $testActions[$id][$key] }
-            ConvertTo-Json -InputObject $manifest -Depth 6 | Set-Content -LiteralPath (Join-Path $folder 'action.json')
-            Set-Content -LiteralPath (Join-Path $folder 'action.ps1') -Value $actionScript
-        }
-        # A destructive action that creates files in a folder instead of changing a tenant.
-        $folder = New-Item -ItemType Directory -Path (Join-Path $actionsPath 'test.files.wipe') -Force
-        ConvertTo-Json -Depth 6 -InputObject ([ordered]@{
-                id = 'test.files.wipe'; name = 'Bestanden wissen'; description = 'Test'; product = 'Entra ID'; category = 'Test'; risk = 'destructive'; supportsWhatIf = $true; services = @()
-                parameters = @(@{ name = 'Names'; type = 'string'; label = 'Namen'; required = $true }, @{ name = 'Box'; type = 'string'; label = 'Map'; required = $true })
-            }) | Set-Content -LiteralPath (Join-Path $folder 'action.json')
-        Set-Content -LiteralPath (Join-Path $folder 'action.ps1') -Value @'
-[CmdletBinding(SupportsShouldProcess)]
-param([Parameter(Mandatory)]$JorContext, [Parameter(Mandatory)][string]$Names, [Parameter(Mandatory)][string]$Box)
-foreach ($name in @($Names -split ',')) {
-    $change = Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $name -Operation 'Bestand maken' -PassThru -ScriptBlock {
-        Set-Content -LiteralPath (Join-Path $Box $name) -Value 'x'
-    }
-    [pscustomobject]@{ Name = $name; Result = $change.Label }
-}
-'@
-        $box = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'box') -Force).FullName
-        $script = @"
-`$env:JORSHELL_DATA_PATH = '$dataPath'
-`$env:JORSHELL_CONFIG_PATH = '$configPath'
-`$env:JORSHELL_ACTIONS_PATH = '$actionsPath'
-Import-Module '$((Join-Path $repoRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1'))'
-Start-JorShellServer -Port $port -Token '$token'
-"@
-        $scriptFile = Join-Path $TestDrive 'start-server.ps1'
-        Set-Content -LiteralPath $scriptFile -Value $script
-        $process = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile', '-NonInteractive', '-File', $scriptFile -PassThru -WindowStyle Hidden `
-            -RedirectStandardOutput (Join-Path $TestDrive 'server.out') -RedirectStandardError (Join-Path $TestDrive 'server.err')
-
-        $ready = $false
-        foreach ($attempt in 1..60) {
-            try {
-                $null = Invoke-WebRequest -Uri "$baseUrl/api/health" -Headers @{ 'X-JorShell-Token' = $token } -TimeoutSec 1
-                $ready = $true
-                break
-            }
-            catch {
-                Start-Sleep -Milliseconds 500
-            }
-        }
-        if (-not $ready) {
-            throw "Testserver startte niet: $(Get-Content -LiteralPath (Join-Path $TestDrive 'server.err') -Raw)"
-        }
-
-        function Invoke-Probe([string]$Path, [hashtable]$Headers = @{}) {
-            Invoke-WebRequest -Uri "$baseUrl$Path" -Headers $Headers -SkipHttpErrorCheck -MaximumRedirection 0 -TimeoutSec 5
-        }
-
-        function Invoke-Api([string]$Method, [string]$Path, $Body, [switch]$NoCsrfHeader) {
-            $headers = @{ 'X-JorShell-Token' = $token }
-            if (-not $NoCsrfHeader) { $headers['X-Requested-With'] = 'JorShell' }
-            $request = @{ Uri = "$baseUrl$Path"; Method = $Method; Headers = $headers; SkipHttpErrorCheck = $true; TimeoutSec = 60 }
-            if ($null -ne $Body) {
-                $request.Body = [System.Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 10))
-                $request.ContentType = 'application/json; charset=utf-8'
-            }
-            $response = Invoke-WebRequest @request
-            $content = if ($response.Content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($response.Content) } else { $response.Content }
-            [pscustomobject]@{ Status = [int]$response.StatusCode; Json = if ($content) { $content | ConvertFrom-Json } else { $null } }
-        }
-
-        # Reads a Server-Sent Events stream until the server closes it.
-        function Read-Sse([string]$Path) {
-            $client = [System.Net.Http.HttpClient]::new()
-            $client.Timeout = [timespan]::FromSeconds(60)
-            try {
-                $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, "$baseUrl$Path")
-                $request.Headers.Add('X-JorShell-Token', $token)
-                $request.Headers.Add('Accept', 'text/event-stream')
-                $response = $client.SendAsync($request).GetAwaiter().GetResult()
-                $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
-            }
-            finally {
-                $client.Dispose()
-            }
-        }
-
-        $tenantBody = @{
-            id            = 'contoso-test'
-            displayName   = 'Contoso (test)'
-            tenantId      = '11111111-2222-3333-4444-555555555555'
-            primaryDomain = 'contoso.example'
-            initialDomain = 'contosotest.onmicrosoft.com'
-            accentColor   = '#3B82F6'
-            isHybrid      = $false
-        }
+        . (Join-Path $PSScriptRoot 'support' 'JorTestServer.ps1')
+        $environment = Initialize-JorTestEnvironment -Path $TestDrive
+        $server = Open-JorTestServer -Environment $environment
+        $port = $server.Port
+        $token = $server.Token
+        $baseUrl = $server.BaseUrl
+        $dataPath = $environment.DataPath
+        $configPath = $environment.ConfigPath
+        $box = $environment.Box
+        $tenantBody = Get-JorTestTenantBody
     }
 
     AfterAll {
-        if ($process -and -not $process.HasExited) {
-            Stop-Process -Id $process.Id -Force
-        }
+        Close-JorTestServer -Server $server
     }
 
     It 'answers /api/health with the token header' {
