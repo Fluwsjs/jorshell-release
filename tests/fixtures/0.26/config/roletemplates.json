@@ -1,0 +1,23 @@
+{
+  "tenants": {
+    "contoso-test": {
+      "defaults": {
+        "onboardingChecklist": [
+          "Laptop klaarzetten"
+        ],
+        "offboardingChecklist": [
+          "Laptop innemen"
+        ]
+      },
+      "profiles": [
+        {
+          "id": "verkoop",
+          "name": "Verkoop",
+          "checklist": [
+            "CRM-account aanvragen"
+          ]
+        }
+      ]
+    }
+  }
+}

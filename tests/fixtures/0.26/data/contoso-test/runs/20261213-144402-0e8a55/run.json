@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "runId": "20261213-144402-0e8a55",
+  "tenant": "contoso-test",
+  "tenantName": "Contoso (test)",
+  "tenantDomain": "contoso.example",
+  "tenantGuid": "11111111-2222-3333-4444-555555555555",
+  "action": "test.demo.rows",
+  "actionName": "Test test.demo.rows",
+  "product": "Entra ID",
+  "category": "Test",
+  "risk": "read",
+  "parameters": {
+    "Count": 2,
+    "SleepSeconds": 0
+  },
+  "parametersHash": "ef392a83be69696e58c3c61bb2ce2a91fb347955b0e5e3308f2d66729c044d82",
+  "whatIf": false,
+  "previewRunId": null,
+  "changes": null,
+  "source": "web",
+  "authMode": "none",
+  "account": null,
+  "user": "PC01\\beheerder",
+  "computer": "PC01",
+  "status": "success",
+  "startedAt": "2026-12-13T14:44:03.0135030Z",
+  "finishedAt": "2026-12-13T14:44:05.3723321Z",
+  "durationMs": 1688,
+  "rowCount": 2,
+  "truncated": false,
+  "columns": [
+    "Name",
+    "Number"
+  ],
+  "defaultColumns": [],
+  "files": [],
+  "error": null,
+  "ownerPid": 18996,
+  "ownerStartTicks": 639327698217035950
+}

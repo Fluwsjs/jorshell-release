@@ -1,0 +1,781 @@
+{
+  "schema": 1,
+  "id": "2026-12-13_154453",
+  "version": "0.26.0",
+  "tenant": {
+    "id": "contoso-test",
+    "displayName": "Contoso <Test>",
+    "tenantId": "22222222-2222-2222-2222-222222222222",
+    "primaryDomain": "contoso.example"
+  },
+  "startedAt": "2026-12-13T14:44:53.0040339Z",
+  "finishedAt": "2026-12-13T14:44:54.7328791Z",
+  "durationMs": 1730,
+  "user": "PC01\\beheerder",
+  "computer": "PC01",
+  "account": "app 11111111-1111-1111-1111-111111111111 (JorShell-Reader)",
+  "runId": null,
+  "partial": false,
+  "categories": [
+    "Identiteit",
+    "Conditional Access",
+    "Apps",
+    "Licenties",
+    "Exchange",
+    "Intune",
+    "SharePoint",
+    "Overig"
+  ],
+  "features": {
+    "Intune": true,
+    "EntraP1": true,
+    "EntraP2": false
+  },
+  "exchange": false,
+  "settings": {
+    "globalAdminMax": 4,
+    "globalAdminMin": 2,
+    "minMacOSVersion": "15.0",
+    "maxAffectedObjects": 500,
+    "minWindowsBuild": 26100,
+    "breakGlassPattern": "break.?glass|emergency|noodaccount|nood-?toegang",
+    "credentialWarningDays": 30,
+    "guestInactiveDays": 90,
+    "inactiveDays": 90,
+    "highRiskPermissions": [
+      "Directory.ReadWrite.All",
+      "RoleManagement.ReadWrite.Directory",
+      "AppRoleAssignment.ReadWrite.All",
+      "Application.ReadWrite.All",
+      "User.ReadWrite.All",
+      "Group.ReadWrite.All",
+      "GroupMember.ReadWrite.All",
+      "Mail.ReadWrite",
+      "Mail.Send",
+      "MailboxSettings.ReadWrite",
+      "Files.ReadWrite.All",
+      "Sites.ReadWrite.All",
+      "Sites.FullControl.All",
+      "Policy.ReadWrite.ConditionalAccess",
+      "UserAuthenticationMethod.ReadWrite.All",
+      "DeviceManagementManagedDevices.PrivilegedOperations.All",
+      "full_access_as_app"
+    ],
+    "deviceStaleDays": 30,
+    "minAndroidVersion": "14.0",
+    "secureScoreTarget": 60,
+    "syncMaxHours": 3,
+    "complianceTarget": 95,
+    "minIOSVersion": "18.0"
+  },
+  "summary": {
+    "score": 53,
+    "counts": {
+      "Pass": 11,
+      "Fail": 7,
+      "Warning": 18,
+      "NotApplicable": 9,
+      "Error": 0
+    },
+    "categories": [
+      {
+        "key": "identity",
+        "name": "Identiteit",
+        "score": 47,
+        "counts": {
+          "Pass": 4,
+          "Fail": 2,
+          "Warning": 3,
+          "NotApplicable": 1,
+          "Error": 0
+        }
+      },
+      {
+        "key": "conditional-access",
+        "name": "Conditional Access",
+        "score": 86,
+        "counts": {
+          "Pass": 3,
+          "Fail": 0,
+          "Warning": 2,
+          "NotApplicable": 1,
+          "Error": 0
+        }
+      },
+      {
+        "key": "apps",
+        "name": "Apps",
+        "score": 38,
+        "counts": {
+          "Pass": 0,
+          "Fail": 1,
+          "Warning": 4,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "licenses",
+        "name": "Licenties",
+        "score": 50,
+        "counts": {
+          "Pass": 0,
+          "Fail": 0,
+          "Warning": 3,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "exchange",
+        "name": "Exchange",
+        "score": 62,
+        "counts": {
+          "Pass": 1,
+          "Fail": 1,
+          "Warning": 0,
+          "NotApplicable": 6,
+          "Error": 0
+        }
+      },
+      {
+        "key": "intune",
+        "name": "Intune",
+        "score": 46,
+        "counts": {
+          "Pass": 2,
+          "Fail": 2,
+          "Warning": 3,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "sharepoint",
+        "name": "SharePoint",
+        "score": 57,
+        "counts": {
+          "Pass": 1,
+          "Fail": 0,
+          "Warning": 2,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "other",
+        "name": "Overig",
+        "score": 0,
+        "counts": {
+          "Pass": 0,
+          "Fail": 1,
+          "Warning": 1,
+          "NotApplicable": 1,
+          "Error": 0
+        }
+      }
+    ]
+  },
+  "comparison": null,
+  "findings": [
+    {
+      "id": "ID-01",
+      "category": "Identiteit",
+      "title": "MFA-registratie van gebruikers",
+      "severity": "High",
+      "status": "Fail",
+      "detail": "66% van de 3 actieve gebruikers heeft MFA geregistreerd; 1 niet.",
+      "recommendation": "Laat alle gebruikers MFA registreren, bij voorkeur de Microsoft Authenticator of een passkey. Dwing dit af met een registratiecampagne of een Conditional Access-beleid.",
+      "affectedObjects": [
+        "Anna Admin (anna@contoso.example)"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/authentication/howto-mfa-getstarted"
+    },
+    {
+      "id": "ID-02",
+      "category": "Identiteit",
+      "title": "Beheerders zonder MFA",
+      "severity": "Critical",
+      "status": "Fail",
+      "detail": "1 van de 2 beheerders heeft geen MFA-methode geregistreerd.",
+      "recommendation": "Laat iedere beheerder direct MFA registreren en dwing MFA af voor beheerrollen. Een beheerder zonder MFA is het grootste risico op overname van de tenant.",
+      "affectedObjects": [
+        "Anna Admin (anna@contoso.example): Global Administrator"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/policy-old-require-mfa-admin"
+    },
+    {
+      "id": "ID-03",
+      "category": "Identiteit",
+      "title": "Beheerders zonder phishingbestendige methode",
+      "severity": "Medium",
+      "status": "Warning",
+      "detail": "1 van de 2 beheerders heeft geen phishingbestendige methode.",
+      "recommendation": "Geef beheerders een phishingbestendige methode (passkey/FIDO2, Windows Hello for Business of certificaat) en vereis die met een authenticatiesterkte in Conditional Access.",
+      "affectedObjects": [
+        "Anna Admin (anna@contoso.example): Global Administrator"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/authentication/concept-authentication-strengths"
+    },
+    {
+      "id": "ID-04",
+      "category": "Identiteit",
+      "title": "Aantal Global Administrators",
+      "severity": "High",
+      "status": "Pass",
+      "detail": "2 Global Administrator(s), actief of in aanmerking (PIM).",
+      "recommendation": "Houd 2 tot 4 Global Administrators aan, inclusief break-glass-accounts. Geef anderen een beperktere rol (bijvoorbeeld User of Exchange Administrator).",
+      "affectedObjects": [
+        "Anna Admin (anna@contoso.example)",
+        "Break Glass 1 (breakglass1@contoso.example)"
+      ],
+      "affectedCount": 2,
+      "reference": "https://learn.microsoft.com/entra/identity/role-based-access-control/best-practices"
+    },
+    {
+      "id": "ID-05",
+      "category": "Identiteit",
+      "title": "Permanente beheerrollen (zonder PIM)",
+      "severity": "Medium",
+      "status": "NotApplicable",
+      "detail": "Vereist Microsoft Entra ID P2; deze tenant heeft die licentie niet.",
+      "recommendation": "Maak beheerrollen \"in aanmerking\" in Privileged Identity Management, zodat beheerders ze alleen tijdelijk en met MFA activeren. Alleen break-glass-accounts blijven permanent.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/entra/id-governance/privileged-identity-management/pim-configure"
+    },
+    {
+      "id": "ID-06",
+      "category": "Identiteit",
+      "title": "Break-glass-accounts",
+      "severity": "Medium",
+      "status": "Pass",
+      "detail": "1 break-glass-account(s) herkend, cloud-only.",
+      "recommendation": "Maak twee cloud-only noodaccounts (break-glass) met Global Administrator, een sterke phishingbestendige methode, uitgesloten van Conditional Access en met een melding bij elke aanmelding.",
+      "affectedObjects": [
+        "Break Glass 1 (breakglass1@contoso.example): Global Administrator"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/role-based-access-control/security-emergency-access"
+    },
+    {
+      "id": "ID-07",
+      "category": "Identiteit",
+      "title": "Inactieve gebruikers",
+      "severity": "Medium",
+      "status": "Warning",
+      "detail": "1 ingeschakelde gebruiker(s) zonder aanmelding in de laatste 90 dagen (gedeelde mailboxen en serviceaccounts kunnen hiertussen staan).",
+      "recommendation": "Schakel inactieve accounts uit en verwijder ze na controle; ontneem ze licenties. Overweeg toegangsbeoordelingen voor accounts zonder eigenaar.",
+      "affectedObjects": [
+        "<b>Oud</b> (oud@contoso.example): laatst aangemeld nooit"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/monitoring-health/howto-manage-inactive-user-accounts"
+    },
+    {
+      "id": "ID-08",
+      "category": "Identiteit",
+      "title": "Gastgebruikers",
+      "severity": "Info",
+      "status": "Pass",
+      "detail": "1 gastgebruiker(s), waarvan 1 ingeschakeld.",
+      "recommendation": "",
+      "affectedObjects": [
+        "Gast (gast#EXT#@contoso.example)"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/external-id/external-identities-overview"
+    },
+    {
+      "id": "ID-09",
+      "category": "Identiteit",
+      "title": "Inactieve gastgebruikers",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "1 gast(en) zonder aanmelding in de laatste 90 dagen.",
+      "recommendation": "Verwijder gasten die de tenant niet meer gebruiken, of laat eigenaren ze periodiek beoordelen met toegangsbeoordelingen.",
+      "affectedObjects": [
+        "Gast (gast#EXT#@contoso.example): laatst aangemeld nooit"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/id-governance/access-reviews-external-users"
+    },
+    {
+      "id": "ID-10",
+      "category": "Identiteit",
+      "title": "Security defaults of Conditional Access",
+      "severity": "High",
+      "status": "Pass",
+      "detail": "Security defaults staan uit; 1 Conditional Access-beleid(sregel)s staan aan (zie Conditional Access).",
+      "recommendation": "",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/entra/fundamentals/security-defaults"
+    },
+    {
+      "id": "CA-01",
+      "category": "Conditional Access",
+      "title": "Overzicht Conditional Access-beleid",
+      "severity": "Info",
+      "status": "Pass",
+      "detail": "2 beleid(sregel)s: 1 aan, 1 alleen rapporteren, 0 uit.",
+      "recommendation": "",
+      "affectedObjects": [
+        "Legacy blokkeren [Alleen rapporteren] - voor: iedereen; apps: iedereen; clients: exchangeActiveSync, other; vereist: blokkeren",
+        "MFA iedereen [Aan] - voor: iedereen; behalve: Break Glass 1 (breakglass1@contoso.example); apps: iedereen; vereist: MFA"
+      ],
+      "affectedCount": 2,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/overview"
+    },
+    {
+      "id": "CA-02",
+      "category": "Conditional Access",
+      "title": "MFA voor alle gebruikers",
+      "severity": "High",
+      "status": "Pass",
+      "detail": "MFA voor alle gebruikers wordt afgedwongen door: MFA iedereen.",
+      "recommendation": "Maak een beleid voor alle gebruikers en alle cloud-apps dat MFA (of een authenticatiesterkte) vereist; sluit alleen de break-glass-accounts uit.",
+      "affectedObjects": [
+        "MFA iedereen [Aan] - voor: iedereen; behalve: Break Glass 1 (breakglass1@contoso.example); apps: iedereen; vereist: MFA"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/policy-all-users-mfa-strength"
+    },
+    {
+      "id": "CA-03",
+      "category": "Conditional Access",
+      "title": "Legacy-authenticatie blokkeren",
+      "severity": "High",
+      "status": "Warning",
+      "detail": "het blokkeren van legacy-authenticatie staat alleen in rapportagemodus: Legacy blokkeren. Het wordt nog niet afgedwongen.",
+      "recommendation": "Maak een beleid voor alle gebruikers dat de clients \"Exchange ActiveSync\" en \"Andere clients\" blokkeert. Legacy-protocollen kunnen geen MFA en zijn het doelwit van password spraying.",
+      "affectedObjects": [
+        "Legacy blokkeren [Alleen rapporteren] - voor: iedereen; apps: iedereen; clients: exchangeActiveSync, other; vereist: blokkeren"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/policy-block-legacy-authentication"
+    },
+    {
+      "id": "CA-04",
+      "category": "Conditional Access",
+      "title": "MFA voor beheerders",
+      "severity": "Critical",
+      "status": "Pass",
+      "detail": "MFA voor beheerders wordt afgedwongen door: MFA iedereen.",
+      "recommendation": "Maak een beleid voor de beheerrollen (minimaal Global, Privileged Role, Security, Exchange, SharePoint, User en Conditional Access Administrator) dat een phishingbestendige authenticatiesterkte vereist.",
+      "affectedObjects": [
+        "MFA iedereen [Aan] - voor: iedereen; behalve: Break Glass 1 (breakglass1@contoso.example); apps: iedereen; vereist: MFA"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/policy-admin-phish-resistant-mfa"
+    },
+    {
+      "id": "CA-05",
+      "category": "Conditional Access",
+      "title": "Risicogebaseerd beleid",
+      "severity": "Medium",
+      "status": "NotApplicable",
+      "detail": "Vereist Microsoft Entra ID P2; deze tenant heeft die licentie niet.",
+      "recommendation": "Maak beleid op aanmeldrisico (MFA bij gemiddeld en hoog) en op gebruikersrisico (veilige wachtwoordwijziging bij hoog) met Entra ID Protection.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/policy-risk-based-sign-in"
+    },
+    {
+      "id": "CA-06",
+      "category": "Conditional Access",
+      "title": "Beleid in rapportagemodus",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "1 beleid(sregel)s alleen in rapportagemodus: die worden niet afgedwongen.",
+      "recommendation": "Beoordeel in de Conditional Access-inzichten de impact van beleid in rapportagemodus en zet het aan, of verwijder het als het niet meer nodig is.",
+      "affectedObjects": [
+        "Legacy blokkeren [Alleen rapporteren] - voor: iedereen; apps: iedereen; clients: exchangeActiveSync, other; vereist: blokkeren"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/conditional-access/concept-conditional-access-report-only"
+    },
+    {
+      "id": "APP-01",
+      "category": "Apps",
+      "title": "Verlopen geheimen en certificaten van apps",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "1 verlopen geheim(en) of certificaat/certificaten.",
+      "recommendation": "Verwijder verlopen geheimen en certificaten uit de app-registraties. Werkt de app nog, vervang het geheim dan door een certificaat of een managed identity.",
+      "affectedObjects": [
+        "Oude koppeling (app-1): geheim 'geheim', verloopt 2025-01-01"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity-platform/how-to-add-credentials"
+    },
+    {
+      "id": "APP-02",
+      "category": "Apps",
+      "title": "Geheimen en certificaten die binnenkort verlopen",
+      "severity": "Medium",
+      "status": "Warning",
+      "detail": "1 geheim(en) of certificaat/certificaten verlopen binnen 30 dagen.",
+      "recommendation": "Vervang deze geheimen en certificaten voordat ze verlopen; anders stoppen de koppelingen die ze gebruiken.",
+      "affectedObjects": [
+        "Boekhouding (app-2): certificaat 'cert', verloopt 2026-12-23"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity-platform/how-to-add-credentials"
+    },
+    {
+      "id": "APP-03",
+      "category": "Apps",
+      "title": "Apps met vergaande rechten",
+      "severity": "High",
+      "status": "Warning",
+      "detail": "1 app(s) met vergaande toepassingsrechten (zonder aangemelde gebruiker). Ook de eigen beheer-apps, zoals JorShell-Operator, staan hiertussen.",
+      "recommendation": "Controleer of iedere app deze toepassingsrechten echt nodig heeft, wie de eigenaar is en of de rechten kleiner kunnen (bijvoorbeeld Sites.Selected of RBAC for Applications in Exchange).",
+      "affectedObjects": [
+        "Sync-tool: Directory.ReadWrite.All (Microsoft Graph)"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/enterprise-apps/manage-application-permissions"
+    },
+    {
+      "id": "APP-04",
+      "category": "Apps",
+      "title": "Toestemming door gebruikers voor apps",
+      "severity": "Medium",
+      "status": "Fail",
+      "detail": "Gebruikers mogen zelf toestemming geven aan iedere app, voor alle rechten die de app vraagt (illegal consent grant).",
+      "recommendation": "Sta gebruikers alleen toestemming toe voor apps van geverifieerde uitgevers met weinig rechten, of helemaal niet, en zet de werkstroom voor beheerderstoestemming aan.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/entra/identity/enterprise-apps/configure-user-consent"
+    },
+    {
+      "id": "APP-05",
+      "category": "Apps",
+      "title": "Gebruikers mogen apps registreren",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "Iedere gebruiker mag app-registraties maken.",
+      "recommendation": "Zet \"Gebruikers kunnen toepassingen registreren\" uit en geef de rol Application Developer aan wie dat nodig heeft.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/entra/identity/role-based-access-control/delegate-app-roles"
+    },
+    {
+      "id": "LIC-01",
+      "category": "Licenties",
+      "title": "Ongebruikte licenties",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "2 betaalde licentie(s) niet toegewezen.",
+      "recommendation": "Verlaag bij de volgende verlenging het aantal licenties, of wijs ze toe. Proef- en gratis abonnementen zijn niet meegeteld.",
+      "affectedObjects": [
+        "SPB: 3 van 5 in gebruik"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/microsoft-365/commerce/licenses/buy-licenses"
+    },
+    {
+      "id": "LIC-02",
+      "category": "Licenties",
+      "title": "Licenties op uitgeschakelde accounts",
+      "severity": "Medium",
+      "status": "Warning",
+      "detail": "1 uitgeschakeld(e) account(s) met een licentie (1 licentie(s)).",
+      "recommendation": "Haal licenties weg bij uitgeschakelde accounts. Uitzondering: gedeelde mailboxen boven 50 GB of met archief en accounts in een bewaarperiode hebben er soms een nodig.",
+      "affectedObjects": [
+        "Uit Dienst (uit@contoso.example): SPB"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/microsoft-365/admin/manage/remove-licenses-from-users"
+    },
+    {
+      "id": "LIC-03",
+      "category": "Licenties",
+      "title": "Licenties van gebruikers die zich niet aanmelden",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "1 van de 2 gelicentieerde gebruikers meldde zich de laatste 90 dagen niet aan.",
+      "recommendation": "Ga na of deze gebruikers hun licentie nog nodig hebben; haal hem anders weg of schakel het account uit.",
+      "affectedObjects": [
+        "<b>Oud</b> (oud@contoso.example): laatst aangemeld nooit"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/entra/identity/monitoring-health/howto-manage-inactive-user-accounts"
+    },
+    {
+      "id": "EXO-01",
+      "category": "Exchange",
+      "title": "Mailboxen die extern doorsturen",
+      "severity": "High",
+      "status": "NotApplicable",
+      "detail": "Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.",
+      "recommendation": "Controleer iedere externe doorsturing met de eigenaar en verwijder wat niet zakelijk nodig is. Externe doorsturing is een bekend kanaal voor datalekken na accountovername.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/defender-office-365/outbound-spam-protection-about"
+    },
+    {
+      "id": "EXO-02",
+      "category": "Exchange",
+      "title": "Transportregels die extern doorsturen",
+      "severity": "High",
+      "status": "NotApplicable",
+      "detail": "Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.",
+      "recommendation": "Controleer transportregels die berichten naar externe adressen omleiden of kopiëren; verwijder ze of beperk ze tot wat aantoonbaar nodig is.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/exchange/security-and-compliance/mail-flow-rules/mail-flow-rules"
+    },
+    {
+      "id": "EXO-03",
+      "category": "Exchange",
+      "title": "Automatisch extern doorsturen (uitgaand spambeleid)",
+      "severity": "Medium",
+      "status": "NotApplicable",
+      "detail": "Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.",
+      "recommendation": "Zet automatisch doorsturen in het uitgaande spambeleid op \"Uit\" en sta het alleen toe voor wie het nodig heeft, met een apart beleid.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/defender-office-365/outbound-spam-protection-about"
+    },
+    {
+      "id": "EXO-04",
+      "category": "Exchange",
+      "title": "Mailboxauditing",
+      "severity": "Medium",
+      "status": "NotApplicable",
+      "detail": "Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.",
+      "recommendation": "Zet mailboxauditing aan op organisatieniveau (Set-OrganizationConfig -AuditDisabled $false) en op iedere mailbox; nodig om misbruik na een overname te onderzoeken.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/purview/audit-mailboxes"
+    },
+    {
+      "id": "EXO-05",
+      "category": "Exchange",
+      "title": "SPF per domein",
+      "severity": "High",
+      "status": "Pass",
+      "detail": "1 maildomein(en): 0 zonder geldig SPF, 0 met een zwak SPF.",
+      "recommendation": "Publiceer per maildomein één SPF-record dat eindigt op -all (of ~all), met include:spf.protection.outlook.com en alleen de diensten die namens het domein mailen.",
+      "affectedObjects": [
+        "contoso.example: in orde, v=spf1 include:spf.protection.outlook.com -all"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/defender-office-365/email-authentication-spf-configure"
+    },
+    {
+      "id": "EXO-06",
+      "category": "Exchange",
+      "title": "DKIM per domein",
+      "severity": "Medium",
+      "status": "NotApplicable",
+      "detail": "Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.",
+      "recommendation": "Publiceer de twee CNAME-records (selector1 en selector2) en zet DKIM-ondertekening aan per maildomein in Microsoft Defender.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/defender-office-365/email-authentication-dkim-configure"
+    },
+    {
+      "id": "EXO-07",
+      "category": "Exchange",
+      "title": "DMARC per domein",
+      "severity": "Medium",
+      "status": "Fail",
+      "detail": "1 maildomein(en): 1 zonder DMARC, 0 met p=none.",
+      "recommendation": "Publiceer per maildomein een DMARC-record (_dmarc) met rapportage (rua) en werk na controle van de rapporten toe naar p=quarantine of p=reject.",
+      "affectedObjects": [
+        "contoso.example: geen DMARC-record"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/defender-office-365/email-authentication-dmarc-configure"
+    },
+    {
+      "id": "EXO-08",
+      "category": "Exchange",
+      "title": "Gedeelde mailboxen waarmee je kunt aanmelden",
+      "severity": "Medium",
+      "status": "NotApplicable",
+      "detail": "Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.",
+      "recommendation": "Blokkeer aanmelden voor het account van iedere gedeelde mailbox; gebruikers openen de mailbox met hun eigen account en rechten.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/microsoft-365/admin/email/about-shared-mailboxes"
+    },
+    {
+      "id": "INT-01",
+      "category": "Intune",
+      "title": "Compliance van apparaten",
+      "severity": "High",
+      "status": "Fail",
+      "detail": "66% van de 3 apparaten is compliant (doel 95%).",
+      "recommendation": "Los de oorzaken van niet-compliant apparaten op en blokkeer toegang vanaf niet-compliant apparaten met Conditional Access (\"Compliant apparaat vereisen\").",
+      "affectedObjects": [
+        "PC-02 (Windows 10.0.19045.5000), oud@contoso.example: noncompliant"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/intune/intune-service/protect/device-compliance-get-started"
+    },
+    {
+      "id": "INT-02",
+      "category": "Intune",
+      "title": "Verouderde besturingssystemen",
+      "severity": "Medium",
+      "status": "Warning",
+      "detail": "2 van de 3 apparaten draait een verouderde versie (Windows onder build 26100, iOS onder 18.0, macOS onder 15.0, Android onder 14.0).",
+      "recommendation": "Werk deze apparaten bij naar een ondersteunde versie of vervang ze. Gebruik update-ringen of updatebeleid om ze bij te houden.",
+      "affectedObjects": [
+        "iPhone (iOS 17.5.1), anna@contoso.example: minimaal 18.0",
+        "PC-02 (Windows 10.0.19045.5000), oud@contoso.example: build 19045, minimaal 26100"
+      ],
+      "affectedCount": 2,
+      "reference": "https://learn.microsoft.com/windows/release-health/windows11-release-information"
+    },
+    {
+      "id": "INT-03",
+      "category": "Intune",
+      "title": "Apparaten die lang niet gezien zijn",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "1 apparaat/apparaten hebben langer dan 30 dagen niet gesynchroniseerd.",
+      "recommendation": "Ga na of deze apparaten nog in gebruik zijn; trek ze anders in of verwijder ze, en stel een opschoonregel in voor apparaten die lang niet inchecken.",
+      "affectedObjects": [
+        "PC-02 (Windows 10.0.19045.5000), oud@contoso.example: laatst gezien 2025-01-01"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/intune/intune-service/fundamentals/device-cleanup-rules"
+    },
+    {
+      "id": "INT-04",
+      "category": "Intune",
+      "title": "Autopilot-dekking",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "50% van de 2 zakelijke Windows-apparaten staat in Autopilot (1 Autopilot-registraties in totaal).",
+      "recommendation": "Registreer zakelijke Windows-apparaten in Windows Autopilot (via de leverancier of met de hardware-hash), zodat ze na een reset automatisch weer ingericht en beheerd worden.",
+      "affectedObjects": [
+        "PC-02 (Windows 10.0.19045.5000), oud@contoso.example: serienummer SN2"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/autopilot/overview"
+    },
+    {
+      "id": "INT-05",
+      "category": "Intune",
+      "title": "Basisbeleid BitLocker",
+      "severity": "High",
+      "status": "Pass",
+      "detail": "1 beleid voor BitLocker gevonden.",
+      "recommendation": "Maak een Endpoint Security-beleid voor schijfversleuteling (BitLocker) met sleutelback-up naar Entra ID en wijs het toe aan alle Windows-apparaten.",
+      "affectedObjects": [
+        "BitLocker (Endpoint Security)"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/intune/intune-service/protect/encrypt-devices"
+    },
+    {
+      "id": "INT-06",
+      "category": "Intune",
+      "title": "Basisbeleid Microsoft Defender Antivirus",
+      "severity": "High",
+      "status": "Fail",
+      "detail": "Geen Intune-beleid voor Defender Antivirus gevonden, terwijl er 2 Windows-apparaten zijn.",
+      "recommendation": "Maak een Endpoint Security-beleid voor antivirus (Microsoft Defender Antivirus) met realtime-bescherming, cloudbescherming en manipulatiebeveiliging, en wijs het toe.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/intune/intune-service/protect/endpoint-security-antivirus-policy"
+    },
+    {
+      "id": "INT-07",
+      "category": "Intune",
+      "title": "Update-ringen voor Windows",
+      "severity": "Medium",
+      "status": "Pass",
+      "detail": "1 beleid voor Windows Update gevonden.",
+      "recommendation": "Maak ten minste twee update-ringen (test en productie) voor Windows Update for Business en wijs ze toe aan alle Windows-apparaten.",
+      "affectedObjects": [
+        "Ring productie (Update-ring)"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/intune/intune-service/protect/windows-10-update-rings"
+    },
+    {
+      "id": "SPO-01",
+      "category": "SharePoint",
+      "title": "Extern delen (SharePoint en OneDrive)",
+      "severity": "High",
+      "status": "Warning",
+      "detail": "Tenantbreed extern delen: Iedereen (anonieme koppelingen). OneDrive kan niet ruimer staan dan SharePoint.",
+      "recommendation": "Beperk extern delen tot \"Nieuwe en bestaande gasten\", zodat elke externe zich moet aanmelden. Sta anonieme koppelingen alleen toe op losse sites die dat nodig hebben, met een vervaldatum.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off"
+    },
+    {
+      "id": "SPO-02",
+      "category": "SharePoint",
+      "title": "Delen beperkt tot bepaalde domeinen",
+      "severity": "Low",
+      "status": "Warning",
+      "detail": "Extern delen is met ieder domein toegestaan.",
+      "recommendation": "Overweeg extern delen te beperken tot de domeinen van vaste partners (lijst met toegestane domeinen), of blokkeer bekende ongewenste domeinen.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/sharepoint/restricted-domains-sharing"
+    },
+    {
+      "id": "SPO-03",
+      "category": "SharePoint",
+      "title": "Gasten mogen verder delen",
+      "severity": "Low",
+      "status": "Pass",
+      "detail": "Gasten mogen niet verder delen.",
+      "recommendation": "Zet uit dat gasten items die met hen gedeeld zijn opnieuw mogen delen.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off"
+    },
+    {
+      "id": "OTH-01",
+      "category": "Overig",
+      "title": "Microsoft Secure Score",
+      "severity": "Medium",
+      "status": "Fail",
+      "detail": "Secure Score 30 van 100 punten (30%, doel 60%). Berekend op 2026-12-11.",
+      "recommendation": "Werk de openstaande verbeteracties in het Microsoft Defender-portal af, te beginnen met de acties die de meeste punten opleveren.",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/defender-xdr/microsoft-secure-score"
+    },
+    {
+      "id": "OTH-02",
+      "category": "Overig",
+      "title": "Top openstaande Secure Score-aanbevelingen",
+      "severity": "Info",
+      "status": "Warning",
+      "detail": "1 openstaande verbeteractie(s); hieronder de tien die het meeste opleveren.",
+      "recommendation": "",
+      "affectedObjects": [
+        "Registreer MFA (+4,0 punten, Identity)"
+      ],
+      "affectedCount": 1,
+      "reference": "https://learn.microsoft.com/defender-xdr/microsoft-secure-score-improvement-actions"
+    },
+    {
+      "id": "OTH-03",
+      "category": "Overig",
+      "title": "Synchronisatie Entra Connect",
+      "severity": "High",
+      "status": "NotApplicable",
+      "detail": "Cloud-only tenant: synchronisatie met on-premises AD staat niet aan.",
+      "recommendation": "Controleer de Entra Connect- of Cloud Sync-server: draait de synchronisatieservice, zijn er fouten in Synchronization Service Manager, en is de versie nog ondersteund?",
+      "affectedObjects": [],
+      "affectedCount": 0,
+      "reference": "https://learn.microsoft.com/entra/identity/hybrid/connect/how-to-connect-health-sync"
+    }
+  ]
+}

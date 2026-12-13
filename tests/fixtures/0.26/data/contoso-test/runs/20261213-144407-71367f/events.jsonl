@@ -1,0 +1,9 @@
+{"timestamp":"2026-12-13T14:44:07.6377330Z","level":"Info","message":"Uitvoeren gestart: Bestanden wissen voor Contoso (test) (contoso.example)."}
+{"timestamp":"2026-12-13T14:44:07.6415521Z","level":"Info","message":"Op basis van preview 20261213-144405-fa735f, bevestigd door PC01\\beheerder."}
+{"timestamp":"2026-12-13T14:44:09.0622158Z","level":"Info","message":"Bestanden wissen voor Contoso (test) (contoso.example)."}
+{"timestamp":"2026-12-13T14:44:09.0842786Z","level":"Info","message":"Parameters: Names = a.txt, Box = C:\\JorShell\\box"}
+{"timestamp":"2026-12-13T14:44:09.0849670Z","level":"Warn","message":"Uitvoeren in Contoso (test): deze actie wijzigt de tenant (destructief)."}
+{"timestamp":"2026-12-13T14:44:09.0948005Z","level":"Info","message":"Alleen de 1 wijziging(en) uit de goedgekeurde preview worden uitgevoerd."}
+{"timestamp":"2026-12-13T14:44:09.1347679Z","level":"Info","message":"Uitgevoerd: Bestand maken: a.txt","change":{"target":"a.txt","operation":"Bestand maken","status":"done","error":null}}
+{"timestamp":"2026-12-13T14:44:09.1414062Z","level":"Info","message":"1 wijziging(en) uitgevoerd."}
+{"timestamp":"2026-12-13T14:44:09.1851063Z","level":"Info","message":"Gereed: 1 rij(en) in 1,5 s."}

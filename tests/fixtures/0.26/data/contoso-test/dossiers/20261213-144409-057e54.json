@@ -1,0 +1,31 @@
+{
+  "id": "20261213-144409-057e54",
+  "kind": "offboarding",
+  "name": "piet@contoso.example",
+  "user": "piet@contoso.example",
+  "date": "2027-01-31",
+  "roleTemplate": null,
+  "ticket": null,
+  "requestedBy": null,
+  "values": {
+    "User": "piet@contoso.example",
+    "LastWorkingDay": "2027-01-31"
+  },
+  "status": "planned",
+  "runs": [],
+  "tasks": [
+    {
+      "id": "8238a591",
+      "text": "Laptop innemen",
+      "due": null,
+      "action": null,
+      "values": null,
+      "done": false,
+      "doneAt": null,
+      "doneBy": null
+    }
+  ],
+  "createdAt": "2026-12-13T14:44:09.4369211Z",
+  "createdBy": "PC01\\beheerder",
+  "updatedAt": "2026-12-13T14:44:09.4568857Z"
+}

@@ -1,0 +1,9 @@
+{
+  "server": {
+    "port": 8765
+  },
+  "retention": {
+    "runDays": 120,
+    "offboardingDays": 730
+  }
+}

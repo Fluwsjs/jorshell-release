@@ -1,0 +1,7 @@
+{"timestamp":"2026-12-13T14:44:05.7049422Z","level":"Info","message":"Preview gestart: Bestanden wissen voor Contoso (test) (contoso.example)."}
+{"timestamp":"2026-12-13T14:44:07.1240130Z","level":"Info","message":"Bestanden wissen voor Contoso (test) (contoso.example)."}
+{"timestamp":"2026-12-13T14:44:07.1441350Z","level":"Info","message":"Parameters: Names = a.txt, Box = C:\\JorShell\\box"}
+{"timestamp":"2026-12-13T14:44:07.1449136Z","level":"Info","message":"WhatIf-preview: de actie leest alleen en plant haar wijzigingen. Er wordt niets gewijzigd."}
+{"timestamp":"2026-12-13T14:44:07.1870839Z","level":"Info","message":"Gepland: Bestand maken: a.txt","change":{"target":"a.txt","operation":"Bestand maken","status":"planned","error":null}}
+{"timestamp":"2026-12-13T14:44:07.1944639Z","level":"Info","message":"Preview: 1 wijziging(en) gepland. Er is niets gewijzigd."}
+{"timestamp":"2026-12-13T14:44:07.2496677Z","level":"Info","message":"Gereed: 1 rij(en) in 1,5 s."}

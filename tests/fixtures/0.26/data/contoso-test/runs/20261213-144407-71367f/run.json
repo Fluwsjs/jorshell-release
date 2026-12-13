@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "runId": "20261213-144407-71367f",
+  "tenant": "contoso-test",
+  "tenantName": "Contoso (test)",
+  "tenantDomain": "contoso.example",
+  "tenantGuid": "11111111-2222-3333-4444-555555555555",
+  "action": "test.files.wipe",
+  "actionName": "Bestanden wissen",
+  "product": "Entra ID",
+  "category": "Test",
+  "risk": "destructive",
+  "parameters": {
+    "Names": "a.txt",
+    "Box": "C:\\JorShell\\box"
+  },
+  "parametersHash": "1d42de82ddbecebc0a03f1750e8af11680e5d99e7339810f86d186209e4f2cf6",
+  "whatIf": false,
+  "previewRunId": "20261213-144405-fa735f",
+  "changes": {
+    "planned": 0,
+    "done": 1,
+    "skipped": 0,
+    "failed": 0,
+    "declined": 0
+  },
+  "source": "web",
+  "authMode": "none",
+  "account": null,
+  "user": "PC01\\beheerder",
+  "computer": "PC01",
+  "status": "success",
+  "startedAt": "2026-12-13T14:44:07.6214268Z",
+  "finishedAt": "2026-12-13T14:44:09.1877634Z",
+  "durationMs": 1542,
+  "rowCount": 1,
+  "truncated": false,
+  "columns": [
+    "Name",
+    "Result"
+  ],
+  "defaultColumns": [],
+  "files": [],
+  "error": null,
+  "ownerPid": 18996,
+  "ownerStartTicks": 639327698217035950
+}

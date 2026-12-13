@@ -1,0 +1,44 @@
+{
+  "id": "20261213-144341-c67224",
+  "kind": "onboarding",
+  "name": "Jan Jansen",
+  "user": null,
+  "date": "2027-01-04",
+  "roleTemplate": "verkoop",
+  "ticket": "INC-7",
+  "requestedBy": null,
+  "values": {
+    "LastName": "Jansen",
+    "FirstName": "Jan",
+    "StartDate": "2027-01-04",
+    "Ticket": "INC-7",
+    "RoleTemplate": "verkoop"
+  },
+  "status": "planned",
+  "runs": [],
+  "tasks": [
+    {
+      "id": "1868e302",
+      "text": "Laptop klaarzetten",
+      "due": null,
+      "action": null,
+      "values": null,
+      "done": false,
+      "doneAt": null,
+      "doneBy": null
+    },
+    {
+      "id": "f898b141",
+      "text": "CRM-account aanvragen",
+      "due": null,
+      "action": null,
+      "values": null,
+      "done": false,
+      "doneAt": null,
+      "doneBy": null
+    }
+  ],
+  "createdAt": "2026-12-13T14:43:41.6343657Z",
+  "createdBy": "PC01\\beheerder",
+  "updatedAt": "2026-12-13T14:43:41.6551907Z"
+}

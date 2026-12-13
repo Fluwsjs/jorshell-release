@@ -1,0 +1,120 @@
+{
+  "id": "2026-12-13_154453",
+  "tenant": "contoso-test",
+  "startedAt": "2026-12-13T14:44:53.0040339Z",
+  "finishedAt": "2026-12-13T14:44:54.7328791Z",
+  "durationMs": 1730,
+  "user": "PC01\\beheerder",
+  "account": "app 11111111-1111-1111-1111-111111111111 (JorShell-Reader)",
+  "runId": "",
+  "partial": false,
+  "summary": {
+    "score": 53,
+    "counts": {
+      "Pass": 11,
+      "Fail": 7,
+      "Warning": 18,
+      "NotApplicable": 9,
+      "Error": 0
+    },
+    "categories": [
+      {
+        "key": "identity",
+        "name": "Identiteit",
+        "score": 47,
+        "counts": {
+          "Pass": 4,
+          "Fail": 2,
+          "Warning": 3,
+          "NotApplicable": 1,
+          "Error": 0
+        }
+      },
+      {
+        "key": "conditional-access",
+        "name": "Conditional Access",
+        "score": 86,
+        "counts": {
+          "Pass": 3,
+          "Fail": 0,
+          "Warning": 2,
+          "NotApplicable": 1,
+          "Error": 0
+        }
+      },
+      {
+        "key": "apps",
+        "name": "Apps",
+        "score": 38,
+        "counts": {
+          "Pass": 0,
+          "Fail": 1,
+          "Warning": 4,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "licenses",
+        "name": "Licenties",
+        "score": 50,
+        "counts": {
+          "Pass": 0,
+          "Fail": 0,
+          "Warning": 3,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "exchange",
+        "name": "Exchange",
+        "score": 62,
+        "counts": {
+          "Pass": 1,
+          "Fail": 1,
+          "Warning": 0,
+          "NotApplicable": 6,
+          "Error": 0
+        }
+      },
+      {
+        "key": "intune",
+        "name": "Intune",
+        "score": 46,
+        "counts": {
+          "Pass": 2,
+          "Fail": 2,
+          "Warning": 3,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "sharepoint",
+        "name": "SharePoint",
+        "score": 57,
+        "counts": {
+          "Pass": 1,
+          "Fail": 0,
+          "Warning": 2,
+          "NotApplicable": 0,
+          "Error": 0
+        }
+      },
+      {
+        "key": "other",
+        "name": "Overig",
+        "score": 0,
+        "counts": {
+          "Pass": 0,
+          "Fail": 1,
+          "Warning": 1,
+          "NotApplicable": 1,
+          "Error": 0
+        }
+      }
+    ]
+  },
+  "comparison": null
+}

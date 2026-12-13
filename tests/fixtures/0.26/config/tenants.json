@@ -1,0 +1,44 @@
+{
+  "tenants": [
+    {
+      "id": "contoso-test",
+      "displayName": "Contoso (test)",
+      "tenantId": "11111111-2222-3333-4444-555555555555",
+      "primaryDomain": "contoso.example",
+      "initialDomain": "contosotest.onmicrosoft.com",
+      "accentColor": "#3B82F6",
+      "authMode": "delegated",
+      "signInAccount": null,
+      "isHybrid": false,
+      "apps": {
+        "reader": null,
+        "operator": null
+      },
+      "adServer": null,
+      "adCredentialSecretName": null,
+      "exchangeHybrid": false,
+      "exchangeServer": null,
+      "notes": null
+    },
+    {
+      "id": "fabrikam-test",
+      "displayName": "Fabrikam (test)",
+      "tenantId": "33333333-2222-3333-4444-555555555555",
+      "primaryDomain": "fabrikam.example",
+      "initialDomain": "fabrikamtest.onmicrosoft.com",
+      "accentColor": "#22C55E",
+      "authMode": "delegated",
+      "signInAccount": null,
+      "isHybrid": false,
+      "apps": {
+        "reader": null,
+        "operator": null
+      },
+      "adServer": null,
+      "adCredentialSecretName": null,
+      "exchangeHybrid": false,
+      "exchangeServer": null,
+      "notes": null
+    }
+  ]
+}
