@@ -209,7 +209,7 @@ function DossierCard({
                 <label
                   htmlFor={`task-${dossier.id}-${task.id}`}
                   className={cx(
-                    'min-w-0 flex-1 text-[13px] transition-colors duration-200',
+                    'min-w-0 flex-1 text-body transition-colors duration-200',
                     task.done ? 'text-muted line-through' : 'text-fg-2',
                   )}
                 >
@@ -242,14 +242,14 @@ function DossierCard({
             onChange={(event) => setText(event.target.value)}
             placeholder="Taak toevoegen"
             aria-label={`Taak toevoegen aan ${dossier.name}`}
-            className={cx(inputClass, 'h-8 text-[13px]')}
+            className={cx(inputClass, 'h-8 text-body')}
           />
           <input
             type="date"
             value={due}
             onChange={(event) => setDue(event.target.value)}
             aria-label="Datum van de taak (optioneel)"
-            className={cx(inputClass, 'h-8 text-[13px]')}
+            className={cx(inputClass, 'h-8 text-body')}
           />
           <button type="submit" disabled={!text.trim()} className={buttonClass.secondary}>
             <Plus className="size-3.5" aria-hidden="true" />
@@ -262,7 +262,7 @@ function DossierCard({
             <button
               type="button"
               onClick={onRemove}
-              className="h-7 rounded-md bg-risk-destructive px-2.5 text-xs font-medium text-on-accent disabled:opacity-50"
+              className="h-7 rounded-md bg-risk-destructive px-2.5 text-xs font-medium text-on-risk disabled:opacity-50"
             >
               Verwijderen
             </button>

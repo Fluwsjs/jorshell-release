@@ -4,7 +4,8 @@ import { api } from '../api';
 import type { RunRecord } from '../types';
 import { formatDateTime } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
-import { buttonClass, RunStatusBadge } from './ui';
+import { cx } from '../lib/util';
+import { buttonClass, popoverClass, RunStatusBadge } from './ui';
 
 /** Checks more often while something runs. */
 const BUSY_MS = 3000;
@@ -92,7 +93,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
           onMouseLeave={() => setHolding(false)}
           onFocus={() => setHolding(true)}
           onBlur={() => setHolding(false)}
-          className="pop-in flex h-10 max-w-72 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 transition hover:bg-raised"
+          className="pop-in flex h-9 max-w-72 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 transition hover:border-line-strong hover:bg-raised"
         >
           <RunStatusBadge status={finished.run.status} />
           <span className="truncate text-xs text-fg-2">{finishedName}</span>
@@ -110,12 +111,12 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
               if (!open) load();
               setOpen((value) => !value);
             }}
-            className="relative grid size-10 place-items-center rounded-lg border border-line text-fg-3 transition hover:bg-raised hover:text-fg"
+            className="relative grid size-9 place-items-center rounded-lg border border-line text-fg-3 transition hover:border-line-strong hover:bg-raised hover:text-fg"
           >
-            <Activity className="size-[18px] text-risk-change" strokeWidth={1.75} aria-hidden="true" />
+            <Activity className="size-4 text-risk-change" strokeWidth={1.75} aria-hidden="true" />
             <span
               key={runs.length}
-              className="pop absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-risk-change px-1 text-[11px] font-semibold text-on-accent"
+              className="pop absolute -top-1.5 -right-1.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-risk-change px-1 text-micro font-semibold text-on-risk ring-2 ring-panel"
             >
               {runs.length}
             </span>
@@ -125,14 +126,14 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
             <div
               role="dialog"
               aria-label="Lopende runs"
-              className="pop-in absolute top-full right-0 z-40 mt-1.5 w-[22rem] origin-top-right rounded-xl border border-line bg-card p-2 shadow-(--shadow-pop)"
+              className={cx(popoverClass, 'top-full right-0 mt-1.5 w-[22rem] origin-top-right p-2')}
             >
               <p className="eyebrow px-2 pt-1.5 pb-1">Lopende runs</p>
               <ul className="divide-y divide-line">
                 {runs.map((run) => (
                   <li key={run.runId} className="flex items-center gap-3 px-2 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-medium text-fg">
+                      <p className="truncate text-body font-medium text-fg">
                         {run.actionName}
                         {run.whatIf && <span className="font-normal text-preview"> · preview</span>}
                       </p>
@@ -162,7 +163,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
                           .catch(() => undefined)
                           .finally(load);
                       }}
-                      className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-risk-destructive transition enabled:hover:bg-risk-destructive/10 disabled:opacity-50"
+                      className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-risk-destructive transition enabled:hover:border-risk-destructive/40 enabled:hover:bg-risk-destructive/10 disabled:opacity-50"
                     >
                       <Square className="size-3.5" aria-hidden="true" />
                     </button>

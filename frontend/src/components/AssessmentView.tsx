@@ -46,16 +46,17 @@ interface Props {
 }
 
 export const SEVERITIES: Record<FindingSeverity, { label: string; className: string; rank: number }> = {
-  Critical: { label: 'Kritiek', className: 'bg-risk-destructive/15 text-risk-destructive', rank: 0 },
-  High: { label: 'Hoog', className: 'bg-risk-change/15 text-risk-change', rank: 1 },
-  Medium: { label: 'Gemiddeld', className: 'bg-accent/15 text-accent', rank: 2 },
+  // Critical is the only filled label, so it stands out at a glance; the rest are tints.
+  Critical: { label: 'Kritiek', className: 'bg-risk-destructive text-on-risk', rank: 0 },
+  High: { label: 'Hoog', className: 'bg-risk-destructive/15 text-risk-destructive', rank: 1 },
+  Medium: { label: 'Gemiddeld', className: 'bg-risk-change/15 text-risk-change', rank: 2 },
   Low: { label: 'Laag', className: 'bg-info/15 text-info', rank: 3 },
-  Info: { label: 'Info', className: 'bg-line text-fg-3', rank: 4 },
+  Info: { label: 'Info', className: 'bg-raised-2 text-fg-3', rank: 4 },
 };
 
 export const STATUSES: Record<FindingStatus, { label: string; icon: LucideIcon; className: string }> = {
   Fail: { label: 'Niet in orde', icon: CircleX, className: 'text-risk-destructive' },
-  Warning: { label: 'Aandachtspunt', icon: TriangleAlert, className: 'text-accent' },
+  Warning: { label: 'Aandachtspunt', icon: TriangleAlert, className: 'text-risk-change' },
   Pass: { label: 'In orde', icon: CircleCheck, className: 'text-risk-read' },
   NotApplicable: { label: 'Niet van toepassing', icon: CircleMinus, className: 'text-subtle' },
   Error: { label: 'Fout', icon: TriangleAlert, className: 'text-risk-destructive' },
@@ -232,7 +233,7 @@ function AssessmentList({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-fg">{shortDate.format(new Date(item.startedAt))}</span>
-                  <span className="block truncate text-[11px] text-subtle">
+                  <span className="block truncate text-meta text-subtle">
                     {item.summary.counts.Fail} niet in orde · {item.summary.counts.Warning} aandacht
                     {item.partial ? ' · deels' : ''}
                   </span>
@@ -337,7 +338,7 @@ function AssessmentReport({
             {assessment.version}
           </p>
           {(assessment.partial || !assessment.exchange) && (
-            <p className="mt-1 text-xs text-accent">
+            <p className="mt-1 text-xs text-risk-change">
               {assessment.partial ? `Gedeeltelijk: alleen ${assessment.categories.join(', ')}. ` : ''}
               {!assessment.exchange ? 'Exchange Online was niet verbonden; de Exchange-controles zijn niet uitgevoerd.' : ''}
             </p>
@@ -367,12 +368,12 @@ function AssessmentReport({
       {/* Scores */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
         <div className="rounded-lg border border-line bg-canvas p-3.5">
-          <div className="text-[11px] text-muted">Totaalscore</div>
+          <div className="text-meta text-muted">Totaalscore</div>
           <div className={cx('text-3xl font-semibold tabular-nums', scoreClass(assessment.summary.score))}>
             {assessment.summary.score === null ? '–' : `${assessment.summary.score}%`}
           </div>
           {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
-            <div className="text-[11px] text-muted">
+            <div className="text-meta text-muted">
               vorige keer {assessment.comparison.previousScore}% (
               {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
               {assessment.summary.score - assessment.comparison.previousScore})
@@ -381,14 +382,14 @@ function AssessmentReport({
         </div>
         {assessment.summary.categories.map((category) => (
           <div key={category.key} className="rounded-lg border border-line bg-canvas p-3.5">
-            <div className={cx('truncate text-[11px]', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
+            <div className={cx('truncate text-meta', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
             <div className={cx('text-xl font-semibold tabular-nums', scoreClass(category.score))}>
               {category.score === null ? '–' : `${category.score}%`}
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
               <div className={cx('grow-x h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
             </div>
-            <div className="mt-1.5 text-[11px] text-subtle">
+            <div className="mt-1.5 text-meta text-subtle">
               {category.score === null
                 ? 'Niet van toepassing'
                 : `${category.counts.Fail} niet in orde · ${category.counts.Warning} aandacht`}
@@ -411,7 +412,7 @@ function AssessmentReport({
                 <button
                   type="button"
                   onClick={() => showFinding(finding.id)}
-                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-[13px] transition hover:bg-raised"
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-body transition hover:bg-raised"
                 >
                   <span className="w-5 text-right text-xs text-subtle tabular-nums">{index + 1}</span>
                   <SeverityBadge severity={finding.severity} />
@@ -480,7 +481,7 @@ function AssessmentReport({
             .filter((group) => group.findings.length > 0)
             .map(({ category, findings }) => (
               <div key={category.key} className="mb-4">
-                <h4 className="mb-1.5 text-[13px] font-semibold text-fg-2">{category.name}</h4>
+                <h4 className="mb-1.5 text-body font-semibold text-fg-2">{category.name}</h4>
                 <ul className="divide-y divide-raised overflow-hidden rounded-lg border border-line bg-canvas">
                   {findings.map((finding) => (
                     <FindingRow key={finding.id} finding={finding} open={openIds.has(finding.id)} onToggle={() => toggle(finding.id)} />
@@ -498,7 +499,7 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
   const parts: { key: 'new' | 'resolved' | 'unchanged'; label: string; className: string }[] = [
     { key: 'new', label: 'Nieuw', className: 'text-risk-destructive' },
     { key: 'resolved', label: 'Opgelost', className: 'text-risk-read' },
-    { key: 'unchanged', label: 'Nog open', className: 'text-accent' },
+    { key: 'unchanged', label: 'Nog open', className: 'text-risk-change' },
   ];
   return (
     <div>
@@ -522,7 +523,7 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
                       onClick={() => onShow(item.id)}
                       className="flex w-full min-w-0 items-center gap-2 rounded px-1 py-0.5 text-left text-xs text-fg-2 hover:bg-raised"
                     >
-                      <span className="w-12 shrink-0 font-mono text-[11px] text-subtle">{item.id}</span>
+                      <span className="w-12 shrink-0 font-mono text-meta text-subtle">{item.id}</span>
                       <span className="truncate">{item.title}</span>
                       {item.affectedDelta !== 0 && part.key === 'unchanged' && (
                         <span
@@ -559,17 +560,14 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className={cx(
-          'flex w-full items-center gap-3 px-3 py-2 text-left text-[13px] transition',
-          open ? 'bg-raised' : 'hover:bg-raised/60',
-        )}
+        className={cx('flex w-full items-center gap-3 px-3 py-2 text-left text-body transition', open ? 'bg-raised' : 'hover:bg-raised/60')}
       >
         {open ? (
           <ChevronDown className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
         ) : (
           <ChevronRight className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
         )}
-        <span className="w-14 shrink-0 font-mono text-[11px] text-subtle">{finding.id}</span>
+        <span className="w-14 shrink-0 font-mono text-meta text-subtle">{finding.id}</span>
         <SeverityBadge severity={finding.severity} />
         <span className="min-w-0 flex-1 truncate text-fg">{finding.title}</span>
         {finding.affectedCount > 0 && <span className="shrink-0 text-xs text-subtle tabular-nums">{finding.affectedCount}</span>}
@@ -587,7 +585,7 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
           {finding.affectedObjects.length > 0 && (
             <div>
               <div className="mb-1 text-subtle">Objecten ({finding.affectedCount.toLocaleString('nl-NL')})</div>
-              <ul className="max-h-72 overflow-auto rounded-md border border-line bg-well px-2.5 py-1.5 font-mono text-[11px] leading-5 text-fg-3">
+              <ul className="max-h-72 overflow-auto rounded-md border border-line bg-well px-2.5 py-1.5 font-mono text-meta leading-5 text-fg-3">
                 {objects.map((item, index) => (
                   <li key={index} className="break-words">
                     {item}
@@ -627,9 +625,7 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
 export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
   const meta = SEVERITIES[severity] ?? SEVERITIES.Info;
   return (
-    <span className={cx('w-[4.5rem] shrink-0 rounded px-1.5 py-px text-center text-[11px] font-semibold', meta.className)}>
-      {meta.label}
-    </span>
+    <span className={cx('w-[4.5rem] shrink-0 rounded px-1.5 py-px text-center text-meta font-semibold', meta.className)}>{meta.label}</span>
   );
 }
 

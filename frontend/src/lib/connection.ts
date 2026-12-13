@@ -70,6 +70,20 @@ export function connectionState(tenant: Tenant, signIn: SignInControl): Connecti
   return services.includes('graph') && services.includes('exchange') ? 'connected' : 'partial';
 }
 
+/**
+ * A connection as a status dot (shape and color, see StatusDot), the same in the top bar pill and the
+ * tenant switcher: connected ok, partly connected a warning, not signed in an open ring, a failed
+ * sign-in an error, busy while signing in; with app registrations the result of the last test.
+ * An expired sign-in is removed by the server, so it shows as not signed in.
+ */
+export function connectionDot(tenant: Tenant, signIn: SignInControl): { status: CheckStatus; busy: boolean } {
+  const state = connectionState(tenant, signIn);
+  if (state === 'signing-in') return { status: 'untested', busy: true };
+  if (state === 'app') return { status: tenant.connection.overall, busy: false };
+  if (state === 'signed-out') return { status: signIn.error?.id === tenant.id ? 'error' : 'untested', busy: false };
+  return { status: state === 'connected' ? 'ok' : 'warning', busy: false };
+}
+
 export const CONNECTION_LABEL: Record<ConnectionState, string> = {
   app: 'App-registratie',
   'signing-in': 'Bezig met aanmelden',

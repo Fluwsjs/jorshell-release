@@ -4,7 +4,9 @@ import {
   BookOpen,
   Building2,
   CalendarCheck,
+  ChevronRight,
   CircleCheck,
+  CircleX,
   ClipboardCheck,
   CreditCard,
   Eye,
@@ -13,11 +15,23 @@ import {
   PencilLine,
   Play,
   Trash2,
+  TriangleAlert,
   UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../api';
-import type { ActionManifest, Assessment, AssessmentSummary, Dossier, ExpiringItem, Risk, RunRecord, Tenant, View } from '../types';
+import type {
+  ActionManifest,
+  Assessment,
+  AssessmentSummary,
+  Dossier,
+  ExpiringItem,
+  FindingStatus,
+  Risk,
+  RunRecord,
+  Tenant,
+  View,
+} from '../types';
 import { formatDate, formatDateTime } from '../lib/connection';
 import { actionIcon } from '../lib/products';
 import { cx, personName, safeColor } from '../lib/util';
@@ -25,7 +39,7 @@ import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
-import { Card, CardLink, PageContainer, RunStatusBadge, Stat, buttonClass } from './ui';
+import { Card, CardLink, CountUp, PageContainer, RunStatusBadge, Stat, buttonClass } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
 const COMMON_ACTIONS = ['entra.users.list', 'entra.users.password.reset', 'entra.users.signin.set', 'entra.users.authmethods.list'];
@@ -93,22 +107,29 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
   const weekRuns = runs.kind === 'ready' ? runs.value.filter((run) => Date.now() - Date.parse(run.startedAt) < WEEK_MS) : [];
   const weekFailed = weekRuns.filter((run) => run.status === 'failed').length;
   const weekChanges = weekRuns.filter((run) => run.risk !== 'read' && !run.whatIf && run.status === 'success').length;
-  const score = latest?.summary.score ?? null;
-  const previous = latest?.comparison?.previousScore ?? null;
-  const delta = score !== null && previous !== null ? score - previous : null;
   const loading = runs.kind === 'loading' || assessments.kind === 'loading';
   const open = dossiers.kind === 'ready' ? dossiers.value.filter((d) => d.status !== 'done') : [];
   const week = thisWeek(open);
 
   return (
-    <section aria-label="Start" className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
-      <PageContainer className="space-y-5 py-6">
+    <section aria-label="Start" className="@container flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
+      <PageContainer className="space-y-6 py-6">
         <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="mr-auto min-w-0">
-            <h1 className="text-title font-semibold tracking-tight text-fg">Start</h1>
-            <p className="mt-1 text-[13px] text-muted">
+            <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: safeColor(tenant.accentColor) }}
+                aria-hidden="true"
+              />
+              <span className="truncate font-medium text-fg-3">{tenant.displayName}</span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{tenant.primaryDomain}</span>
+            </p>
+            <h1 className="mt-1 text-title font-semibold tracking-tight text-fg">Start</h1>
+            <p className="mt-0.5 text-body text-muted">
               {assessments.kind === 'loading'
-                ? ' '
+                ? '\u00a0'
                 : latest
                   ? `Laatste assessment ${formatDate(latest.finishedAt)}, ${time(latest.finishedAt)} · door ${personName(latest.user)}`
                   : 'Nog geen assessment'}
@@ -128,41 +149,18 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           </div>
         </header>
 
-        {/* Five tiles fit 4 + 1 on a 1280 px screen: from there on, always five in a row. */}
-        <div
-          className={cx(
-            'stagger grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3',
-            hasWorkflows && 'min-[1280px]:grid-cols-5',
-          )}
-        >
-          <Stat
-            label="Beveiligingsscore"
-            value={loading ? '…' : (score ?? '–')}
-            unit={score !== null ? '/ 100' : undefined}
-            onClick={() => onView({ kind: 'assessments' })}
-            hint={
-              !latest ? (
-                'Nog geen assessment'
-              ) : delta === null ? (
-                'Eerste meting'
-              ) : delta === 0 ? (
-                `Gelijk sinds ${shortDate(latest.comparison!.previousAt)}`
-              ) : (
-                <span className={delta > 0 ? 'text-risk-read' : 'text-risk-destructive'}>
-                  {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} sinds {shortDate(latest.comparison!.previousAt)}
-                </span>
-              )
-            }
-          />
+        {/* The score has its own block below; these are the figures that call for work. */}
+        <div className={cx('stagger grid gap-3', hasWorkflows ? 'grid-cols-2 @3xl:grid-cols-4' : 'grid-cols-1 @xl:grid-cols-3')}>
           <Stat
             label={
               <>
-                <span className="size-2 shrink-0 rounded-full bg-risk-destructive" aria-hidden="true" />
+                <span className="size-2 shrink-0 rounded-[1px] bg-risk-destructive" aria-hidden="true" />
                 Niet in orde
               </>
             }
             value={loading ? '…' : latest ? latest.summary.counts.Fail : '–'}
             onClick={() => onView({ kind: 'assessments', status: ['Fail'] })}
+            title="Bevindingen van het laatste assessment die niet in orde zijn"
             hint={
               latest
                 ? `+${latest.summary.counts.Warning} ${latest.summary.counts.Warning === 1 ? 'aandachtspunt' : 'aandachtspunten'}`
@@ -193,39 +191,45 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           )}
         </div>
 
-        {/* Both columns end on one line: the assessment card stretches, the last card on the right takes the rest. */}
-        <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_372px]">
-          <Card title="Laatste assessment" action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}>
-            {assessments.kind === 'loading' ? (
-              <Loading />
-            ) : assessments.kind === 'error' ? (
-              <p className="text-xs text-risk-destructive">{assessments.message}</p>
-            ) : latest === null ? (
-              <EmptyState
-                compact
-                icon={ClipboardCheck}
-                title="Nog geen assessment"
-                action={
-                  onNewAssessment && (
-                    <button type="button" onClick={onNewAssessment} className={buttonClass.primary}>
-                      Nieuw assessment
-                    </button>
-                  )
-                }
-              >
-                Leest MFA, beheerders, Conditional Access, apps, Exchange en Intune, en wijzigt niets.
-              </EmptyState>
-            ) : (
-              <>
-                <AssessmentBreakdown summary={latest} onCategory={(category) => onView({ kind: 'assessments', status: [], category })} />
-                <TopFindings
-                  report={report}
-                  onFinding={(finding) => onView({ kind: 'assessments', finding })}
-                  onAll={() => onView({ kind: 'assessments', status: ['Fail', 'Warning'] })}
+        {/* Main column with the state of the tenant, a narrower column with what happens around it. */}
+        <div className="grid gap-5 @5xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <Card title="Beveiligingsstatus" action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}>
+              {assessments.kind === 'loading' ? (
+                <Loading />
+              ) : assessments.kind === 'error' ? (
+                <p className="text-xs text-risk-destructive">{assessments.message}</p>
+              ) : latest === null ? (
+                <EmptyState
+                  compact
+                  icon={ClipboardCheck}
+                  title="Nog geen assessment"
+                  action={
+                    onNewAssessment && (
+                      <button type="button" onClick={onNewAssessment} className={buttonClass.primary}>
+                        Nieuw assessment
+                      </button>
+                    )
+                  }
+                >
+                  Leest MFA, beheerders, Conditional Access, apps, Exchange en Intune, en wijzigt niets.
+                </EmptyState>
+              ) : (
+                <SecurityPosture
+                  summary={latest}
+                  onStatus={(status) => onView({ kind: 'assessments', status: [status] })}
+                  onCategory={(category) => onView({ kind: 'assessments', status: [], category })}
                 />
-              </>
+              )}
+            </Card>
+            {latest && (
+              <TopFindings
+                report={report}
+                onFinding={(finding) => onView({ kind: 'assessments', finding })}
+                onAll={() => onView({ kind: 'assessments', status: ['Fail', 'Warning'] })}
+              />
             )}
-          </Card>
+          </div>
 
           <div className="flex min-w-0 flex-col gap-5">
             <Card title="Recente runs" action={<CardLink onClick={() => onView({ kind: 'history' })}>Run-historie</CardLink>}>
@@ -239,7 +243,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                 </EmptyState>
               ) : (
                 <ul className="-mx-2">
-                  {runs.value.slice(0, 5).map((run) => (
+                  {runs.value.slice(0, 6).map((run) => (
                     <RunRow key={run.runId} run={run} onOpen={() => onOpenRun(run)} />
                   ))}
                 </ul>
@@ -271,7 +275,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                 )}
               </Card>
             )}
-            <Expiring tenant={tenant} className="flex-1" />
+            <Expiring tenant={tenant} />
           </div>
         </div>
 
@@ -347,9 +351,9 @@ function DossierRow({ item, onOpen }: { item: WeekItem; onOpen: () => void }) {
           {new Date(`${date}T00:00:00`).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' })}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] text-fg-2">{dossier.name}</span>
-          <span className="mt-1 flex items-center gap-1.5 text-[11px]">
-            <span className="rounded px-1.5 py-px text-[10px] font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
+          <span className="block truncate text-body text-fg-2">{dossier.name}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-meta">
+            <span className="rounded px-1.5 py-px text-micro font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
               {KIND_LABEL[dossier.kind]}
             </span>
             {late && <span className="font-medium text-risk-change">over datum</span>}
@@ -367,54 +371,151 @@ function Loading() {
   return <ListSkeleton rows={3} label="Laden…" className="py-1" />;
 }
 
-function AssessmentBreakdown({ summary, onCategory }: { summary: AssessmentSummary; onCategory: (name: string) => void }) {
-  const { Fail, Warning, Pass } = summary.summary.counts;
-  const total = Fail + Warning + Pass;
+const SCORE_TEXT = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' };
+
+/**
+ * The state of the tenant at a glance: the score with its change since the previous assessment, how
+ * the findings divide (each part opens those findings), and the score per category.
+ */
+function SecurityPosture({
+  summary,
+  onStatus,
+  onCategory,
+}: {
+  summary: AssessmentSummary;
+  onStatus: (status: FindingStatus) => void;
+  onCategory: (name: string) => void;
+}) {
+  const { score, counts } = summary.summary;
+  const total = counts.Fail + counts.Warning + counts.Pass;
+  const tone = scoreTone(score);
+  const comparison = summary.comparison;
+  const delta = score !== null && comparison?.previousScore != null ? score - comparison.previousScore : null;
   // Lowest score first; categories without applicable checks last.
   const categories = [...summary.summary.categories].sort((a, b) => (a.score ?? 101) - (b.score ?? 101));
-  const counts = `${Fail} niet in orde · ${Warning} aandacht · ${Pass} in orde`;
+  const parts = [
+    { status: 'Fail', label: 'Niet in orde', count: counts.Fail, bar: 'bg-risk-destructive', text: 'text-risk-destructive', icon: CircleX },
+    { status: 'Warning', label: 'Aandacht', count: counts.Warning, bar: 'bg-risk-change', text: 'text-risk-change', icon: TriangleAlert },
+    { status: 'Pass', label: 'In orde', count: counts.Pass, bar: 'bg-risk-read', text: 'text-risk-read', icon: CircleCheck },
+  ] as const;
+
   return (
     <div>
-      {total > 0 && (
-        <div className="grow-x flex h-2 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={counts}>
-          {Fail > 0 && <span className="bg-risk-destructive" style={{ width: `${(Fail / total) * 100}%` }} />}
-          {Warning > 0 && <span className="bg-risk-change" style={{ width: `${(Warning / total) * 100}%` }} />}
-          {Pass > 0 && <span className="bg-risk-read" style={{ width: `${(Pass / total) * 100}%` }} />}
+      <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+        <div className="min-w-40">
+          <p className="eyebrow">Beveiligingsscore</p>
+          <p className="mt-2 flex items-baseline gap-1.5">
+            <span className={cx('text-[40px] leading-none font-semibold tracking-tight tabular-nums', SCORE_TEXT[tone])}>
+              {score === null ? '–' : <CountUp value={score} />}
+            </span>
+            {score !== null && <span className="text-body text-muted">/ 100</span>}
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            {!comparison || delta === null ? (
+              'Eerste meting'
+            ) : delta === 0 ? (
+              `Gelijk sinds ${shortDate(comparison.previousAt)}`
+            ) : (
+              <span className={delta > 0 ? 'text-risk-read' : 'text-risk-destructive'}>
+                {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} sinds {shortDate(comparison.previousAt)}
+              </span>
+            )}
+          </p>
+          <p className="mt-0.5 text-xs text-subtle">
+            Gemeten {formatDate(summary.finishedAt)}, {time(summary.finishedAt)}
+            {summary.partial && ' · gedeeltelijk'}
+          </p>
         </div>
-      )}
-      <p className="mt-2 text-xs text-muted" aria-hidden="true">
-        <span className="text-risk-destructive">{Fail}</span> niet in orde · <span className="text-risk-change">{Warning}</span> aandacht ·{' '}
-        <span className="text-risk-read">{Pass}</span> in orde
-      </p>
-      <ul className="-mx-2 mt-4">
-        {categories.map((category) =>
-          category.score === null ? (
-            <li key={category.key} className="grid grid-cols-[minmax(0,11rem)_1fr_2.5rem] items-center gap-4 px-2 py-1.5 text-xs">
-              <span className="truncate text-subtle">{category.name}</span>
-              <span className="text-subtle">Niet van toepassing</span>
-              <span className="text-right text-subtle">—</span>
-            </li>
-          ) : (
-            <li key={category.key}>
-              <button
-                type="button"
-                onClick={() => onCategory(category.name)}
-                title={`Bevindingen van ${category.name}`}
-                className="grid w-full grid-cols-[minmax(0,11rem)_1fr_2.5rem] items-center gap-4 rounded-md px-2 py-1.5 text-left text-xs transition hover:bg-raised"
+
+        <div className="min-w-60 flex-1 space-y-5 pt-1">
+          {score !== null && (
+            <div>
+              <div className="mb-1.5 flex justify-between text-meta text-subtle">
+                <span>Score</span>
+                <span className="tabular-nums">{score} / 100</span>
+              </div>
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-raised-2"
+                role="progressbar"
+                aria-label="Beveiligingsscore"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={score}
               >
-                <span className="truncate text-fg-2">{category.name}</span>
-                <span className="h-1.5 overflow-hidden rounded-full bg-raised-2">
-                  <span
-                    className={cx('grow-x block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
-                    style={{ width: `${category.score}%` }}
-                  />
-                </span>
-                <span className="text-right font-medium text-fg-2 tabular-nums">{category.score}</span>
-              </button>
-            </li>
-          ),
-        )}
-      </ul>
+                <span className={cx('grow-x block h-full rounded-full', TONE_BAR[tone])} style={{ width: `${score}%` }} />
+              </div>
+            </div>
+          )}
+          {total > 0 && (
+            <div>
+              <div className="mb-1.5 flex justify-between text-meta text-subtle">
+                <span>Bevindingen</span>
+                <span className="tabular-nums">{total} controles</span>
+              </div>
+              <div
+                className="grow-x flex h-1.5 gap-0.5 overflow-hidden rounded-full"
+                role="img"
+                aria-label={parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ')}
+              >
+                {parts.map(
+                  (part) =>
+                    part.count > 0 && <span key={part.status} className={part.bar} style={{ width: `${(part.count / total) * 100}%` }} />,
+                )}
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {parts.map((part) => (
+                  <button
+                    key={part.status}
+                    type="button"
+                    onClick={() => onStatus(part.status)}
+                    title={`Bevindingen: ${part.label.toLowerCase()}`}
+                    className="flex min-w-0 items-center gap-2 rounded-md border border-line px-2.5 py-2 text-left transition hover:border-line-strong hover:bg-raised"
+                  >
+                    <part.icon className={cx('size-4 shrink-0', part.text)} aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block text-sm leading-tight font-semibold text-fg tabular-nums">{part.count}</span>
+                      <span className="block truncate text-meta text-muted">{part.label}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="eyebrow mb-1.5">Per categorie</p>
+        <ul className="-mx-2 grid gap-x-6 @2xl:grid-cols-2">
+          {categories.map((category) =>
+            category.score === null ? (
+              <li key={category.key} className="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 px-2 py-1.5 text-xs">
+                <span className="truncate text-subtle">{category.name}</span>
+                <span className="text-subtle">Niet van toepassing</span>
+                <span className="text-right text-subtle">—</span>
+              </li>
+            ) : (
+              <li key={category.key}>
+                <button
+                  type="button"
+                  onClick={() => onCategory(category.name)}
+                  title={`Bevindingen van ${category.name}`}
+                  className="grid w-full grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 rounded-md px-2 py-1.5 text-left text-xs transition hover:bg-raised"
+                >
+                  <span className="truncate text-fg-2">{category.name}</span>
+                  <span className="h-1.5 overflow-hidden rounded-full bg-raised-2">
+                    <span
+                      className={cx('grow-x block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
+                      style={{ width: `${category.score}%` }}
+                    />
+                  </span>
+                  <span className="text-right font-medium text-fg-2 tabular-nums">{category.score}</span>
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -441,49 +542,48 @@ function TopFindings({
           .slice(0, 5)
       : [];
   return (
-    <div className="mt-5 border-t border-line pt-4">
-      <h3 className="mb-1.5 text-xs font-semibold tracking-wider text-muted uppercase">Belangrijkste bevindingen</h3>
+    <Card
+      title="Belangrijkste bevindingen"
+      description="Open bevindingen, zwaarste eerst"
+      action={<CardLink onClick={onAll}>Alle bevindingen</CardLink>}
+    >
       {report.kind === 'loading' ? (
         <Loading />
       ) : report.kind === 'error' ? (
         <p className="text-xs text-risk-destructive">{report.message}</p>
       ) : top.length === 0 ? (
-        <p className="flex items-center gap-2 text-[13px] text-fg-3">
+        <p className="flex items-center gap-2 text-body text-fg-3">
           <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
           Geen openstaande bevindingen
         </p>
       ) : (
-        <>
-          <ul className="-mx-2">
-            {top.map((finding) => (
-              <li key={finding.id}>
-                <button
-                  type="button"
-                  onClick={() => onFinding(finding.id)}
-                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
-                >
-                  <SeverityBadge severity={finding.severity} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] text-fg-2" title={finding.title}>
-                      {finding.title}
-                    </span>
-                    <span className="block truncate text-[11px] text-subtle">{finding.category}</span>
+        <ul className="-mx-2 divide-y divide-line-subtle">
+          {top.map((finding) => (
+            <li key={finding.id}>
+              <button
+                type="button"
+                onClick={() => onFinding(finding.id)}
+                className="group flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
+              >
+                <SeverityBadge severity={finding.severity} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body text-fg-2 group-hover:text-fg" title={finding.title}>
+                    {finding.title}
                   </span>
-                  {finding.affectedCount > 0 && (
-                    <span className="shrink-0 text-xs text-muted tabular-nums">
-                      {finding.affectedCount.toLocaleString('nl-NL')} {finding.affectedCount === 1 ? 'object' : 'objecten'}
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-1 flex justify-end">
-            <CardLink onClick={onAll}>Alle bevindingen</CardLink>
-          </div>
-        </>
+                  <span className="block truncate text-meta text-subtle">{finding.category}</span>
+                </span>
+                {finding.affectedCount > 0 && (
+                  <span className="shrink-0 text-xs text-muted tabular-nums">
+                    {finding.affectedCount.toLocaleString('nl-NL')} {finding.affectedCount === 1 ? 'object' : 'objecten'}
+                  </span>
+                )}
+                <ChevronRight className="size-4 shrink-0 text-subtle transition group-hover:text-fg-3" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -503,23 +603,18 @@ function RunRow({ run, onOpen }: { run: RunRecord; onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         title={run.actionName}
-        className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
+        className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-raised"
       >
-        <span className={cx('mt-0.5 grid size-7 shrink-0 place-items-center rounded-md', kind.tile)}>
+        <span className={cx('grid size-7 shrink-0 place-items-center rounded-md', kind.tile)} title={kind.label}>
           <kind.icon className="size-3.5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[13px] leading-snug text-fg-2">{run.actionName}</span>
-          <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-subtle">
-            <span className="truncate">
-              {formatDateTime(run.startedAt)} · {personName(run.user)}
-            </span>
-            <span className="shrink-0 rounded px-1.5 py-px text-[10px] font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
-              {kind.label}
-            </span>
+          <span className="block truncate text-body text-fg-2">{run.actionName}</span>
+          <span className="block truncate text-meta text-subtle">
+            {formatDateTime(run.startedAt)} · {personName(run.user)} · {kind.label}
           </span>
         </span>
-        <RunStatusBadge status={run.status} className="mt-0.5" />
+        <RunStatusBadge status={run.status} />
       </button>
     </li>
   );
@@ -542,7 +637,7 @@ function Expiring({ tenant, className }: { tenant: Tenant; className?: string })
       ) : list.value === null ? null : (
         <>
           {list.value.items.length === 0 ? (
-            <p className="flex items-center gap-2 text-[13px] text-fg-3">
+            <p className="flex items-center gap-2 text-body text-fg-3">
               <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
               Niets verloopt binnen {list.value.days} dagen
             </p>
@@ -554,8 +649,8 @@ function Expiring({ tenant, className }: { tenant: Tenant; className?: string })
                   <li key={`${item.kind}:${item.name}:${item.detail}:${item.expiresAt}`} className="flex items-center gap-3 px-2 py-2">
                     <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] text-fg-2">{item.name}</span>
-                      <span className="block truncate text-[11px] text-subtle">{item.detail}</span>
+                      <span className="block truncate text-body text-fg-2">{item.name}</span>
+                      <span className="block truncate text-meta text-subtle">{item.detail}</span>
                     </span>
                     <span
                       className={cx('shrink-0 text-right text-xs', item.daysLeft <= 7 ? 'text-risk-destructive' : 'text-risk-change')}
@@ -569,7 +664,7 @@ function Expiring({ tenant, className }: { tenant: Tenant; className?: string })
             </ul>
           )}
           {list.value.problems.map((problem) => (
-            <p key={problem} className="mt-2 text-[11px] text-subtle">
+            <p key={problem} className="mt-2 text-meta text-subtle">
               {problem}
             </p>
           ))}
@@ -592,19 +687,14 @@ function QuickAction({ action, onSelect }: { action: ActionManifest; onSelect: (
     <button
       type="button"
       onClick={onSelect}
-      className="group lift flex h-full w-full items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-left hover:border-line-strong hover:bg-raised"
+      className="flex h-full w-full items-start gap-3 rounded-lg border border-line bg-canvas p-3 text-left transition duration-150 hover:border-line-strong hover:bg-raised"
     >
-      <span
-        className={cx(
-          'grid size-9 shrink-0 place-items-center rounded-lg transition-transform motion-safe:group-hover:scale-105',
-          tone.tile,
-        )}
-      >
+      <span className={cx('grid size-9 shrink-0 place-items-center rounded-lg', tone.tile)}>
         <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] leading-snug font-medium text-fg">{action.name}</span>
-        <span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
+        <span className="block text-body leading-snug font-medium text-fg">{action.name}</span>
+        <span className="mt-1 flex items-center gap-1.5 text-meta text-muted">
           <span className={cx('size-1.5 rounded-full', tone.dot)} aria-hidden="true" />
           {tone.label}
         </span>

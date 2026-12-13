@@ -3,6 +3,20 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.24.0
+
+- Nieuw uiterlijk, eerste deel: een donkere stijl met elektrisch blauw als accentkleur, rustigere
+  randen en overal dezelfde lettergroottes. Het lichte thema blijft beschikbaar. Het
+  opstartscherm en het icoon krijgen de nieuwe stijl in een volgende versie.
+- De balk bovenin blijft op elk schermformaat één regel. De tenantkiezer toont naam, domein en
+  met een stip of je bent aangemeld; de verbinding rechtsboven is een rustige knop met dezelfde stip.
+- Zoeken met Ctrl+K toont bij elke actie het icoon van het onderdeel, de sneltoetsen onderaan en
+  een duidelijke melding als er niets gevonden wordt. Met Esc kom je terug waar je was.
+- Start: een nieuw blok Beveiligingsstatus met de score, hoe de bevindingen verdeeld zijn (klik
+  om ze te zien) en de score per categorie. De belangrijkste bevindingen staan in een eigen blok;
+  Kritiek valt direct op.
+- Tenantprofiel verwijderen opent een nieuw bevestigingsvenster; je typt nog steeds de tenantnaam.
+
 ## 0.23.2
 
 - Op een kleiner scherm verdween de titel van Alle acties zodra je een actie opende. De titel

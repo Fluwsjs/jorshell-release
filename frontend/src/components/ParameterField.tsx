@@ -111,7 +111,7 @@ function InstallerField({
           placeholder={placeholder}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className={cx(inputClass, 'h-9 min-w-0 flex-1 font-mono text-[12.5px]')}
+          className={cx(inputClass, 'h-9 min-w-0 flex-1 font-mono text-xs')}
         />
         <button type="button" onClick={browse} disabled={picking} className={cx(buttonClass.secondary, 'h-9 shrink-0')}>
           {picking ? (
@@ -162,7 +162,7 @@ function InstallerField({
               {info.kind === 'exe' && info.installCommand && (
                 <>
                   <dt>Installeren</dt>
-                  <dd className="font-mono text-[11.5px] break-all text-fg-3">{info.installCommand}</dd>
+                  <dd className="font-mono text-meta break-all text-fg-3">{info.installCommand}</dd>
                 </>
               )}
               {info.detection === 'msi' && (
@@ -273,7 +273,7 @@ function PackageField({
           <dt>Uitgever</dt>
           <dd className="text-fg-3">{chosen.publisher}</dd>
           <dt>Installeren</dt>
-          <dd className="font-mono text-[11.5px] break-all text-fg-3">{chosen.installCommand}</dd>
+          <dd className="font-mono text-meta break-all text-fg-3">{chosen.installCommand}</dd>
           <dt>Detectie</dt>
           <dd className="text-fg-3">{describeDetection(chosen)}</dd>
         </dl>
@@ -384,7 +384,7 @@ interface Props {
 }
 
 export const inputClass =
-  'w-full rounded-md border border-line-input bg-canvas px-3 text-sm text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-invalid:border-risk-destructive/70';
+  'w-full rounded-lg border border-line-input bg-canvas px-3 text-sm text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-invalid:border-risk-destructive/70';
 
 export function ParameterField({ tenantId, parameter, value, error, onChange, values, onSetField }: Props) {
   const id = `param-${parameter.name}`;
@@ -570,7 +570,7 @@ export function ParameterField({ tenantId, parameter, value, error, onChange, va
   return (
     <div className={cx(inline && 'grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1')}>
       <div className={cx('flex items-baseline gap-2', !inline && 'mb-1.5')}>
-        <label id={`${id}-label`} htmlFor={inline ? undefined : id} className="text-[13px] font-medium text-fg-2">
+        <label id={`${id}-label`} htmlFor={inline ? undefined : id} className="text-body font-medium text-fg-2">
           {label}
           {parameter.required && (
             <span className="ml-0.5 text-accent" aria-label="verplicht">

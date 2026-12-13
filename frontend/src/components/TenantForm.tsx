@@ -250,7 +250,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-line/60 px-6 py-4">
         <div>
-          <h2 className="text-[15px] font-semibold text-fg">{isNew ? 'Tenant toevoegen' : `${tenant.displayName} bewerken`}</h2>
+          <h2 className="text-card-title font-semibold text-fg">{isNew ? 'Tenant toevoegen' : `${tenant.displayName} bewerken`}</h2>
           <p className="mt-0.5 text-xs text-muted">
             {isNew
               ? 'Meld je aan om de gegevens automatisch in te vullen, of vul ze zelf in. Een app-registratie is niet nodig.'
@@ -395,7 +395,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
               const match = certificates.find((c) => c.thumbprint === cleanThumbprint(form[thumbKey]));
               return (
                 <fieldset key={role} className="space-y-3 rounded-lg border border-line/70 bg-canvas/50 p-3.5">
-                  <legend className="px-1 text-[13px] font-semibold text-fg-2">
+                  <legend className="px-1 text-body font-semibold text-fg-2">
                     {role === 'reader' ? 'JorShell-Reader (lezen)' : 'JorShell-Operator (wijzigen)'}
                   </legend>
                   <Field label="App-ID (client-ID)" name={`apps.${role}.appId`} error={errors[`apps.${role}.appId`]}>
@@ -405,7 +405,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
                     <input id={`apps.${role}.certThumbprint`} list="jorshell-certificates" value={form[thumbKey]} onChange={(e) => set(thumbKey, e.target.value)} placeholder="Kies of plak een thumbprint" className={cx(inputClass, 'h-9 font-mono text-xs')} aria-invalid={Boolean(errors[`apps.${role}.certThumbprint`]) || undefined} />
                   </Field>
                   {form[thumbKey].trim() !== '' && (
-                    <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
+                    <p className="flex items-start gap-1.5 text-meta leading-relaxed text-muted">
                       <KeyRound className="mt-px size-3.5 shrink-0" aria-hidden="true" />
                       {match ? (
                         <span>
@@ -462,7 +462,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
         <button
           type="submit"
           disabled={saving}
-          className="flex h-9 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent transition enabled:hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60"
+          className="flex h-9 items-center gap-2 rounded-md bg-accent-solid px-4 text-sm font-semibold text-on-accent transition enabled:hover:bg-accent-solid-hover disabled:cursor-wait disabled:opacity-60"
         >
           {saving ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
           {isNew ? 'Tenant toevoegen' : 'Opslaan'}
@@ -509,7 +509,7 @@ function ModeOption({
         {selected && <span className="size-2 rounded-full bg-accent" />}
       </span>
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-fg">
+        <span className="flex items-center gap-1.5 text-body font-semibold text-fg">
           <Icon className="size-3.5 text-muted" aria-hidden="true" />
           {title}
         </span>
@@ -522,7 +522,7 @@ function ModeOption({
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-[11px] font-semibold tracking-wider text-subtle uppercase">{title}</h3>
+      <h3 className="text-meta font-semibold tracking-wider text-subtle uppercase">{title}</h3>
       {description && <p className="mt-1 text-xs text-muted">{description}</p>}
       <div className="mt-3">{children}</div>
     </section>
@@ -546,7 +546,7 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-[13px] font-medium text-fg-2">
+      <label htmlFor={name} className="mb-1.5 block text-body font-medium text-fg-2">
         {label}
         {required && (
           <span className="ml-0.5 text-accent" aria-label="verplicht">
@@ -558,7 +558,7 @@ function Field({
       {error ? (
         <p className="mt-1 text-xs text-risk-destructive">{error}</p>
       ) : (
-        hint && <p className="mt-1 text-[11px] text-subtle">{hint}</p>
+        hint && <p className="mt-1 text-meta text-subtle">{hint}</p>
       )}
     </div>
   );
@@ -567,7 +567,7 @@ function Field({
 function Toggle({ label, checked, onChange, error }: { label: string; checked: boolean; onChange: (value: boolean) => void; error?: string }) {
   return (
     <div>
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-3 text-left text-[13px] text-fg-2">
+      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-3 text-left text-body text-fg-2">
         <span className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition', checked ? 'bg-accent' : 'bg-line')}>
           <span
             className={cx(

@@ -170,7 +170,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                       <span title={run.error ?? undefined}>
                         <RunStatusBadge status={run.status} />
                       </span>
-                      {changes && <span className="mt-0.5 block text-[11px] text-subtle">{changes}</span>}
+                      {changes && <span className="mt-0.5 block text-meta text-subtle">{changes}</span>}
                     </td>
                     <td className="border-b border-line/60 px-3 py-1.5 text-right text-fg-3 tabular-nums">
                       {run.rowCount === null ? '–' : run.rowCount.toLocaleString('nl-NL')}

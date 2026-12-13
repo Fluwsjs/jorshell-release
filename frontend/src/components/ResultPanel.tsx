@@ -335,14 +335,14 @@ function TabButton({
       title={label}
       onClick={onClick}
       className={cx(
-        'relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition',
+        'relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-body transition',
         active ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
       )}
     >
       <Icon className={cx('size-4', active ? 'text-accent' : 'text-subtle')} aria-hidden="true" />
       <span className="@max-3xl:sr-only">{label}</span>
       {count !== undefined && count > 0 && (
-        <span className="rounded bg-line px-1.5 text-[11px] text-fg-3 tabular-nums">{count.toLocaleString('nl-NL')}</span>
+        <span className="rounded bg-line px-1.5 text-meta text-fg-3 tabular-nums">{count.toLocaleString('nl-NL')}</span>
       )}
     </button>
   );
@@ -392,7 +392,7 @@ function RunStatusLine({ run, tenant }: { run: RunView; tenant: Tenant }) {
       <span className="shrink-0 tabular-nums">{label}</span>
       {record.tenant === tenant.id && <TenantChip tenant={tenant} className="shrink-0 @max-5xl:hidden" />}
       {record.source === 'console' && (
-        <span className="shrink-0 rounded border border-line px-1.5 py-px text-[10px] text-muted">console</span>
+        <span className="shrink-0 rounded border border-line px-1.5 py-px text-micro text-muted">console</span>
       )}
     </div>
   );
@@ -718,7 +718,7 @@ function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; t
                         <Icon className="size-3.5" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[13px] break-words text-fg-2">{change.operation}</p>
+                        <p className="text-body break-words text-fg-2">{change.operation}</p>
                         {change.error && <p className="mt-0.5 text-xs break-words text-risk-destructive">{change.error}</p>}
                       </div>
                       <ChangeStatusBadge
@@ -726,7 +726,7 @@ function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; t
                         status={change.status}
                         className={change.status === 'planned' ? undefined : 'pop'}
                       />
-                      <span className="text-right text-[11px] text-subtle tabular-nums" title={formatTime(timestamp)}>
+                      <span className="text-right text-meta text-subtle tabular-nums" title={formatTime(timestamp)}>
                         {sinceStart(timestamp, record.startedAt)}
                       </span>
                     </li>

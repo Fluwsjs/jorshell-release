@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ChevronDown, LoaderCircle, LogIn, LogOut, PlugZap, Settings2 } from 'lucide-react';
 import type { CheckStatus, ConnectionTestRun, Tenant } from '../types';
-import { connectionState, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
+import { connectionDot, connectionState, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
 import type { SignInControl } from '../lib/useSignIn';
 import { cx } from '../lib/util';
 import { StatusDot } from './Badges';
-import { buttonClass } from './ui';
+import { buttonClass, popoverClass } from './ui';
 
 interface Props {
   tenant: Tenant;
@@ -16,26 +16,12 @@ interface Props {
   onManage: () => void;
 }
 
-type Tone = 'ok' | 'warn' | 'bad' | 'neutral';
-
-const TONE: Record<Tone, string> = {
-  ok: 'border-risk-read/30 bg-risk-read/8 text-risk-read enabled:hover:bg-risk-read/12',
-  warn: 'border-risk-change/35 bg-risk-change/8 text-risk-change enabled:hover:bg-risk-change/12',
-  bad: 'border-risk-destructive/35 bg-risk-destructive/8 text-risk-destructive enabled:hover:bg-risk-destructive/12',
-  neutral: 'border-line-strong text-fg-2 enabled:hover:bg-raised',
-};
-
-const DOT: Record<Tone, string> = { ok: 'bg-risk-read', warn: 'bg-risk-change', bad: 'bg-risk-destructive', neutral: 'bg-subtle' };
-
 const SERVICE_NAME = { graph: 'Microsoft Graph', exchange: 'Exchange Online', teams: 'Teams', ad: 'On-prem AD' } as const;
 
-function toneOf(status: CheckStatus): Tone {
-  return status === 'ok' ? 'ok' : status === 'error' ? 'bad' : status === 'warning' ? 'warn' : 'neutral';
-}
-
 /**
- * The connection with the active tenant in one pill: green when signed in, orange when partly or
- * not signed in (a click then starts the sign-in), with the details and the buttons in a popover.
+ * The connection with the active tenant in one quiet pill: a status dot (shape and color, the same as
+ * in the tenant switcher) and a label that gives way to the dot alone in narrow windows. Not signed
+ * in, a click starts the sign-in; otherwise the details and the buttons open in a popover.
  */
 export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Props) {
   const { open, setOpen, ref } = usePopover();
@@ -55,7 +41,9 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
       .catch((error: unknown) => setTest({ ok: false, text: error instanceof Error ? error.message : 'De verbindingstest is mislukt.' }));
   };
 
-  const pill = 'flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium whitespace-nowrap transition';
+  const dot = connectionDot(tenant, signIn);
+  const pill =
+    'flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 text-body whitespace-nowrap text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised';
 
   // Not signed in: the pill itself starts the sign-in for this tenant.
   if (state === 'signed-out' && !failed) {
@@ -69,26 +57,26 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
             ? 'Er loopt al een aanmelding voor een andere tenant.'
             : `Aanmelden bij ${tenant.displayName} met een beheerdersaccount van deze tenant`
         }
-        className={cx(pill, TONE.warn, 'disabled:cursor-not-allowed disabled:opacity-60')}
+        className={cx(pill, 'disabled:cursor-not-allowed disabled:opacity-60')}
       >
-        <span className={cx('size-2 rounded-full', DOT.warn)} aria-hidden="true" />
-        <span className="hidden sm:inline">Tenant niet aangemeld ·</span>
-        <span className="underline underline-offset-2">Aanmelden</span>
+        <StatusDot status="untested" />
+        <span className="hidden text-muted xl:inline">Niet aangemeld</span>
+        <span className="hidden h-3.5 w-px bg-line xl:inline" aria-hidden="true" />
+        <span className="font-medium text-accent">Aanmelden</span>
       </button>
     );
   }
 
-  const appTone = toneOf(tenant.connection.overall);
-  const shown: { tone: Tone; label: string } =
+  const label =
     state === 'app'
-      ? { tone: appTone, label: 'Verbonden via app-registratie' }
+      ? 'App-registratie'
       : state === 'signing-in'
-        ? { tone: 'neutral', label: 'Aanmelden in je browser…' }
+        ? 'Aanmelden…'
         : state === 'connected'
-          ? { tone: 'ok', label: 'Verbonden' }
+          ? 'Verbonden'
           : state === 'partial'
-            ? { tone: 'warn', label: 'Gedeeltelijk verbonden' }
-            : { tone: 'bad', label: 'Aanmelden mislukt' };
+            ? 'Gedeeltelijk verbonden'
+            : 'Aanmelden mislukt';
 
   const session = tenant.session;
   const signedIn = state === 'connected' || state === 'partial';
@@ -99,25 +87,29 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={`Verbinding met ${tenant.displayName}: ${label}`}
+        title={`Verbinding met ${tenant.displayName}: ${label}`}
         onClick={() => setOpen((value) => !value)}
-        className={cx(pill, TONE[shown.tone])}
+        className={cx(pill, open && 'bg-raised', failed && 'text-risk-destructive')}
       >
-        {state === 'signing-in' ? (
-          <LoaderCircle className="size-3.5 animate-spin text-accent" aria-hidden="true" />
-        ) : (
-          <span key={state} className={cx('pop size-2 rounded-full', DOT[shown.tone])} aria-hidden="true" />
-        )}
-        <span className="max-w-56 truncate">{shown.label}</span>
-        <ChevronDown className={cx('size-3.5 opacity-70 transition', open && 'rotate-180')} aria-hidden="true" />
+        <span key={state} className="pop grid">
+          <StatusDot status={dot.status} busy={dot.busy} />
+        </span>
+        <span className="hidden max-w-48 truncate xl:inline">{label}</span>
+        <ChevronDown className={cx('size-3.5 text-subtle transition', open && 'rotate-180')} aria-hidden="true" />
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label={`Verbinding met ${tenant.displayName}`}
-          className="pop-in absolute top-full right-0 z-40 mt-1.5 w-[22rem] origin-top-right rounded-xl border border-line bg-card p-4 shadow-(--shadow-pop)"
+          className={cx(popoverClass, 'top-full right-0 mt-1.5 w-[22rem] origin-top-right p-4')}
         >
-          <p className="text-sm font-semibold text-fg">{tenant.displayName}</p>
+          <p className="flex items-center gap-2 text-sm font-semibold text-fg">
+            <StatusDot status={dot.status} busy={dot.busy} />
+            <span className="min-w-0 truncate">{tenant.displayName}</span>
+            <span className="ml-auto shrink-0 text-xs font-normal text-muted">{label}</span>
+          </p>
           {state === 'app' && <p className="mt-0.5 text-xs text-muted">Verbindt met de app-registraties JorShell-Reader en -Operator.</p>}
           {state === 'signing-in' && (
             <p className="mt-0.5 text-xs leading-relaxed text-muted">

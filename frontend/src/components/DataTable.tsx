@@ -148,14 +148,14 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                     className={cx(
                       tableClass.td,
                       'max-w-[28rem] truncate whitespace-nowrap text-fg-2',
-                      typeof value === 'number' && 'text-right font-mono text-[12px] tabular-nums',
-                      typeof value === 'string' && MONO.test(value) && 'font-mono text-[12px]',
+                      typeof value === 'number' && 'text-right font-mono text-xs tabular-nums',
+                      typeof value === 'string' && MONO.test(value) && 'font-mono text-xs',
                     )}
                   >
                     {typeof value === 'boolean' ? (
                       <span
                         className={cx(
-                          'rounded px-1.5 py-px text-[11px] font-medium',
+                          'rounded px-1.5 py-px text-meta font-medium',
                           value ? 'bg-risk-read/12 text-risk-read' : 'bg-line text-muted',
                         )}
                       >

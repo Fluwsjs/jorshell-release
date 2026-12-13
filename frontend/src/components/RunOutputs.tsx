@@ -85,14 +85,14 @@ export function RunOutputs({ record }: { record: RunRecord }) {
             <KeyRound className="size-4.5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium text-fg">Inloggegevens klaar</p>
+            <p className="text-body font-medium text-fg">Inloggegevens klaar</p>
             <p className="text-xs text-muted">Eén keer zichtbaar, daarna vergeten.</p>
           </div>
           <button
             type="button"
             onClick={reveal}
             disabled={busy !== null}
-            className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-medium text-on-accent transition enabled:hover:brightness-110 disabled:opacity-60"
+            className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-solid-hover disabled:opacity-60"
           >
             {busy === 'secrets' ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -174,7 +174,7 @@ function FileCard({ file, busy, onOpen, onDownload }: { file: RunFile; busy: str
         <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-fg" title={file.name}>
+        <p className="truncate text-body font-medium text-fg" title={file.name}>
           {file.name}
         </p>
         <p className="truncate text-xs text-muted tabular-nums">

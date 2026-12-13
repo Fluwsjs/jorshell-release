@@ -298,7 +298,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                             <span className="truncate font-medium text-fg">{actionName(entry)}</span>
                             {entry.risk && entry.risk !== 'read' && <RiskBadge risk={entry.risk} />}
                           </span>
-                          <span className="block truncate font-mono text-[11px] text-subtle">{entry.action}</span>
+                          <span className="block truncate font-mono text-meta text-subtle">{entry.action}</span>
                         </td>
                         <td className="border-b border-line/60 px-3 py-1.5 whitespace-nowrap text-fg-3">
                           {entry.kind === 'Preview' ? <WhatIfBadge /> : KINDS.find((k) => k.value === entry.kind)?.label}
@@ -367,7 +367,7 @@ function AuditDetail({ entry }: { entry: AuditEntry }) {
           <div className="min-w-0 space-y-2">
             {entry.detail && <p className="text-xs leading-relaxed break-words whitespace-pre-wrap text-fg-2">{entry.detail}</p>}
             {parameters ? (
-              <pre className="max-h-64 overflow-auto rounded-md border border-line bg-panel p-2.5 font-mono text-[11px] leading-5 text-fg-3">
+              <pre className="max-h-64 overflow-auto rounded-md border border-line bg-panel p-2.5 font-mono text-meta leading-5 text-fg-3">
                 {parameters}
               </pre>
             ) : (

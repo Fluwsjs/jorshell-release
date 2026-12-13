@@ -59,7 +59,7 @@ const SEVERITY: Record<FindingSeverity360, { icon: typeof Info; className: strin
 };
 
 const inputClass =
-  'w-full rounded-md border border-line-input bg-canvas px-2.5 text-[13px] text-fg placeholder:text-subtle focus:border-accent focus:outline-none';
+  'w-full rounded-md border border-line-input bg-canvas px-2.5 text-body text-fg placeholder:text-subtle focus:border-accent focus:outline-none';
 
 /** Everything about one user and why sign-in fails, with the actions that help. */
 export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction, onOpenRun, onOpenDossiers, onSignIn }: Props) {
@@ -217,7 +217,7 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
         )}
         {load.kind === 'error' && (
           <div className="px-8 py-6">
-            <p className="text-[13px] text-risk-destructive">{load.message}</p>
+            <p className="text-body text-risk-destructive">{load.message}</p>
             {load.signIn && (
               <button type="button" onClick={onSignIn} className={cx(buttonClass.primary, 'mt-3')}>
                 Aanmelden bij {tenant.displayName}
@@ -421,12 +421,12 @@ function OverviewBody({
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <h2 className="text-lg font-semibold">{user.displayName}</h2>
               {tags.map((tag) => (
-                <span key={tag.label} className={cx('rounded-sm bg-raised px-1.5 py-px text-[11px] font-medium', tag.className)}>
+                <span key={tag.label} className={cx('rounded-sm bg-raised px-1.5 py-px text-meta font-medium', tag.className)}>
                   {tag.label}
                 </span>
               ))}
             </div>
-            <p className="font-mono text-[12px] text-fg-3">{upn}</p>
+            <p className="font-mono text-xs text-fg-3">{upn}</p>
             <p className="mt-0.5 text-xs text-muted">
               {[user.jobTitle, user.department, user.officeLocation, user.companyName].filter(Boolean).join(' · ') ||
                 'Geen functie of afdeling ingevuld'}
@@ -501,7 +501,7 @@ function OverviewBody({
                         className={cx('ml-auto shrink-0 tabular-nums', recent ? 'text-risk-change' : 'text-subtle')}
                         title={`Toegevoegd op ${formatDateTime(method.created)}`}
                       >
-                        {recent && <span className="mr-1.5 rounded-sm bg-risk-change/12 px-1 py-px text-[10px] font-semibold">nieuw</span>}
+                        {recent && <span className="mr-1.5 rounded-sm bg-risk-change/12 px-1 py-px text-micro font-semibold">nieuw</span>}
                         {formatDate(method.created)}
                       </span>
                     )}
@@ -521,7 +521,7 @@ function OverviewBody({
               </li>
             ))}
           </ul>
-          <h4 className="mt-3 mb-1 text-[11px] font-medium text-subtle">Beheerdersrollen</h4>
+          <h4 className="mt-3 mb-1 text-meta font-medium text-subtle">Beheerdersrollen</h4>
           {data.sections.roles && !data.sections.roles.available ? (
             <p className="text-xs text-muted">{data.sections.roles.message}</p>
           ) : (
@@ -614,7 +614,7 @@ function OverviewBody({
       </div>
 
       <SignIns signIns={data.signIns} days={data.days} readAt={data.readAt} section={data.sections.signIns} />
-      <p className="px-8 py-3 text-[11px] text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
+      <p className="px-8 py-3 text-meta text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
     </div>
   );
 }
@@ -637,8 +637,8 @@ function StatusTile({ tile }: { tile: Tile }) {
       }}
       className={cx('lift min-w-0 rounded-lg border px-3 py-2 text-left transition hover:border-line-strong', tone.box)}
     >
-      <span className="block truncate text-[11px] text-muted">{tile.label}</span>
-      <span className={cx('mt-0.5 flex items-center gap-1.5 text-[13px] font-semibold', tone.text)}>
+      <span className="block truncate text-meta text-muted">{tile.label}</span>
+      <span className={cx('mt-0.5 flex items-center gap-1.5 text-body font-semibold', tone.text)}>
         {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
         <span className="truncate">{tile.value}</span>
       </span>
@@ -679,7 +679,7 @@ function MoreActions({
                     setOpen(false);
                     onOpenAction(item.id, item.values);
                   }}
-                  className="flex h-8 w-full items-center rounded-md px-2.5 text-left text-[13px] text-fg-2 transition hover:bg-raised"
+                  className="flex h-8 w-full items-center rounded-md px-2.5 text-left text-body text-fg-2 transition hover:bg-raised"
                 >
                   {item.label}
                 </button>
@@ -714,7 +714,7 @@ function Diagnosis({
       <li key={`${finding.title}-${index}`} className="flex gap-3 py-2.5">
         <Icon className={cx('mt-0.5 size-4 shrink-0', meta.className)} aria-label={meta.label} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-fg">{finding.title}</p>
+          <p className="text-body font-medium text-fg">{finding.title}</p>
           {finding.detail && <p className="mt-0.5 text-xs text-fg-3">{finding.detail}</p>}
           {finding.advice && <p className="mt-0.5 text-xs text-muted">{finding.advice}</p>}
         </div>
@@ -733,7 +733,7 @@ function Diagnosis({
   };
   return (
     <div className="px-8 py-4">
-      <h3 className="mb-2 text-[13px] font-semibold text-fg-2">Diagnose aanmelden · laatste {days} dagen</h3>
+      <h3 className="mb-2 text-body font-semibold text-fg-2">Diagnose aanmelden · laatste {days} dagen</h3>
       <ul className="divide-y divide-line/70 border-y border-line/70">
         {problems.map(row)}
         {fine.length > 0 && (
@@ -805,7 +805,7 @@ function SignInDays({ signIns, days, readAt }: { signIns: UserSignIn[]; days: nu
           </div>
         ))}
       </div>
-      <figcaption className="mt-1 flex justify-between text-[11px] text-subtle">
+      <figcaption className="mt-1 flex justify-between text-meta text-subtle">
         <span>{days > 1 ? formatDate(dayOf(0).toISOString()) : ''}</span>
         <span>vandaag</span>
       </figcaption>
@@ -842,7 +842,7 @@ function SignIns({
   return (
     <div id="u360-signins" className="scroll-mt-2 px-8 py-4">
       <div className="mb-2 flex items-baseline gap-3">
-        <h3 className="text-[13px] font-semibold text-fg-2">
+        <h3 className="text-body font-semibold text-fg-2">
           Aanmeldingen · laatste {days} dagen ({signIns.length >= 50 ? 'de laatste 50' : signIns.length})
         </h3>
         <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
@@ -897,12 +897,12 @@ function SignIns({
                 <tbody>
                   {shown.map((signIn, index) => (
                     <tr key={`${signIn.time}-${index}`} className="border-b border-line/60 align-top">
-                      <td className="py-1.5 pr-3 font-mono text-[11.5px] whitespace-nowrap text-fg-3">{formatDateTime(signIn.time)}</td>
+                      <td className="py-1.5 pr-3 font-mono text-meta whitespace-nowrap text-fg-3">{formatDateTime(signIn.time)}</td>
                       <td className="py-1.5 pr-3">
                         <span className={STATUS_STYLE[signIn.status].className}>{STATUS_STYLE[signIn.status].label}</span>
                         {signIn.status !== 'success' && (
                           <span className="block text-muted" title={signIn.failureReason ?? undefined}>
-                            {signIn.title} <span className="font-mono text-[11px] text-subtle">{signIn.errorCode}</span>
+                            {signIn.title} <span className="font-mono text-meta text-subtle">{signIn.errorCode}</span>
                             {signIn.blockedBy.length > 0 && <> · {signIn.blockedBy.join(', ')}</>}
                           </span>
                         )}
@@ -910,7 +910,7 @@ function SignIns({
                       <td className="py-1.5 pr-3 text-fg-2">{signIn.app}</td>
                       <td className={cx('py-1.5 pr-3', signIn.legacy ? 'text-risk-change' : 'text-fg-3')}>{signIn.client}</td>
                       <td className="py-1.5 pr-3 text-fg-3">{[signIn.city, signIn.country].filter(Boolean).join(', ')}</td>
-                      <td className="py-1.5 pr-3 font-mono text-[11.5px] text-fg-3">{signIn.ipAddress}</td>
+                      <td className="py-1.5 pr-3 font-mono text-meta text-fg-3">{signIn.ipAddress}</td>
                       <td className="py-1.5 pr-3 text-muted">{signIn.device}</td>
                     </tr>
                   ))}
@@ -1079,11 +1079,7 @@ function MailboxBlock({
               );
             })}
           </dl>
-          <button
-            type="button"
-            onClick={() => onOpenRun(check.runId)}
-            className="mt-2 text-[11px] text-subtle hover:text-fg hover:underline"
-          >
+          <button type="button" onClick={() => onOpenRun(check.runId)} className="mt-2 text-meta text-subtle hover:text-fg hover:underline">
             Run bekijken
           </button>
         </>
@@ -1167,7 +1163,7 @@ function HistoryBlock({
             <ul className="mb-2 space-y-1 text-xs">
               {state.dossiers.map((dossier) => (
                 <li key={dossier.id} className="flex items-baseline gap-2">
-                  <span className="rounded-sm bg-raised px-1.5 py-px text-[11px] font-medium text-fg-2">{KIND_LABEL[dossier.kind]}</span>
+                  <span className="rounded-sm bg-raised px-1.5 py-px text-meta font-medium text-fg-2">{KIND_LABEL[dossier.kind]}</span>
                   <span className="text-fg-2">{dossier.date ? formatDay(dossier.date) : 'Zonder datum'}</span>
                   <span className="text-muted">{DOSSIER_STATUS[dossier.status]}</span>
                 </li>
@@ -1232,7 +1228,7 @@ function Block({
   return (
     <div id={id} className={cx('scroll-mt-2 bg-canvas px-8 py-4', className)}>
       <div className="mb-2 flex items-baseline gap-3">
-        <h3 className="text-[13px] font-semibold text-fg-2">{title}</h3>
+        <h3 className="text-body font-semibold text-fg-2">{title}</h3>
         {action && <div className="ml-auto">{action}</div>}
       </div>
       {section && !section.available ? <p className="text-xs text-muted">Niet beschikbaar: {section.message}</p> : children}

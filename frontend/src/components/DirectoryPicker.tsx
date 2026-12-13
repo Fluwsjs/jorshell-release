@@ -78,7 +78,7 @@ function Tags({ tags }: { tags: string[] }) {
         <span
           key={tag}
           className={cx(
-            'shrink-0 rounded border px-1 py-px text-[10px] leading-tight',
+            'shrink-0 rounded border px-1 py-px text-micro leading-tight',
             tag === 'Uitgeschakeld' || tag === 'Dynamisch' || tag === 'On-prem AD'
               ? 'border-risk-change/40 text-risk-change'
               : 'border-line-strong text-muted',
@@ -310,8 +310,8 @@ function DirectorySearchBox({
                       <span className="truncate text-sm text-fg">{highlight(item.displayName, text)}</span>
                       <Tags tags={item.tags} />
                     </div>
-                    {item.secondary && <div className="truncate font-mono text-[11px] text-subtle">{item.secondary}</div>}
-                    {reason && <div className="text-[11px] text-risk-change">{reason}</div>}
+                    {item.secondary && <div className="truncate font-mono text-meta text-subtle">{item.secondary}</div>}
+                    {reason && <div className="text-meta text-risk-change">{reason}</div>}
                   </li>
                 );
               })}
@@ -322,7 +322,7 @@ function DirectorySearchBox({
             )}
             {search.status === 'error' && <p className="px-3 py-2 text-xs text-risk-destructive">{search.error}</p>}
             {search.status === 'done' && full && (
-              <p className="border-t border-line/60 px-3 py-1.5 text-[11px] text-subtle">
+              <p className="border-t border-line/60 px-3 py-1.5 text-meta text-subtle">
                 De eerste 15 treffers; typ verder om te verfijnen.
               </p>
             )}
@@ -408,7 +408,7 @@ export function DirectoryPicker({
           {current.displayName}
         </span>
         {current.secondary && (
-          <span className="min-w-0 truncate font-mono text-[11px] text-subtle" title={current.secondary}>
+          <span className="min-w-0 truncate font-mono text-meta text-subtle" title={current.secondary}>
             {current.secondary}
           </span>
         )}
@@ -513,9 +513,9 @@ export function UserListField({ id, tenantId, label, value, onChange, placeholde
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cx(inputClassName, 'resize-y py-2 font-mono text-[13px]')}
+        className={cx(inputClassName, 'resize-y py-2 font-mono text-body')}
       />
-      <p className="text-right text-[11px] text-subtle" aria-live="polite">
+      <p className="text-right text-meta text-subtle" aria-live="polite">
         {entries.length === 1 ? '1 gebruiker' : `${entries.length} gebruikers`}
       </p>
     </div>

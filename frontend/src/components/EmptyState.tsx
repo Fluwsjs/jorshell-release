@@ -20,7 +20,7 @@ export function EmptyState({ icon: Icon, title, children, action, compact = fals
       <span className={cx('pop grid place-items-center rounded-xl border border-line bg-raised text-muted', compact ? 'size-9' : 'size-11')}>
         <Icon className={compact ? 'size-4' : 'size-5'} aria-hidden="true" />
       </span>
-      <p className={cx('mt-3 font-semibold text-fg-2', compact ? 'text-[13px]' : 'text-sm')}>{title}</p>
+      <p className={cx('mt-3 font-semibold text-fg-2', compact ? 'text-body' : 'text-sm')}>{title}</p>
       {children && <div className="mt-1 max-w-md text-xs leading-relaxed text-muted">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>

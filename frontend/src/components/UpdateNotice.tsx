@@ -3,7 +3,8 @@ import { ArrowUpCircle, LoaderCircle, RefreshCw } from 'lucide-react';
 import { api } from '../api';
 import type { UpdateStatus } from '../types';
 import { formatDateTime } from '../lib/connection';
-import { buttonClass } from './ui';
+import { cx } from '../lib/util';
+import { buttonClass, popoverClass } from './ui';
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 
@@ -108,7 +109,7 @@ export function UpdateNotice() {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex h-8 items-center gap-1.5 rounded-md border border-accent/50 px-2.5 text-xs font-medium text-accent transition hover:bg-raised"
+        className="flex h-9 items-center gap-1.5 rounded-lg border border-accent/50 px-2.5 text-xs font-medium text-accent transition hover:bg-accent/10"
       >
         {busy ? (
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -126,7 +127,7 @@ export function UpdateNotice() {
         <div
           role="dialog"
           aria-label="JorShell bijwerken"
-          className="pop-in absolute top-10 right-0 z-40 w-96 origin-top-right rounded-lg border border-line bg-panel p-4 text-[13px] shadow-xl"
+          className={cx(popoverClass, 'top-full right-0 mt-1.5 w-96 origin-top-right p-4 text-body')}
         >
           <h2 className="font-semibold text-fg">JorShell {status.latestVersion}</h2>
           <p className="mt-0.5 text-xs text-muted">
@@ -160,11 +161,7 @@ export function UpdateNotice() {
                 {busy ? 'Downloaden en controleren…' : 'Bijwerken'}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="h-8 rounded-md px-3 text-xs text-fg-3 transition hover:bg-raised"
-            >
+            <button type="button" onClick={() => setOpen(false)} className={buttonClass.ghost}>
               Later
             </button>
           </div>

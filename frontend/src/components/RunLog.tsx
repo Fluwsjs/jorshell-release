@@ -79,7 +79,7 @@ export function RunLog({ entries }: { entries: RunEvent[] }) {
               {label}
               <span
                 className={cx(
-                  'rounded px-1 text-[10px] tabular-nums',
+                  'rounded px-1 text-micro tabular-nums',
                   value === 'error' && counts.error > 0
                     ? 'bg-risk-destructive/15 text-risk-destructive'
                     : value === 'warn' && counts.warn > 0
@@ -124,7 +124,7 @@ export function RunLog({ entries }: { entries: RunEvent[] }) {
               {filter === 'all' && entry.step?.status === 'Running' ? (
                 <div className="mt-2 mb-0.5 flex items-center gap-3 px-4 text-subtle first:mt-0">
                   <span className="shrink-0 tabular-nums">{formatTime(entry.timestamp)}</span>
-                  <span className="font-sans text-[11px] font-medium text-fg-3">
+                  <span className="font-sans text-meta font-medium text-fg-3">
                     Stap {entry.step.number} · {entry.step.name}
                   </span>
                   <span className="h-px flex-1 bg-line" aria-hidden="true" />

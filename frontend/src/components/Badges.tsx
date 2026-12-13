@@ -15,25 +15,26 @@ import {
 import type { AuthMode, ChangeStatus, CheckStatus, Risk, Tenant } from '../types';
 import { STATUS_LABEL } from '../lib/connection';
 import { cx, safeColor } from '../lib/util';
+import { badgeClass, toneClass } from './ui';
 
 const RISK: Record<Risk, { label: string; icon: LucideIcon; className: string; title: string }> = {
   read: {
     label: 'Lezen',
     icon: Eye,
     // Quiet on purpose: most actions only read, so color is kept for the ones that change something.
-    className: 'text-muted',
+    className: 'text-muted ring-transparent',
     title: 'Alleen lezen: wijzigt niets in de tenant',
   },
   change: {
     label: 'Wijzigen',
     icon: PencilLine,
-    className: 'text-risk-change bg-risk-change/10 ring-risk-change/35',
+    className: toneClass.warn,
     title: 'Wijzigt de tenant: eerst een preview',
   },
   destructive: {
     label: 'Destructief',
     icon: TriangleAlert,
-    className: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/40',
+    className: toneClass.bad,
     title: 'Destructief: preview en bevestiging met de tenantnaam',
   },
 };
@@ -42,10 +43,7 @@ export function RiskBadge({ risk, className }: { risk: Risk; className?: string 
   const meta = RISK[risk];
   const Icon = meta.icon;
   return (
-    <span
-      title={meta.title}
-      className={cx('inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-px text-[11px] font-medium', meta.className, className)}
-    >
+    <span title={meta.title} className={cx(badgeClass, meta.className, className)}>
       <Icon className="size-3" aria-hidden="true" />
       {meta.label}
     </span>
@@ -72,22 +70,16 @@ export function StatusDot({ status, busy = false }: { status: CheckStatus; busy?
 }
 
 const STATUS_PILL: Record<CheckStatus, string> = {
-  ok: 'text-risk-read bg-risk-read/10 ring-risk-read/30',
-  warning: 'text-risk-change bg-risk-change/10 ring-risk-change/35',
-  error: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/40',
-  untested: 'text-muted bg-raised ring-line',
-  skipped: 'text-muted bg-raised ring-line',
+  ok: toneClass.good,
+  warning: toneClass.warn,
+  error: toneClass.bad,
+  untested: toneClass.neutral,
+  skipped: toneClass.neutral,
 };
 
 export function StatusPill({ status, className }: { status: CheckStatus; className?: string }) {
   return (
-    <span
-      className={cx(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-sm px-1.5 py-px text-[11px] font-medium',
-        STATUS_PILL[status],
-        className,
-      )}
-    >
+    <span className={cx(badgeClass, 'gap-1.5', STATUS_PILL[status], className)}>
       <StatusDot status={status} />
       {STATUS_LABEL[status]}
     </span>
@@ -106,7 +98,7 @@ export function AuthModeBadge({ mode, className }: { mode: AuthMode; className?:
           : 'Verbindt met de app-registraties JorShell-Reader en JorShell-Operator (certificaat).'
       }
       className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
+        'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-micro font-semibold tracking-wide uppercase ring-1 ring-inset',
         'bg-raised text-fg-3 ring-line',
         className,
       )}
@@ -138,7 +130,7 @@ export function WhatIfBadge({ className }: { className?: string }) {
     <span
       title="Preview: er is niets gewijzigd"
       className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-px text-[10px] font-semibold tracking-wide uppercase',
+        'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-px text-micro font-semibold tracking-wide uppercase ring-1 ring-inset',
         'bg-preview/10 text-preview ring-preview/35',
         className,
       )}

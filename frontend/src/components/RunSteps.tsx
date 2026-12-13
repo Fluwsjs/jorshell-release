@@ -160,7 +160,7 @@ function Chip({ count, word, className }: { count: number; word: string; classNa
   return (
     <span
       key={count}
-      className={cx('pop inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums', className)}
+      className={cx('pop inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-meta font-medium tabular-nums', className)}
     >
       {count.toLocaleString('nl-NL')} {word}
     </span>
@@ -209,14 +209,14 @@ export function RunHeader({ run, tenant, steps }: { run: RunView; tenant: Tenant
             <span className="truncate text-sm font-medium text-fg">{record.actionName}</span>
             {record.whatIf && <WhatIfBadge />}
             {record.source === 'console' && (
-              <span className="shrink-0 rounded border border-line px-1.5 py-px text-[10px] text-muted">console</span>
+              <span className="shrink-0 rounded border border-line px-1.5 py-px text-micro text-muted">console</span>
             )}
           </div>
           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-            {subject && <span className="truncate font-mono text-[11px] text-fg-3">{subject}</span>}
+            {subject && <span className="truncate font-mono text-meta text-fg-3">{subject}</span>}
             {subject && <span aria-hidden="true">·</span>}
             {record.tenant === tenant.id ? (
-              <TenantChip tenant={tenant} className="shrink-0 py-0 text-[11px] @max-3xl:hidden" />
+              <TenantChip tenant={tenant} className="shrink-0 py-0 text-meta @max-3xl:hidden" />
             ) : (
               <span className="shrink-0">{record.tenantName}</span>
             )}
@@ -296,7 +296,7 @@ export function StepList({ steps, record }: { steps: StepView[]; record: RunReco
               <div className={cx('min-w-0', quiet ? 'flex items-baseline gap-2 pt-1' : 'pt-0.5')}>
                 <span
                   className={cx(
-                    'text-[13px]',
+                    'text-body',
                     quiet ? 'shrink-0 text-muted' : 'font-medium text-fg',
                     step.status === 'NotRun' && 'text-subtle line-through decoration-line-strong',
                   )}
@@ -318,10 +318,7 @@ export function StepList({ steps, record }: { steps: StepView[]; record: RunReco
                 )}
               </div>
               <span
-                className={cx(
-                  'pt-1 text-right text-[11px] tabular-nums',
-                  step.status === 'Failed' ? 'text-risk-destructive' : 'text-subtle',
-                )}
+                className={cx('pt-1 text-right text-meta tabular-nums', step.status === 'Failed' ? 'text-risk-destructive' : 'text-subtle')}
               >
                 {step.status === 'Done' && took !== null ? formatDuration(took) : meta.label}
               </span>

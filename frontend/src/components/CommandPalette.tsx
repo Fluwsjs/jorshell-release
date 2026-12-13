@@ -3,11 +3,13 @@ import {
   Building2,
   ClipboardCheck,
   CornerDownLeft,
+  LoaderCircle,
   History,
   House,
   LayoutGrid,
   ScrollText,
   Search,
+  SearchX,
   Star,
   UserCog,
   Workflow,
@@ -23,6 +25,7 @@ import type { ActionManifest, DirectoryItem, Risk, Tenant, View } from '../types
 import { PRODUCTS } from '../lib/products';
 import { cx, safeColor } from '../lib/util';
 import { RiskBadge } from './Badges';
+import { kbdClass } from './ui';
 
 interface Props {
   open: boolean;
@@ -80,9 +83,12 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
+  // Where focus was before the palette opened: it goes back there when the palette is dismissed.
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (open) {
+      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setQuery('');
       setActive(0);
       window.setTimeout(() => inputRef.current?.focus(), 0);
@@ -96,6 +102,7 @@ export function CommandPalette({
       label: action.name,
       hint: `${action.product} · ${action.category}`,
       search: `${action.name} ${action.description} ${action.id} ${action.product} ${action.category}`,
+      icon: PRODUCTS.find((product) => product.name === action.product)?.icon ?? LayoutGrid,
       risk: action.risk,
       run: () => onSelectAction(action),
     }));
@@ -196,6 +203,12 @@ export function CommandPalette({
     item.run();
   };
 
+  // Closed without a choice: back to where you were. After a choice the new screen decides focus.
+  const dismiss = () => {
+    onClose();
+    returnFocus.current?.focus();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     switch (event.key) {
       case 'ArrowDown':
@@ -220,7 +233,7 @@ export function CommandPalette({
         break;
       case 'Escape':
         event.preventDefault();
-        onClose();
+        dismiss();
         break;
     }
   };
@@ -228,19 +241,23 @@ export function CommandPalette({
   let index = -1;
   return (
     <div
-      className="reveal fixed inset-0 z-50 flex items-start justify-center bg-well/70 px-4 pt-[14vh] backdrop-blur-[2px]"
+      className="reveal fixed inset-0 z-50 flex items-start justify-center bg-well/70 px-4 pt-[12vh] backdrop-blur-[2px]"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) dismiss();
       }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Opdrachtpalet"
-        className="pop-in w-full max-w-xl overflow-hidden rounded-xl border border-line bg-canvas shadow-2xl shadow-black/50"
+        className="pop-in flex max-h-[76vh] w-full max-w-[640px] flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-(--shadow-pop)"
       >
-        <div className="flex items-center gap-2.5 border-b border-line/70 px-4">
-          <Search className="size-4 shrink-0 text-subtle" aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-3 border-b border-line px-4">
+          {searching ? (
+            <LoaderCircle className="size-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
+          ) : (
+            <Search className="size-4 shrink-0 text-subtle" aria-hidden="true" />
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -253,19 +270,24 @@ export function CommandPalette({
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Zoek een actie, gebruiker, groep of scherm…"
-            className="h-12 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-subtle focus:outline-none"
+            className="h-13 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-subtle focus:outline-none"
           />
-          <kbd className="rounded border border-line bg-raised px-1.5 text-[11px] text-muted">Esc</kbd>
         </div>
 
-        <ul ref={listRef} id={listId} role="listbox" aria-label="Resultaten" className="max-h-[52vh] overflow-y-auto py-1.5">
-          {items.length === 0 && !searching && <li className="px-4 py-6 text-center text-sm text-muted">Niets gevonden.</li>}
+        <ul ref={listRef} id={listId} role="listbox" aria-label="Resultaten" className="min-h-0 flex-1 overflow-y-auto py-1.5">
+          {items.length === 0 && !searching && (
+            <li className="flex flex-col items-center px-4 py-8 text-center">
+              <SearchX className="size-5 text-subtle" aria-hidden="true" />
+              <p className="mt-2 text-body font-medium text-fg-2">Geen resultaten voor “{needle}”</p>
+              <p className="mt-0.5 text-xs text-muted">Zoek op de naam of omschrijving van een actie, een scherm of een tenant.</p>
+            </li>
+          )}
           {GROUPS.map((group) => {
             const inGroup = items.filter((item) => item.group === group);
             if (inGroup.length === 0) return null;
             return (
               <li key={group} role="presentation">
-                <div className="px-4 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-subtle uppercase">{group}</div>
+                <div className="eyebrow px-4 pt-2.5 pb-1">{group}</div>
                 <ul role="presentation">
                   {inGroup.map((item) => {
                     index++;
@@ -282,19 +304,19 @@ export function CommandPalette({
                         onClick={() => choose(item)}
                         className={cx(
                           'mx-1.5 flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5',
-                          current === active ? 'bg-raised-2' : '',
+                          current === active && 'bg-raised',
                         )}
                       >
                         {item.color ? (
                           <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
                         ) : Icon ? (
-                          <Icon className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                          <Icon className={cx('size-4 shrink-0', current === active ? 'text-accent' : 'text-muted')} aria-hidden="true" />
                         ) : null}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] text-fg">{item.label}</span>
-                          <span className="block truncate text-[11px] text-subtle">{item.hint}</span>
+                          <span className="block truncate text-body text-fg">{item.label}</span>
+                          <span className="block truncate text-meta text-subtle">{item.hint}</span>
                         </span>
-                        {item.badge && <span className="text-[11px] text-muted">{item.badge}</span>}
+                        {item.badge && <span className="text-meta text-muted">{item.badge}</span>}
                         {item.risk && <RiskBadge risk={item.risk} />}
                         {current === active && <CornerDownLeft className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />}
                       </li>
@@ -304,7 +326,12 @@ export function CommandPalette({
               </li>
             );
           })}
-          {searching && <li className="px-4 py-2 text-xs text-muted">Zoeken in {activeTenant.displayName}…</li>}
+          {searching && (
+            <li className="flex items-center gap-2 px-4 py-2 text-xs text-muted">
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              Gebruikers en groepen zoeken in {activeTenant.displayName}…
+            </li>
+          )}
           {found?.error && <li className="px-4 py-2 text-xs text-risk-destructive">Gebruikers en groepen: {found.error}</li>}
           {!canSearchDirectory && needle.length >= 2 && (
             <li className="px-4 py-2 text-xs text-muted">
@@ -312,6 +339,23 @@ export function CommandPalette({
             </li>
           )}
         </ul>
+
+        <div className="flex shrink-0 items-center gap-4 border-t border-line px-4 py-2 text-meta text-subtle">
+          <span className="min-w-0 flex-1 truncate">Gebruikers en groepen in {activeTenant.displayName}</span>
+          <span className="flex items-center gap-1.5">
+            <kbd className={kbdClass}>↑</kbd>
+            <kbd className={kbdClass}>↓</kbd>
+            kiezen
+          </span>
+          <span className="flex items-center gap-1.5">
+            <kbd className={kbdClass}>↵</kbd>
+            openen
+          </span>
+          <span className="flex items-center gap-1.5">
+            <kbd className={kbdClass}>Esc</kbd>
+            sluiten
+          </span>
+        </div>
       </div>
     </div>
   );

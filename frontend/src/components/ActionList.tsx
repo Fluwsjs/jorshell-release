@@ -135,7 +135,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
         ) : (
           [...groups.entries()].map(([group, items]) => (
             <div key={group}>
-              <div className="sticky top-0 z-10 bg-canvas/95 px-2 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-subtle uppercase backdrop-blur">
+              <div className="sticky top-0 z-10 bg-canvas/95 px-2 pt-4 pb-1.5 text-meta font-semibold tracking-wider text-subtle uppercase backdrop-blur">
                 {group}
               </div>
               <ul className="space-y-px">
@@ -207,7 +207,7 @@ function ActionRow({ action, selected, compact, favorite, disabled, onSelect, on
         className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-not-allowed"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-fg">{action.name}</span>
+          <span className="block truncate text-body font-medium text-fg">{action.name}</span>
           {!compact && <span className="block truncate text-xs text-muted">{action.description}</span>}
         </span>
         <RiskBadge risk={action.risk} />

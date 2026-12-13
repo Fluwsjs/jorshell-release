@@ -10,7 +10,7 @@ import { RunsIndicator } from './RunsIndicator';
 import { TenantSwitcher } from './TenantSwitcher';
 import { useTheme, type ThemeChoice } from '../lib/theme';
 import { cx } from '../lib/util';
-import { Avatar } from './ui';
+import { Avatar, kbdClass, menuItemClass, popoverClass } from './ui';
 import { UPDATE_CHECKED_EVENT, UpdateNotice } from './UpdateNotice';
 
 interface Props {
@@ -28,6 +28,11 @@ interface Props {
   onOpenRun?: (run: RunRecord) => void;
 }
 
+/**
+ * One row at every window width: JorShell and the active tenant on the left, the search in the
+ * middle, the connection, runs, update and account on the right. In narrow windows labels give way
+ * to their icons rather than the bar wrapping onto a second row.
+ */
 export function TopBar({
   session,
   tenants,
@@ -44,52 +49,55 @@ export function TopBar({
 }: Props) {
   const brand = (
     <>
-      <Logo className="size-8" />
-      <Wordmark />
+      <Logo className="size-7" />
+      <span className="hidden md:inline">
+        <Wordmark />
+      </span>
     </>
   );
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel px-4 py-2.5">
+    <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
       {onHome ? (
         <button
           type="button"
           onClick={onHome}
           aria-label="JorShell, naar Start"
           title={`JorShell ${session.version}`}
-          className="flex h-10 shrink-0 items-center gap-2.5 rounded-lg pr-2"
+          className="flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-1.5 transition hover:bg-raised"
         >
           {brand}
         </button>
       ) : (
-        <div className="flex h-10 shrink-0 items-center gap-2.5 pr-2" title={`JorShell ${session.version}`}>
+        <div className="flex h-9 shrink-0 items-center gap-2.5 px-1.5" title={`JorShell ${session.version}`}>
           {brand}
         </div>
       )}
-      <span className="h-7 w-px shrink-0 bg-line-strong" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
 
       {tenant ? (
         <TenantSwitcher tenants={tenants} active={tenant} signIn={signIn} onSelect={onSelectTenant} onManage={onManageTenants} />
       ) : (
-        <span className="text-sm text-muted">Nog geen tenant</span>
+        <span className="text-body text-muted">Nog geen tenant</span>
       )}
 
-      {/* The search box gets its own row in narrow windows. */}
-      <div className="order-last flex basis-full justify-center lg:order-none lg:flex-1 lg:basis-0">
+      <div className="flex min-w-0 flex-1 justify-center px-2">
         {onOpenSearch && (
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Zoek acties, gebruikers en groepen (Ctrl+K)"
-            className="flex h-10 w-full max-w-[560px] items-center gap-2.5 rounded-lg border border-line-input bg-card px-3.5 text-sm text-subtle transition hover:border-line-strong hover:text-muted"
+            aria-keyshortcuts="Control+K"
+            title="Zoeken (Ctrl+K)"
+            className="flex h-9 w-full max-w-[520px] min-w-9 items-center gap-2.5 rounded-lg border border-line bg-canvas px-2.5 text-body text-subtle transition hover:border-line-strong hover:bg-raised hover:text-muted"
           >
             <Search className="size-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1 truncate text-left">Zoek acties, gebruikers, groepen…</span>
-            <kbd className="rounded-md border border-line-strong px-1.5 py-px font-sans text-[11px] text-muted">Ctrl K</kbd>
+            <span className="hidden flex-1 truncate text-left sm:block">Zoek acties, gebruikers, groepen…</span>
+            <kbd className={cx(kbdClass, 'hidden md:block')}>Ctrl K</kbd>
           </button>
         )}
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
+      <div className="flex shrink-0 items-center gap-1.5">
         {tenant && onTest && (
           <ConnectionPill tenant={tenant} signIn={signIn} testing={testing} onTest={onTest} onManage={onManageTenants} />
         )}
@@ -148,17 +156,17 @@ function UserMenu({ session }: { session: SessionInfo }) {
         aria-haspopup="menu"
         aria-label={`Account en instellingen (${name})`}
         title={`Je werkt als ${session.user} op ${session.computer}`}
-        className="flex h-10 items-center gap-1.5 rounded-lg pr-1.5 pl-1 transition hover:bg-raised"
+        className="flex h-9 items-center gap-1 rounded-lg pr-1.5 pl-1 transition hover:bg-raised"
       >
-        <Avatar name={name} className="size-8 text-xs" />
+        <Avatar name={name} className="size-7" />
         <ChevronDown className={cx('size-3.5 text-muted transition', open && 'rotate-180')} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className="pop-in absolute top-12 right-0 z-40 w-64 origin-top-right rounded-xl border border-line bg-card p-1.5 shadow-(--shadow-pop)">
+        <div role="menu" className={cx(popoverClass, 'top-full right-0 mt-1.5 w-64 origin-top-right p-1.5')}>
           <div className="flex items-center gap-3 px-2.5 py-2">
             <Avatar name={name} className="size-9 text-xs" />
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold text-fg">{name}</p>
+              <p className="truncate text-body font-semibold text-fg">{name}</p>
               <p className="truncate text-xs text-muted">{session.computer}</p>
             </div>
           </div>
@@ -171,23 +179,17 @@ function UserMenu({ session }: { session: SessionInfo }) {
               role="menuitemradio"
               aria-checked={theme === choice}
               onClick={() => setTheme(choice)}
-              className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-2 transition hover:bg-raised"
+              className={menuItemClass}
             >
               <Icon className="size-4 text-muted" aria-hidden="true" />
-              <span className="flex-1 text-left">{label}</span>
+              <span className="flex-1">{label}</span>
               {theme === choice && <Check className="size-4 text-accent" aria-hidden="true" />}
             </button>
           ))}
           <div className="my-1 border-t border-line" />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={checkForUpdates}
-            disabled={update.kind === 'checking'}
-            className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-2 transition enabled:hover:bg-raised disabled:opacity-70"
-          >
+          <button type="button" role="menuitem" onClick={checkForUpdates} disabled={update.kind === 'checking'} className={menuItemClass}>
             <RefreshCw className={cx('size-4 text-muted', update.kind === 'checking' && 'animate-spin')} aria-hidden="true" />
-            <span className="flex-1 text-left">{update.kind === 'checking' ? 'Controleren…' : 'Controleren op updates'}</span>
+            <span className="flex-1">{update.kind === 'checking' ? 'Controleren…' : 'Controleren op updates'}</span>
           </button>
           {update.kind === 'done' && (
             <p

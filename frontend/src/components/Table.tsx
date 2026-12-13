@@ -1,7 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { CircleCheck, CircleMinus, CircleX, RotateCw, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { EmptyState } from './EmptyState';
-import { buttonClass } from './ui';
+import { badgeClass, buttonClass, toneClass } from './ui';
 import { cx } from '../lib/util';
 
 /**
@@ -9,10 +9,10 @@ import { cx } from '../lib/util';
  * Header cells align like their column (numbers right), rows have one hover and one selected style.
  */
 export const tableClass = {
-  table: 'w-full border-separate border-spacing-0 text-[13px]',
+  table: 'w-full border-separate border-spacing-0 text-body',
   thead: 'sticky top-0 z-10',
-  th: 'h-8 border-b border-line bg-raised px-3 text-left text-xs font-medium whitespace-nowrap text-fg-3',
-  td: 'border-b border-line/60 px-3 py-1.5',
+  th: 'h-8 border-b border-line bg-raised px-3 text-left text-xs font-medium whitespace-nowrap text-muted',
+  td: 'border-b border-line-subtle px-3 py-1.5',
   row: 'transition-colors duration-100 hover:bg-raised/60',
   rowSelected: 'bg-accent/8 shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-accent/10',
   /** The cell's main button, the target of arrow-key navigation. */
@@ -153,10 +153,10 @@ const STATUS_WORDS: Record<string, Tone> = {
 const STATUS_COLUMN = /status|resultaat|result|uitkomst|state/i;
 
 const TONES: Record<Tone, { icon: LucideIcon; className: string }> = {
-  good: { icon: CircleCheck, className: 'text-risk-read bg-risk-read/10 ring-risk-read/30' },
-  bad: { icon: CircleX, className: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/35' },
-  warn: { icon: TriangleAlert, className: 'text-risk-change bg-risk-change/10 ring-risk-change/35' },
-  neutral: { icon: CircleMinus, className: 'text-muted bg-raised ring-line' },
+  good: { icon: CircleCheck, className: toneClass.good },
+  bad: { icon: CircleX, className: toneClass.bad },
+  warn: { icon: TriangleAlert, className: toneClass.warn },
+  neutral: { icon: CircleMinus, className: toneClass.neutral },
 };
 
 /** The tone of a cell when its column is a status column and its text a known status word. */
@@ -168,7 +168,7 @@ export function statusTone(column: string, text: string): Tone | null {
 export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode }) {
   const { icon: Icon, className } = TONES[tone];
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-md px-1.5 py-px text-[11px] font-medium ring-1 ring-inset', className)}>
+    <span className={cx(badgeClass, className)}>
       <Icon className="size-3" aria-hidden="true" />
       {children}
     </span>

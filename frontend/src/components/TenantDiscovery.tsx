@@ -108,7 +108,7 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
           <button
             type="button"
             onClick={() => onOpenExisting(existing)}
-            className={cx(button, 'bg-accent font-semibold text-on-accent hover:bg-accent-hover')}
+            className={cx(button, 'bg-accent-solid font-semibold text-on-accent hover:bg-accent-solid-hover')}
           >
             {existing.displayName} openen
             <ArrowRight className="size-4" aria-hidden="true" />
@@ -156,7 +156,7 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
       </div>
       <div className="mt-3.5 flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <label htmlFor="discover-domain" className="mb-1.5 block text-[13px] font-medium text-fg-2">
+          <label htmlFor="discover-domain" className="mb-1.5 block text-body font-medium text-fg-2">
             Domein van de klant <span className="font-normal text-subtle">(optioneel)</span>
           </label>
           <input
@@ -181,13 +181,13 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
         <button
           type="button"
           onClick={() => void start()}
-          className={cx(button, 'bg-accent font-semibold text-on-accent enabled:hover:bg-accent-hover')}
+          className={cx(button, 'bg-accent-solid font-semibold text-on-accent enabled:hover:bg-accent-solid-hover')}
         >
           <LogIn className="size-4" aria-hidden="true" />
           Aanmelden
         </button>
       </div>
-      <p className="mt-1.5 text-[11px] text-subtle">
+      <p className="mt-1.5 text-meta text-subtle">
         Het domein is alleen nodig als je account in een andere tenant woont, zoals een partner- of gastaccount.
       </p>
       {state.kind === 'error' && (

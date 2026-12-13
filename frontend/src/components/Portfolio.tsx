@@ -86,17 +86,17 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                   <div className="flex items-start gap-3 px-5 pt-4">
                     <TenantMark color={tenant.accentColor} className="size-9" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold text-fg">{tenant.displayName}</p>
+                      <p className="truncate text-card-title font-semibold text-fg">{tenant.displayName}</p>
                       <p className="truncate font-mono text-xs text-muted">{tenant.primaryDomain}</p>
                     </div>
                     {tenant.id === activeId && (
-                      <span className="rounded-md bg-raised-2 px-1.5 py-0.5 text-[10.5px] font-medium text-fg-3">Actief</span>
+                      <span className="rounded-md bg-raised-2 px-1.5 py-0.5 text-micro font-medium text-fg-3">Actief</span>
                     )}
                   </div>
 
                   <dl className="mt-4 grid grid-cols-3 gap-px border-y border-line bg-line">
                     <div className="bg-card px-5 py-3">
-                      <dt className="text-[11px] text-subtle">Score</dt>
+                      <dt className="text-meta text-subtle">Score</dt>
                       <dd
                         className={cx(
                           'mt-0.5 text-xl font-semibold tabular-nums',
@@ -113,7 +113,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                       </dd>
                     </div>
                     <div className="bg-card px-5 py-3">
-                      <dt className="text-[11px] text-subtle">Niet in orde</dt>
+                      <dt className="text-meta text-subtle">Niet in orde</dt>
                       <dd
                         className={cx(
                           'mt-0.5 text-xl font-semibold tabular-nums',
@@ -124,7 +124,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                       </dd>
                     </div>
                     <div className="bg-card px-5 py-3">
-                      <dt className="text-[11px] text-subtle">Assessment</dt>
+                      <dt className="text-meta text-subtle">Assessment</dt>
                       <dd className="mt-1.5 truncate text-xs text-fg-3">
                         {assessment ? formatDate(assessment.finishedAt) : fact ? 'Nog niet' : '…'}
                       </dd>

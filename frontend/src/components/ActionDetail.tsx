@@ -438,7 +438,7 @@ function ActionForm({
           <p className="mt-1 truncate text-xs text-subtle">
             {action.product} · {action.category}
           </p>
-          <p className="mt-3 text-[13px] leading-relaxed text-fg-3">{action.description}</p>
+          <p className="mt-3 text-body leading-relaxed text-fg-3">{action.description}</p>
           {/* For console use: the names Invoke-JorAction takes. */}
           <details className="mt-3 text-xs text-subtle">
             <summary className="w-fit cursor-pointer rounded select-none hover:text-muted">Technische details</summary>
@@ -469,7 +469,7 @@ function ActionForm({
               {action.parameters.filter((parameter) => !parameter.advanced).map(field)}
               {advanced.length > 0 && (
                 <details open={moreOpen || advancedError} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
-                  <summary className="w-fit cursor-pointer rounded text-[13px] font-medium text-muted select-none hover:text-fg-2">
+                  <summary className="w-fit cursor-pointer rounded text-body font-medium text-muted select-none hover:text-fg-2">
                     Meer opties
                   </summary>
                   <div className="mt-3 space-y-4">{advanced.map(field)}</div>
@@ -544,7 +544,7 @@ function ActionForm({
                   <KeyRound className="mt-px size-4 shrink-0 text-risk-change" aria-hidden="true" />
                   <span>
                     Je aanmelding heeft nog geen wijzigrechten voor deze actie (
-                    <code className="font-mono text-[11px]">{missingScopes.join(', ')}</code>). Meld je opnieuw aan; Microsoft vraagt dan om
+                    <code className="font-mono text-meta">{missingScopes.join(', ')}</code>). Meld je opnieuw aan; Microsoft vraagt dan om
                     toestemming voor alleen deze rechten. De preview blijft geldig.
                   </span>
                 </p>
@@ -586,8 +586,8 @@ function ActionForm({
                   className={cx(
                     'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50',
                     isDestructive
-                      ? 'bg-risk-destructive text-on-accent enabled:hover:brightness-110'
-                      : 'bg-risk-change text-on-accent enabled:hover:brightness-110',
+                      ? 'bg-risk-destructive text-on-risk enabled:hover:brightness-110'
+                      : 'bg-risk-change text-on-risk enabled:hover:brightness-110',
                   )}
                 >
                   {busy ? (
@@ -622,7 +622,7 @@ function ActionForm({
             'flex h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:opacity-50',
             isChange && previewState !== 'none'
               ? 'border border-line-strong text-fg-2 enabled:hover:bg-raised'
-              : 'bg-accent text-on-accent enabled:hover:bg-accent-hover',
+              : 'bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover',
             busy ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed',
           )}
         >

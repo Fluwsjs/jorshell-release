@@ -26,7 +26,7 @@ import { AuthModeBadge, StatusDot, StatusPill, TenantChip } from './Badges';
 import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { TenantForm } from './TenantForm';
-import { buttonClass, PageHeader } from './ui';
+import { buttonClass, Dialog, PageHeader } from './ui';
 
 interface Props {
   tenants: Tenant[];
@@ -71,7 +71,7 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
           {warnings.length > 0 && (
             <div className="space-y-1 border-b border-line/60 bg-risk-change/5 px-4 py-2.5">
               {warnings.map((warning) => (
-                <p key={warning} className="flex gap-1.5 text-[11px] leading-relaxed text-risk-change">
+                <p key={warning} className="flex gap-1.5 text-meta leading-relaxed text-risk-change">
                   <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
                   {warning}
                 </p>
@@ -98,11 +98,11 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
                   >
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="flex items-center gap-1.5 truncate text-[13px] font-medium text-fg">
+                      <span className="flex items-center gap-1.5 truncate text-body font-medium text-fg">
                         {tenant.displayName}
-                        {tenant.id === activeId && <span className="text-[10px] font-semibold text-accent uppercase">Actief</span>}
+                        {tenant.id === activeId && <span className="text-micro font-semibold text-accent uppercase">Actief</span>}
                       </span>
-                      <span className="truncate text-[11px] text-muted">{tenant.primaryDomain}</span>
+                      <span className="truncate text-meta text-muted">{tenant.primaryDomain}</span>
                     </span>
                     {testingId === tenant.id || isSigningIn(tenant, signIn) ? (
                       <LoaderCircle
@@ -275,9 +275,9 @@ function TenantDetail({
               <TenantChip tenant={tenant} className="text-sm" />
               <AuthModeBadge mode={tenant.authMode} />
               {tenant.isHybrid && (
-                <span className="rounded bg-line px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-fg-3 uppercase">Hybride</span>
+                <span className="rounded bg-line px-1.5 py-0.5 text-micro font-semibold tracking-wide text-fg-3 uppercase">Hybride</span>
               )}
-              {isActive && <span className="text-[11px] font-semibold text-accent uppercase">Actieve tenant</span>}
+              {isActive && <span className="text-meta font-semibold text-accent uppercase">Actieve tenant</span>}
             </div>
             <p className="mt-1.5 text-xs text-muted">
               {tenant.primaryDomain}
@@ -324,7 +324,7 @@ function TenantDetail({
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
         {delegated && (
           <section aria-labelledby="signin-title">
-            <h2 id="signin-title" className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
+            <h2 id="signin-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
               Aanmelding
             </h2>
             <SignInCard tenant={tenant} control={signIn} busy={testing} />
@@ -334,7 +334,7 @@ function TenantDetail({
         <section aria-labelledby="connection-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <h2 id="connection-title" className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
+              <h2 id="connection-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
                 Verbinding
               </h2>
               <StatusPill status={tenant.connection.overall} />
@@ -369,7 +369,7 @@ function TenantDetail({
                 onClick={() => void startTest()}
                 disabled={testing || otherTestRunning || cannotTest !== null}
                 title={cannotTest ?? undefined}
-                className={cx(buttonBase, 'bg-accent font-semibold text-on-accent enabled:hover:bg-accent-hover')}
+                className={cx(buttonBase, 'bg-accent-solid font-semibold text-on-accent enabled:hover:bg-accent-solid-hover')}
               >
                 {testing ? (
                   <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -410,7 +410,7 @@ function TenantDetail({
               return (
                 <div key={service} className="rounded-lg border border-line/70 bg-canvas/60 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-fg">{SERVICE_LABEL[service]}</span>
+                    <span className="text-body font-semibold text-fg">{SERVICE_LABEL[service]}</span>
                     <StatusPill status={check.status} />
                   </div>
                   <p className="mt-2 text-xs leading-relaxed wrap-anywhere text-muted">{check.message}</p>
@@ -438,7 +438,7 @@ function TenantDetail({
                 {showLog ? 'Log verbergen' : `Log van deze test tonen (${run.logs.length} regels, ${formatDuration(run.durationMs)})`}
               </button>
               {showLog && (
-                <ol className="mt-2 max-h-56 overflow-y-auto rounded-md border border-line bg-well px-3 py-2 font-mono text-[11px] leading-relaxed">
+                <ol className="mt-2 max-h-56 overflow-y-auto rounded-md border border-line bg-well px-3 py-2 font-mono text-meta leading-relaxed">
                   {run.logs.map((entry, index) => (
                     <li
                       key={index}
@@ -458,7 +458,7 @@ function TenantDetail({
 
         {!delegated && (
           <section aria-labelledby="apps-title">
-            <h2 id="apps-title" className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
+            <h2 id="apps-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
               App-registraties
             </h2>
             <dl className="mt-3 grid gap-2.5 md:grid-cols-2">
@@ -466,7 +466,7 @@ function TenantDetail({
                 const app = tenant.apps[key];
                 return (
                   <div key={key} className="rounded-lg border border-line/70 bg-canvas/60 p-3">
-                    <dt className="text-[13px] font-semibold text-fg">{key === 'reader' ? 'JorShell-Reader' : 'JorShell-Operator'}</dt>
+                    <dt className="text-body font-semibold text-fg">{key === 'reader' ? 'JorShell-Reader' : 'JorShell-Operator'}</dt>
                     <dd className="mt-1.5 space-y-0.5 text-xs text-muted">
                       {app ? (
                         <>
@@ -498,7 +498,7 @@ function TenantDetail({
 
         {tenant.isHybrid && (
           <section aria-labelledby="hybrid-title">
-            <h2 id="hybrid-title" className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
+            <h2 id="hybrid-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
               Hybride
             </h2>
             <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[max-content_1fr]">
@@ -514,7 +514,7 @@ function TenantDetail({
 
         {tenant.notes && (
           <section aria-labelledby="notes-title">
-            <h2 id="notes-title" className="text-[11px] font-semibold tracking-wider text-subtle uppercase">
+            <h2 id="notes-title" className="text-meta font-semibold tracking-wider text-subtle uppercase">
               Notities
             </h2>
             <p className="mt-2 text-sm whitespace-pre-line text-fg-3">{tenant.notes}</p>
@@ -648,7 +648,7 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
               onClick={() => control.signIn(tenant.id, services)}
               disabled={busy || otherSignIn}
               title={otherSignIn ? 'Er loopt al een aanmelding voor een andere tenant.' : undefined}
-              className={cx(button, 'bg-accent font-semibold text-on-accent enabled:hover:bg-accent-hover')}
+              className={cx(button, 'bg-accent-solid font-semibold text-on-accent enabled:hover:bg-accent-solid-hover')}
             >
               <LogIn className="size-4" aria-hidden="true" />
               Aanmelden
@@ -687,7 +687,7 @@ function RoleResult({ result }: { result: ConnectionTestResult['roles'][number] 
   return (
     <div className="rounded-lg border border-line/70 bg-panel/60 p-3.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] font-semibold text-fg">
+        <span className="text-body font-semibold text-fg">
           {ownAccount ? 'Eigen account' : result.role === 'Reader' ? 'JorShell-Reader' : 'JorShell-Operator'}
         </span>
         {organization && <span className="text-xs text-muted">· {organization}</span>}
@@ -705,12 +705,12 @@ function RoleResult({ result }: { result: ConnectionTestResult['roles'][number] 
           {missing.length > 0 && (
             <p className="text-risk-change">
               {ownAccount ? 'Nog niet toegestaan voor Microsoft Graph Command Line Tools:' : 'Ontbrekende rechten:'}{' '}
-              <span className="font-mono text-[11px] text-fg-3">{missing.join(', ')}</span>
+              <span className="font-mono text-meta text-fg-3">{missing.join(', ')}</span>
             </p>
           )}
           {unexpected.length > 0 && !ownAccount && (
             <p className="text-risk-destructive">
-              Schrijfrechten op de Reader-app: <span className="font-mono text-[11px] text-fg-3">{unexpected.join(', ')}</span>
+              Schrijfrechten op de Reader-app: <span className="font-mono text-meta text-fg-3">{unexpected.join(', ')}</span>
             </p>
           )}
         </div>
@@ -767,14 +767,7 @@ function RemoveDialog({ tenant, onClose, onRemoved }: { tenant: Tenant; onClose:
   const inputRef = useRef<HTMLInputElement>(null);
   const matches = typed.trim() === tenant.displayName;
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEffect(() => inputRef.current?.focus(), []);
 
   const remove = async () => {
     setBusy(true);
@@ -789,58 +782,42 @@ function RemoveDialog({ tenant, onClose, onRemoved }: { tenant: Tenant; onClose:
   };
 
   return (
-    <div
-      className="reveal fixed inset-0 z-50 grid place-items-center bg-well/70 p-6"
-      role="presentation"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="remove-title"
-        className="pop-in w-full max-w-md rounded-xl border border-line bg-panel shadow-2xl shadow-black/50"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-line/60 px-5 py-4">
-          <h2 id="remove-title" className="text-[15px] font-semibold text-fg">
-            Tenantprofiel verwijderen
-          </h2>
-          <button type="button" onClick={onClose} aria-label="Sluiten" className="text-muted hover:text-fg">
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="space-y-3 px-5 py-4 text-sm text-fg-3">
-          <p>
-            Alleen het profiel in JorShell verdwijnt. De app-registraties in de tenant, de certificaten en de run-historie in data/
-            {tenant.id} blijven bestaan.
-          </p>
-          <label htmlFor="confirm-name" className="block text-[13px] text-fg-2">
-            Typ <strong className="font-semibold text-fg">{tenant.displayName}</strong> om te bevestigen
-          </label>
-          <input
-            id="confirm-name"
-            ref={inputRef}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            autoComplete="off"
-            className={cx(inputClass, 'h-9')}
-          />
-          {error && <p className="text-xs text-risk-destructive">{error}</p>}
-        </div>
-        <div className="flex justify-end gap-2 border-t border-line/60 px-5 py-3.5">
-          <button type="button" onClick={onClose} className="h-9 rounded-md border border-line px-4 text-sm text-fg-3 hover:text-fg">
+    <Dialog
+      tone="danger"
+      title="Tenantprofiel verwijderen"
+      description="Alleen het profiel in JorShell verdwijnt. Wil je de tenant later weer beheren, dan voeg je hem opnieuw toe."
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={buttonClass.secondary}>
             Annuleren
           </button>
-          <button
-            type="button"
-            disabled={!matches || busy}
-            onClick={() => void remove()}
-            className="flex h-9 items-center gap-2 rounded-md bg-risk-destructive px-4 text-sm font-semibold text-on-accent transition disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+          <button type="button" disabled={!matches || busy} onClick={() => void remove()} className={buttonClass.danger}>
+            {busy ? (
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 className="size-3.5" aria-hidden="true" />
+            )}
             Verwijderen
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <p>De app-registraties in de tenant, de certificaten en de run-historie in data/{tenant.id} blijven bestaan.</p>
+        <label htmlFor="confirm-name" className="block text-body text-fg-2">
+          Typ <strong className="font-semibold text-fg">{tenant.displayName}</strong> om te bevestigen
+        </label>
+        <input
+          id="confirm-name"
+          ref={inputRef}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoComplete="off"
+          className={cx(inputClass, 'h-9')}
+        />
+        {error && <p className="text-xs text-risk-destructive">{error}</p>}
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -254,7 +254,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
     const id = `rt-${label.replace(/\W+/g, '-').toLowerCase()}`;
     return (
       <div>
-        <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-fg-2">
+        <label htmlFor={id} className="mb-1.5 block text-body font-medium text-fg-2">
           {label}
         </label>
         <input
@@ -274,7 +274,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
     const id = `rt-${label.replace(/\W+/g, '-').toLowerCase()}`;
     return (
       <div>
-        <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-fg-2">
+        <label htmlFor={id} className="mb-1.5 block text-body font-medium text-fg-2">
           {label}
         </label>
         <textarea
@@ -283,7 +283,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Eén per regel"
-          className={cx(inputClass, 'resize-y py-2 font-mono text-[13px]')}
+          className={cx(inputClass, 'resize-y py-2 font-mono text-body')}
         />
         <p className="mt-1 text-xs text-subtle">{help}</p>
       </div>
@@ -365,7 +365,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
           )}
 
           <details className="mx-5 mt-4 rounded-md border border-line bg-panel/40">
-            <summary className="cursor-pointer px-3 py-2 text-[13px] font-medium text-fg-2">Standaardwaarden van deze tenant</summary>
+            <summary className="cursor-pointer px-3 py-2 text-body font-medium text-fg-2">Standaardwaarden van deze tenant</summary>
             <div className="grid grid-cols-1 gap-4 border-t border-line/60 p-4 md:grid-cols-3">
               {field('Gebruikslocatie', defaults.usageLocation, (v) => setDefaults({ ...defaults, usageLocation: v }), {
                 help: 'Landcode voor licenties, zoals NL.',
@@ -436,8 +436,8 @@ export function RoleTemplateEditor({ tenant }: Props) {
                         p.key === selectedKey ? 'bg-raised text-fg' : 'text-fg-3 hover:bg-canvas',
                       )}
                     >
-                      <span className="truncate text-[13px] font-medium">{p.name || 'Nieuw profiel'}</span>
-                      <span className="truncate font-mono text-[11px] text-subtle">{p.id || '(geen id)'}</span>
+                      <span className="truncate text-body font-medium">{p.name || 'Nieuw profiel'}</span>
+                      <span className="truncate font-mono text-meta text-subtle">{p.id || '(geen id)'}</span>
                     </button>
                   </li>
                 ))}
@@ -513,7 +513,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
                   </div>
 
                   <fieldset>
-                    <legend className="mb-1.5 text-[13px] font-medium text-fg-2">Gedeelde mailboxen</legend>
+                    <legend className="mb-1.5 text-body font-medium text-fg-2">Gedeelde mailboxen</legend>
                     <div className="space-y-1.5">
                       {selected.sharedMailboxes.map((m, index) => (
                         <div key={index} className="flex items-center gap-3">
@@ -529,7 +529,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
                                 ),
                               })
                             }
-                            className={cx(inputClass, 'h-9 flex-1 font-mono text-[13px]')}
+                            className={cx(inputClass, 'h-9 flex-1 font-mono text-body')}
                           />
                           <label className="flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
                             <input

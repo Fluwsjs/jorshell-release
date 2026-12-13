@@ -21,6 +21,7 @@ import { PRODUCTS } from '../lib/products';
 import { useLocalStorage } from '../lib/useLocalStorage';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { cx } from '../lib/util';
+import { buttonClass } from './ui';
 
 interface Props {
   view: View;
@@ -88,18 +89,20 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
           onClick={() => onChange(target)}
           {...tipProps(label)}
           className={cx(
-            'group relative flex h-8 w-full items-center gap-2.5 rounded-md text-[13px] transition',
+            'group relative flex h-8 w-full items-center gap-2.5 rounded-md text-body transition-colors duration-150',
             collapsed ? 'justify-center px-0' : 'px-2.5',
+            // The marker sits on the edge of the sidebar (the list has 12 px, collapsed 8 px, padding).
             active
-              ? 'nav-active bg-accent/12 font-medium text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
-              : 'text-fg-3 hover:bg-raised hover:text-fg',
+              ? cx(
+                  'nav-active bg-raised font-medium text-fg before:absolute before:inset-y-1.5 before:w-[3px] before:rounded-r-full before:bg-accent',
+                  collapsed ? 'before:-left-2' : 'before:-left-3',
+                )
+              : 'text-fg-3 hover:bg-raised/70 hover:text-fg',
           )}
         >
           <Icon
-            className={cx(
-              'size-4 shrink-0 transition-transform duration-150 motion-safe:group-hover:scale-110',
-              active ? 'text-accent' : 'text-muted group-hover:text-fg-3',
-            )}
+            className={cx('size-4 shrink-0 transition-colors duration-150', active ? 'text-accent' : 'text-muted group-hover:text-fg-3')}
+            strokeWidth={1.75}
             aria-hidden="true"
           />
           {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
@@ -109,11 +112,11 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
   };
 
   const section = (label: string, children: ReactNode) => (
-    <div className="mt-5 first:mt-0">
+    <div className="mt-6 first:mt-0">
       {collapsed ? (
-        <div className="mx-2 mb-2 border-t border-line" aria-hidden="true" />
+        <div className="mx-2 mb-2 border-t border-line-subtle" aria-hidden="true" />
       ) : (
-        <div className="eyebrow px-2.5 pb-1.5">{label}</div>
+        <div className="eyebrow px-2.5 pb-2">{label}</div>
       )}
       <ul className="space-y-0.5" aria-label={label}>
         {children}
@@ -135,7 +138,7 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
         collapsed ? 'w-14' : 'w-56',
       )}
     >
-      <div className={cx('flex-1 overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')} onScroll={() => setTip(null)}>
+      <div className={cx('flex-1 overflow-x-hidden overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')} onScroll={() => setTip(null)}>
         {section(
           'Overzicht',
           <>
@@ -176,14 +179,14 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
       </div>
 
       <div className={cx('flex items-center border-t border-line py-2', collapsed ? 'justify-center px-2' : 'justify-between pr-3 pl-5')}>
-        {!collapsed && <span className="truncate font-mono text-[11px] text-subtle">v{version}</span>}
+        {!collapsed && <span className="truncate font-mono text-meta text-subtle">v{version}</span>}
         <button
           type="button"
           onClick={toggleCollapsed}
           aria-label={toggleLabel}
           {...tipProps(toggleLabel)}
           title={collapsed ? undefined : toggleLabel}
-          className="grid size-8 shrink-0 place-items-center rounded-md text-muted transition hover:bg-raised hover:text-fg"
+          className={buttonClass.icon}
         >
           {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
         </button>
@@ -192,7 +195,7 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
       {collapsed && tip && (
         <span
           role="tooltip"
-          className="reveal pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line-strong bg-raised-2 px-2 py-1 text-xs whitespace-nowrap text-fg shadow-lg"
+          className="reveal pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line bg-raised-2 px-2 py-1 text-xs whitespace-nowrap text-fg shadow-(--shadow-pop)"
           style={{ top: tip.top, left: tip.left }}
         >
           {tip.label}

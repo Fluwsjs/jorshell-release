@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   Check,
@@ -10,6 +10,7 @@ import {
   Info,
   LoaderCircle,
   TriangleAlert,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import type { RunStatus } from '../types';
@@ -57,7 +58,7 @@ export function PageHeader({
             )}
             <div className="min-w-0">
               <h1 className="truncate text-title font-semibold tracking-tight text-fg">{title}</h1>
-              {description && <div className="mt-0.5 text-[13px] text-muted">{description}</div>}
+              {description && <div className="mt-0.5 text-body text-muted">{description}</div>}
             </div>
           </div>
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -154,15 +155,15 @@ export function Stat({
   /** Tooltip with what the figure counts. */
   title?: string;
 }) {
-  const toneClass = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' }[tone];
+  const valueClass = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' }[tone];
   const body = (
     <>
       <span className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 truncate text-[13px] font-medium text-muted">{label}</span>
+        <span className="flex min-w-0 items-center gap-2 truncate text-body font-medium text-muted">{label}</span>
         {Icon && <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />}
       </span>
       <span className="mt-2 flex items-baseline gap-1.5">
-        <span className={cx('text-[28px] leading-none font-semibold tracking-tight tabular-nums', toneClass)}>
+        <span className={cx('text-2xl leading-none font-semibold tracking-tight tabular-nums', valueClass)}>
           {typeof value === 'number' && Number.isInteger(value) ? <CountUp value={value} /> : value}
         </span>
         {unit && <span className="text-xs text-muted">{unit}</span>}
@@ -171,13 +172,13 @@ export function Stat({
       {hint && <span className="mt-2 block truncate text-xs leading-snug text-subtle">{hint}</span>}
     </>
   );
-  const className = 'block h-full min-w-0 rounded-xl border border-line bg-card px-4 py-4 shadow-(--shadow-card)';
+  const className = 'block h-full min-w-0 rounded-xl border border-line bg-card px-4 py-3.5 shadow-(--shadow-card)';
   return onClick ? (
     <button
       type="button"
       onClick={onClick}
       title={title}
-      className={cx(className, 'lift w-full text-left hover:border-line-strong hover:bg-raised')}
+      className={cx(className, 'w-full text-left transition duration-150 hover:border-line-strong hover:bg-raised')}
     >
       {body}
     </button>
@@ -215,12 +216,24 @@ export function CountUp({ value }: { value: number }) {
   return shown.toLocaleString('nl-NL');
 }
 
+/** The colors of a small status label: one set for run, check, table, risk and finding badges. */
+export const toneClass = {
+  good: 'text-risk-read bg-risk-read/10 ring-risk-read/30',
+  warn: 'text-risk-change bg-risk-change/10 ring-risk-change/35',
+  bad: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/35',
+  info: 'text-info bg-info/10 ring-info/30',
+  neutral: 'text-muted bg-raised ring-line',
+};
+
+/** The shape of every small status label; combine with a toneClass. */
+export const badgeClass = 'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-px text-meta font-medium ring-1 ring-inset';
+
 const RUN_STATUS: Record<RunStatus, { label: string; icon: LucideIcon; className: string }> = {
-  running: { label: 'Bezig', icon: LoaderCircle, className: 'text-risk-change bg-risk-change/10 ring-risk-change/35' },
-  success: { label: 'Gereed', icon: CircleCheck, className: 'text-risk-read bg-risk-read/10 ring-risk-read/30' },
-  failed: { label: 'Mislukt', icon: CircleX, className: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/35' },
-  cancelled: { label: 'Gestopt', icon: CircleSlash, className: 'text-muted bg-raised ring-line' },
-  interrupted: { label: 'Onderbroken', icon: TriangleAlert, className: 'text-muted bg-raised ring-line' },
+  running: { label: 'Bezig', icon: LoaderCircle, className: toneClass.warn },
+  success: { label: 'Gereed', icon: CircleCheck, className: toneClass.good },
+  failed: { label: 'Mislukt', icon: CircleX, className: toneClass.bad },
+  cancelled: { label: 'Gestopt', icon: CircleSlash, className: toneClass.neutral },
+  interrupted: { label: 'Onderbroken', icon: TriangleAlert, className: toneClass.neutral },
 };
 
 /** Status of a run as a small label with an icon, never color alone. */
@@ -228,13 +241,7 @@ export function RunStatusBadge({ status, className }: { status: RunStatus; class
   const meta = RUN_STATUS[status];
   const Icon = meta.icon;
   return (
-    <span
-      className={cx(
-        'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-px text-[11px] font-medium ring-1 ring-inset',
-        meta.className,
-        className,
-      )}
-    >
+    <span className={cx(badgeClass, meta.className, className)}>
       <Icon className={cx('size-3', status === 'running' && 'animate-spin')} aria-hidden="true" />
       {meta.label}
     </span>
@@ -253,19 +260,35 @@ export function Avatar({ name, className }: { name: string; className?: string }
   return (
     <span
       aria-hidden="true"
-      className={cx('grid size-7 shrink-0 place-items-center rounded-full bg-raised-2 text-[11px] font-semibold text-fg', className)}
+      className={cx('grid size-7 shrink-0 place-items-center rounded-full bg-raised-2 text-meta font-semibold text-fg', className)}
     >
       {initials}
     </span>
   );
 }
 
+const buttonBase =
+  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium transition duration-150 enabled:motion-safe:active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50';
+
+/** The buttons of the app. primary: the one main action of a screen or panel; danger: a destructive confirmation. */
 export const buttonClass = {
-  primary:
-    'inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-hover enabled:motion-safe:active:scale-[.97] disabled:opacity-50',
-  secondary:
-    'inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-canvas px-3 text-xs font-medium text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg enabled:motion-safe:active:scale-[.97] disabled:opacity-50',
+  primary: `${buttonBase} bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover`,
+  secondary: `${buttonBase} border border-line bg-canvas text-fg-2 enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg`,
+  ghost: `${buttonBase} text-fg-3 enabled:hover:bg-raised enabled:hover:text-fg`,
+  danger: `${buttonBase} bg-risk-destructive font-semibold text-on-risk enabled:hover:brightness-110`,
+  /** Square, for an icon alone: always give it an aria-label and a title. */
+  icon: 'grid size-7 shrink-0 place-items-center rounded-md text-muted transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50',
 };
+
+/** A menu or popover that hangs under its button: add the position (top-full right-0 mt-1.5) and a width. */
+export const popoverClass = 'pop-in absolute z-40 rounded-xl border border-line bg-card shadow-(--shadow-pop)';
+
+/** One row in a menu: icon, label and an optional mark on the right. */
+export const menuItemClass =
+  'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-fg-2 transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-60';
+
+/** A key on the keyboard, as in Ctrl K or Esc. */
+export const kbdClass = 'rounded border border-line bg-raised px-1.5 py-px font-sans text-meta leading-4 text-muted';
 
 const BANNER = {
   warning: { icon: TriangleAlert, className: 'border-risk-change/30 bg-risk-change/8', iconClass: 'text-risk-change' },
@@ -291,7 +314,7 @@ export function Banner({
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
-        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-[13px] text-fg-2',
+        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-body text-fg-2',
         meta.className,
         className,
       )}
@@ -299,6 +322,110 @@ export function Banner({
       <Icon className={cx('size-4.5 shrink-0', meta.iconClass)} aria-hidden="true" />
       <div className="min-w-0 flex-1 leading-relaxed">{children}</div>
       {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+const FOCUSABLE =
+  'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * A modal dialog: title, a short description, the content, and the buttons in the foot (cancel
+ * first, the confirming button last). Escape, the close button and a click beside it close it; Tab
+ * stays inside, and focus goes back to where it was. tone 'danger' marks a destructive confirmation.
+ */
+export function Dialog({
+  title,
+  description,
+  tone,
+  onClose,
+  footer,
+  children,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  tone?: 'danger';
+  onClose: () => void;
+  footer?: ReactNode;
+  children?: ReactNode;
+}) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  // A ref, so a new onClose on every render does not re-run the effect (and move focus back).
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (box.current && !box.current.contains(document.activeElement)) box.current.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close.current();
+      } else if (event.key === 'Tab' && box.current) {
+        const items = box.current.querySelectorAll<HTMLElement>(FOCUSABLE);
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === box.current)) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previous?.focus();
+    };
+  }, []);
+
+  return (
+    <div
+      className="reveal fixed inset-0 z-50 grid place-items-center bg-well/70 p-6"
+      role="presentation"
+      onMouseDown={(event) => event.target === event.currentTarget && close.current()}
+    >
+      <div
+        ref={box}
+        tabIndex={-1}
+        role={tone === 'danger' ? 'alertdialog' : 'dialog'}
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        className="pop-in flex max-h-full w-full max-w-md flex-col rounded-2xl border border-line bg-card shadow-pop focus:outline-none"
+      >
+        <div className="flex items-start gap-3 px-5 pt-5 pb-3">
+          {tone === 'danger' && (
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-risk-destructive/12 text-risk-destructive">
+              <TriangleAlert className="size-4" aria-hidden="true" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="text-card-title font-semibold text-fg">
+              {title}
+            </h2>
+            {description && (
+              <p id={descriptionId} className="mt-1 text-body text-muted">
+                {description}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => close.current()}
+            aria-label="Sluiten"
+            title="Sluiten"
+            className={cx(buttonClass.icon, '-mt-1 -mr-1.5')}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {children && <div className="min-h-0 overflow-y-auto px-5 pb-4 text-body text-fg-3">{children}</div>}
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+      </div>
     </div>
   );
 }
@@ -317,7 +444,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
           window.setTimeout(() => setCopied(false), 1500);
         });
       }}
-      className="grid size-7 shrink-0 place-items-center rounded-md text-muted transition hover:bg-raised hover:text-fg"
+      className={buttonClass.icon}
     >
       {copied ? <Check className="pop size-3.5 text-risk-read" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
     </button>
@@ -349,9 +476,9 @@ export class ErrorBoundary extends Component<
       <div role="alert" className={cx('flex min-w-0 items-start gap-3 bg-canvas px-6 py-5', this.props.className)}>
         <TriangleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-fg">{this.props.label} kon niet worden getoond.</p>
+          <p className="text-body font-medium text-fg">{this.props.label} kon niet worden getoond.</p>
           <p className="mt-0.5 text-xs text-muted">Er ging iets mis bij het tonen. Runs die al liepen, lopen gewoon door.</p>
-          <p className="mt-2 font-mono text-[11px] break-all text-subtle">{error.message}</p>
+          <p className="mt-2 font-mono text-meta break-all text-subtle">{error.message}</p>
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => this.setState({ error: null })} className={buttonClass.secondary}>
               Opnieuw proberen

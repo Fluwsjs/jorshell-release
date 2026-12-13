@@ -1,10 +1,11 @@
-import { Check, ChevronDown, Settings2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Settings2 } from 'lucide-react';
 import type { Tenant } from '../types';
-import { CONNECTION_LABEL, connectionState, type ConnectionState } from '../lib/connection';
+import { CONNECTION_LABEL, connectionDot, connectionState } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
 import type { SignInControl } from '../lib/useSignIn';
 import { cx, safeColor } from '../lib/util';
-import { CopyButton } from './ui';
+import { StatusDot } from './Badges';
+import { CopyButton, menuItemClass, popoverClass } from './ui';
 
 interface Props {
   tenants: Tenant[];
@@ -14,27 +15,36 @@ interface Props {
   onManage: () => void;
 }
 
-const STATE_TONE: Record<ConnectionState, string> = {
-  app: 'text-muted',
-  'signing-in': 'text-muted',
-  connected: 'text-risk-read',
-  partial: 'text-risk-change',
-  'signed-out': 'text-risk-change',
-};
-
-/** The tenant's own color: the only place besides the stripe at the top where it is used. */
-function TenantDot({ color, halo = false }: { color: string; halo?: boolean }) {
+/**
+ * The tenant's mark: its first letter on its own color (the only place besides the stripe at the
+ * top where that color is used), with the connection as a dot in the corner.
+ */
+function TenantMark({ tenant, signIn, size = 'md' }: { tenant: Tenant; signIn: SignInControl; size?: 'md' | 'sm' }) {
+  const color = safeColor(tenant.accentColor);
+  const dot = connectionDot(tenant, signIn);
   return (
     <span
       aria-hidden="true"
-      className="size-2.5 shrink-0 rounded-full"
-      style={{ backgroundColor: color, boxShadow: halo ? `0 0 0 4px color-mix(in srgb, ${color} 22%, transparent)` : undefined }}
-    />
+      className={cx(
+        'relative grid shrink-0 place-items-center rounded-md font-semibold text-fg',
+        size === 'md' ? 'size-7 text-body' : 'size-6 text-meta',
+      )}
+      style={{
+        backgroundColor: `color-mix(in srgb, ${color} 22%, transparent)`,
+        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 55%, transparent)`,
+      }}
+    >
+      {tenant.displayName.trim().charAt(0).toUpperCase() || '?'}
+      <span className="absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full bg-panel">
+        <StatusDot status={dot.status} busy={dot.busy} />
+      </span>
+    </span>
   );
 }
 
 export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: Props) {
   const { open, setOpen, ref } = usePopover();
+  const activeState = CONNECTION_LABEL[connectionState(active, signIn)];
 
   return (
     <div ref={ref} className="relative min-w-0">
@@ -42,28 +52,33 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Actieve tenant: ${active.displayName} (${active.primaryDomain}). Klik om te wisselen.`}
+        aria-label={`Actieve tenant: ${active.displayName} (${active.primaryDomain}), ${activeState}. Klik om te wisselen.`}
+        title={`${active.displayName} · ${activeState}`}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-10 max-w-72 min-w-0 items-center gap-3 rounded-lg pr-2 pl-2.5 text-left transition hover:bg-raised"
+        className={cx(
+          'flex h-9 max-w-64 min-w-0 items-center gap-2.5 rounded-lg pr-1.5 pl-1 text-left transition hover:bg-raised',
+          open && 'bg-raised',
+        )}
       >
-        <TenantDot color={safeColor(active.accentColor)} halo />
+        <TenantMark tenant={active} signIn={signIn} />
         <span className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold text-fg">{active.displayName}</span>
-          <span className="truncate text-xs text-muted">{active.primaryDomain}</span>
+          <span className="truncate text-body font-semibold text-fg">{active.displayName}</span>
+          <span className="hidden truncate text-meta text-muted md:block">{active.primaryDomain}</span>
         </span>
         {active.isHybrid && (
-          <span className="rounded-sm bg-raised-2 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-fg-3 uppercase">Hybride</span>
+          <span className="hidden rounded-sm bg-raised-2 px-1.5 py-0.5 text-micro font-semibold tracking-wide text-fg-3 uppercase lg:inline">
+            Hybride
+          </span>
         )}
-        <ChevronDown className={cx('size-4 shrink-0 text-muted transition', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
       </button>
 
       {open && (
-        <div className="pop-in absolute top-full left-0 z-40 mt-1.5 w-[22rem] origin-top-left overflow-hidden rounded-xl border border-line bg-card shadow-(--shadow-pop)">
+        <div className={cx(popoverClass, 'top-full left-0 mt-1.5 w-[22rem] origin-top-left overflow-hidden')}>
           <div className="eyebrow px-3 pt-3 pb-1.5">Tenant kiezen</div>
-          <ul role="listbox" aria-label="Tenants" className="max-h-[50vh] overflow-y-auto pb-1">
+          <ul role="listbox" aria-label="Tenants" className="max-h-[50vh] space-y-0.5 overflow-y-auto px-1.5 pb-1.5">
             {tenants.map((tenant) => {
               const selected = tenant.id === active.id;
-              const state = connectionState(tenant, signIn);
               return (
                 <li key={tenant.id}>
                   <button
@@ -75,16 +90,16 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
                       setOpen(false);
                     }}
                     className={cx(
-                      'flex w-full items-center gap-3 px-3 py-2 text-left transition',
+                      'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition duration-150',
                       selected ? 'bg-raised' : 'hover:bg-raised',
                     )}
                   >
-                    <TenantDot color={safeColor(tenant.accentColor)} />
+                    <TenantMark tenant={tenant} signIn={signIn} size="sm" />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="truncate text-[13px] font-medium text-fg">{tenant.displayName}</span>
+                      <span className="truncate text-body font-medium text-fg">{tenant.displayName}</span>
                       <span className="truncate text-xs text-muted">{tenant.primaryDomain}</span>
                     </span>
-                    <span className={cx('shrink-0 text-xs', STATE_TONE[state])}>{CONNECTION_LABEL[state]}</span>
+                    <span className="shrink-0 text-meta text-muted">{CONNECTION_LABEL[connectionState(tenant, signIn)]}</span>
                     <Check className={cx('size-4 shrink-0 text-accent', !selected && 'invisible')} aria-hidden="true" />
                   </button>
                 </li>
@@ -98,17 +113,19 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
             </div>
             <CopyButton value={active.tenantId} label="Tenant-ID kopiëren" />
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              onManage();
-            }}
-            className="flex w-full items-center gap-2 border-t border-line px-3 py-2.5 text-left text-[13px] text-fg-3 transition hover:bg-raised hover:text-fg"
-          >
-            <Settings2 className="size-4 text-muted" aria-hidden="true" />
-            Tenantbeheer
-          </button>
+          <div className="border-t border-line p-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onManage();
+              }}
+              className={menuItemClass}
+            >
+              <Settings2 className="size-4 text-muted" aria-hidden="true" />
+              Tenantbeheer
+            </button>
+          </div>
         </div>
       )}
     </div>

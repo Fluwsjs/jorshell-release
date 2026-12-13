@@ -121,10 +121,10 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
                         {item.displayName}
                       </button>
                     </td>
-                    <td className={cx(tableClass.td, 'py-2 font-mono text-[12px] text-fg-3')}>{item.version}</td>
+                    <td className={cx(tableClass.td, 'py-2 font-mono text-xs text-fg-3')}>{item.version}</td>
                     <td className={cx(tableClass.td, 'py-2 text-fg-3')}>{item.publisher}</td>
                     <td className={cx(tableClass.td, 'max-w-72 truncate py-2 text-xs text-muted')}>{describeDetection(item)}</td>
-                    <td className={cx(tableClass.td, 'py-2 text-right font-mono text-[12px] text-fg-3 tabular-nums')}>
+                    <td className={cx(tableClass.td, 'py-2 text-right font-mono text-xs text-fg-3 tabular-nums')}>
                       {formatSize(item.fileSize)}
                     </td>
                     <td className={cx(tableClass.td, 'py-2 text-xs text-muted')}>{formatDateTime(item.createdAt)}</td>
@@ -145,7 +145,7 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
         {selected && (
           <aside aria-label="Pakketdetails" className="flex w-96 shrink-0 flex-col overflow-y-auto border-l border-line bg-panel">
             <div className="border-b border-line px-5 py-4">
-              <h2 className="text-[15px] font-semibold">{selected.displayName}</h2>
+              <h2 className="text-card-title font-semibold">{selected.displayName}</h2>
               <p className="mt-0.5 text-xs text-muted">
                 {selected.publisher} · versie <span className="font-mono">{selected.version}</span>
               </p>
@@ -188,7 +188,7 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
                     type="button"
                     disabled={busy}
                     onClick={() => void remove(selected.id)}
-                    className="h-7 rounded-md bg-risk-destructive px-2.5 text-xs font-medium text-on-accent disabled:opacity-50"
+                    className="h-7 rounded-md bg-risk-destructive px-2.5 text-xs font-medium text-on-risk disabled:opacity-50"
                   >
                     Verwijderen
                   </button>
@@ -218,7 +218,7 @@ function Detail({ label, mono = false, children }: { label: string; mono?: boole
   return (
     <div>
       <dt className="text-subtle">{label}</dt>
-      <dd className={cx('mt-0.5 break-all text-fg-2', mono && 'font-mono text-[11.5px]')}>{children}</dd>
+      <dd className={cx('mt-0.5 break-all text-fg-2', mono && 'font-mono text-meta')}>{children}</dd>
     </div>
   );
 }
