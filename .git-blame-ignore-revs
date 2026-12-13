@@ -1,0 +1,5 @@
+# Commits die alleen opmaak wijzigen; git blame slaat ze over:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style(frontend): Prettier-formattering
+2ed74cee31aaf6a507eb33ea4f3b96054d5f83f1

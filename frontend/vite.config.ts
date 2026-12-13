@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -23,5 +24,10 @@ export default defineConfig({
     sourcemap: false,
     // The server's CSP (default-src 'self') blocks data: URLs, so small assets such as font subsets stay files.
     assetsInlineLimit: 0,
+  },
+  // Unit tests for logic only (src/**/*.test.ts); the browser flows are in e2e/ (Playwright).
+  test: {
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
   },
 });
