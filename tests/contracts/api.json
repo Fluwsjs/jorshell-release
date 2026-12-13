@@ -1,0 +1,1770 @@
+{
+  "DELETE /api/tenant-discovery": {
+    "200 geannuleerd": {
+      "response": {
+        "cancelled": "boolean"
+      }
+    }
+  },
+  "DELETE /api/tenants/:id": {
+    "200 verwijderd": {
+      "request": {
+        "confirm": "string"
+      },
+      "response": {
+        "removed": "string"
+      }
+    },
+    "400 verkeerde naam": {
+      "request": {
+        "confirm": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "DELETE /api/tenants/:id/dossiers/:dossierId": {
+    "200 verwijderd": {
+      "response": {
+        "removed": "string"
+      }
+    }
+  },
+  "DELETE /api/tenants/:id/packages/:packageId": {
+    "404 onbekend": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "DELETE /api/tenants/:id/session": {
+    "200 afgemeld": {
+      "response": {
+        "tenant": {
+          "accentColor": "string",
+          "adCredentialSecretName": "null",
+          "adServer": "null",
+          "apps": {
+            "operator": "null",
+            "reader": "null"
+          },
+          "authMode": "string",
+          "connection": {
+            "account": "null",
+            "authMode": "null",
+            "overall": "string",
+            "services": {
+              "ad": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "exchange": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "graph": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "teams": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              }
+            },
+            "tenant": "string",
+            "testedAt": "null"
+          },
+          "displayName": "string",
+          "exchangeHybrid": "boolean",
+          "exchangeServer": "null",
+          "id": "string",
+          "initialDomain": "string",
+          "isHybrid": "boolean",
+          "notes": "null",
+          "primaryDomain": "string",
+          "session": "null",
+          "signInAccount": "null",
+          "tenantId": "string"
+        }
+      }
+    }
+  },
+  "GET /": {
+    "200 pagina": {
+      "contentType": "text/html"
+    }
+  },
+  "GET /api/actions": {
+    "200 lijst": {
+      "response": {
+        "actions": {
+          "[]": {
+            "assessment": "boolean",
+            "category": "string",
+            "description": "string",
+            "graphScopes": "[]",
+            "hybrid": "boolean",
+            "icon": "null",
+            "id": "string",
+            "name": "string",
+            "optionalServices": "[]",
+            "output": {
+              "defaultColumns": "[]",
+              "type": "string"
+            },
+            "parameters": {
+              "[]": {
+                "default?": "number",
+                "label": "string",
+                "name": "string",
+                "required": "boolean",
+                "type": "string"
+              }
+            },
+            "product": "string",
+            "risk": "string",
+            "services": {
+              "[]": "string"
+            },
+            "supportsWhatIf": "boolean",
+            "timeoutMinutes": "number",
+            "warnings": "[]"
+          }
+        },
+        "errors": {
+          "[]": {
+            "id": "string",
+            "problems": {
+              "[]": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "GET /api/audit": {
+    "200 lijst": {
+      "response": {
+        "entries": {
+          "[]": {
+            "action": "string",
+            "changes?": {
+              "declined": "number",
+              "done": "number",
+              "failed": "number",
+              "planned": "number",
+              "skipped": "number"
+            },
+            "computer": "string",
+            "detail": "null|string",
+            "durationMs": "number",
+            "kind": "string",
+            "parameters": {
+              "accentColor?": "string",
+              "adCredentialSecretName?": "string",
+              "adServer?": "null",
+              "apps?": {
+                "operator": "null",
+                "reader": "null"
+              },
+              "authMode?": "string",
+              "Box?": "string",
+              "Count?": "number",
+              "date?": "string",
+              "displayName?": "string",
+              "dossier?": "string",
+              "exchangeHybrid?": "boolean",
+              "exchangeServer?": "null",
+              "file?": "string",
+              "format?": "string",
+              "id?": "string",
+              "initialDomain?": "string",
+              "isHybrid?": "boolean",
+              "kind?": "string",
+              "name?": "string",
+              "Names?": "string",
+              "notes?": "null",
+              "primaryDomain?": "string",
+              "runId?": "string",
+              "signInAccount?": "null",
+              "SleepSeconds?": "number",
+              "tenantId?": "string",
+              "ticket?": "string"
+            },
+            "previewRunId?": "string",
+            "result": "string",
+            "risk?": "string",
+            "runId": "string",
+            "tenant": "string",
+            "timestamp": "string",
+            "user": "string",
+            "whatIf": "boolean"
+          }
+        },
+        "total": "number",
+        "truncated": "boolean"
+      }
+    },
+    "400 ongeldig filter": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/certificates": {
+    "200 lijst": {
+      "response": {
+        "certificates": "[]"
+      }
+    }
+  },
+  "GET /api/health": {
+    "200 ok": {
+      "response": {
+        "startedAt": "string",
+        "status": "string",
+        "version": "string"
+      }
+    }
+  },
+  "GET /api/packages": {
+    "200 lijst": {
+      "response": {
+        "packages": "[]",
+        "problems": "[]"
+      }
+    }
+  },
+  "GET /api/runs/running": {
+    "200 bezig": {
+      "response": {
+        "runs": {
+          "[]": {
+            "account": "null",
+            "action": "string",
+            "actionName": "string",
+            "active": "boolean",
+            "authMode": "string",
+            "category": "string",
+            "changes": "null",
+            "columns": "[]",
+            "computer": "string",
+            "defaultColumns": "[]",
+            "durationMs": "null",
+            "error": "null",
+            "files": "[]",
+            "finishedAt": "null",
+            "parameters": {
+              "Count": "number",
+              "SleepSeconds": "number"
+            },
+            "previewRunId": "null",
+            "product": "string",
+            "risk": "string",
+            "rowCount": "null",
+            "runId": "string",
+            "secrets": "number",
+            "source": "string",
+            "startedAt": "string",
+            "status": "string",
+            "tenant": "string",
+            "tenantDomain": "string",
+            "tenantGuid": "string",
+            "tenantName": "string",
+            "truncated": "boolean",
+            "user": "string",
+            "whatIf": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/session": {
+    "200 ok": {
+      "response": {
+        "computer": "string",
+        "phase": "number",
+        "user": "string",
+        "version": "string"
+      }
+    }
+  },
+  "GET /api/tenants": {
+    "200 lijst": {
+      "response": {
+        "tenants": {
+          "[]": {
+            "accentColor": "string",
+            "adCredentialSecretName": "null",
+            "adServer": "null",
+            "apps": {
+              "operator": "null",
+              "reader": "null"
+            },
+            "authMode": "string",
+            "connection": {
+              "account": "null",
+              "authMode": "null",
+              "overall": "string",
+              "services": {
+                "ad": {
+                  "message": "string",
+                  "status": "string",
+                  "testedAt": "null"
+                },
+                "exchange": {
+                  "message": "string",
+                  "status": "string",
+                  "testedAt": "null"
+                },
+                "graph": {
+                  "message": "string",
+                  "status": "string",
+                  "testedAt": "null"
+                },
+                "teams": {
+                  "message": "string",
+                  "status": "string",
+                  "testedAt": "null"
+                }
+              },
+              "tenant": "string",
+              "testedAt": "null"
+            },
+            "displayName": "string",
+            "exchangeHybrid": "boolean",
+            "exchangeServer": "null",
+            "id": "string",
+            "initialDomain": "string",
+            "isHybrid": "boolean",
+            "notes": "null",
+            "primaryDomain": "string",
+            "session": "null",
+            "signInAccount": "null",
+            "tenantId": "string"
+          }
+        },
+        "warnings": "[]"
+      }
+    }
+  },
+  "GET /api/tenants/:id/assessments": {
+    "200 lijst": {
+      "response": {
+        "assessments": {
+          "[]": {
+            "comparison": "null",
+            "id": "string",
+            "startedAt": "string",
+            "summary": {
+              "categories": {
+                "[]": {
+                  "fail": "number",
+                  "name": "string",
+                  "pass": "number",
+                  "score": "number"
+                }
+              },
+              "counts": {
+                "Error": "number",
+                "Fail": "number",
+                "NotApplicable": "number",
+                "Pass": "number",
+                "Warning": "number"
+              },
+              "score": "number"
+            },
+            "tenant": "string"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tenants/:id/assessments/:assessmentId": {
+    "200 een": {
+      "response": {
+        "comparison": "null",
+        "findings": {
+          "[]": {
+            "affectedCount": "number",
+            "affectedObjects": {
+              "[]": "string"
+            },
+            "category": "string",
+            "detail": "string",
+            "id": "string",
+            "recommendation": "string",
+            "reference": "null",
+            "severity": "string",
+            "status": "string",
+            "title": "string"
+          }
+        },
+        "id": "string",
+        "startedAt": "string",
+        "summary": {
+          "categories": {
+            "[]": {
+              "fail": "number",
+              "name": "string",
+              "pass": "number",
+              "score": "number"
+            }
+          },
+          "counts": {
+            "Error": "number",
+            "Fail": "number",
+            "NotApplicable": "number",
+            "Pass": "number",
+            "Warning": "number"
+          },
+          "score": "number"
+        },
+        "tenant": {
+          "id": "string"
+        }
+      }
+    },
+    "404 onbekend": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/assessments/:assessmentId/report": {
+    "200 html": {
+      "contentType": "text/html",
+      "disposition": "attachment; filename=\"*.html\""
+    },
+    "404 ontbreekt": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/connection": {
+    "200 status": {
+      "response": {
+        "result": "null"
+      }
+    }
+  },
+  "GET /api/tenants/:id/directory": {
+    "400 ongeldige vraag": {
+      "response": {
+        "error": "string"
+      }
+    },
+    "409 eerst aanmelden": {
+      "response": {
+        "code": "string",
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/dossiers": {
+    "200 lijst": {
+      "response": {
+        "dossiers": {
+          "[]": {
+            "createdAt": "string",
+            "createdBy": "string",
+            "date": "string",
+            "id": "string",
+            "kind": "string",
+            "name": "string",
+            "requestedBy": "null",
+            "roleTemplate": "string",
+            "runs": "[]",
+            "status": "string",
+            "tasks": {
+              "[]": {
+                "action": "null",
+                "done": "boolean",
+                "doneAt": "null",
+                "doneBy": "null",
+                "due": "null",
+                "id": "string",
+                "text": "string",
+                "values": "null"
+              }
+            },
+            "ticket": "string",
+            "updatedAt": "string",
+            "user": "null",
+            "values": {
+              "FirstName": "string",
+              "LastName": "string",
+              "RoleTemplate": "string",
+              "StartDate": "string",
+              "Ticket": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tenants/:id/expiring": {
+    "409 eerst aanmelden": {
+      "response": {
+        "code": "string",
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/roletemplates": {
+    "200 lijst": {
+      "response": {
+        "defaults": {
+          "companyName": "null",
+          "mailboxWaitMinutes": "number",
+          "offboardingChecklist": {
+            "[]": "string"
+          },
+          "onboardingChecklist": {
+            "[]": "string"
+          },
+          "onPrem": {
+            "ou": "null",
+            "remoteRoutingDomain": "null",
+            "syncServer": "null"
+          },
+          "passwordLength": "number",
+          "tapLifetimeHours": "number",
+          "upnFormat": "string",
+          "usageLocation": "string"
+        },
+        "problems": "[]",
+        "profiles": {
+          "[]": {
+            "adGroups": "[]",
+            "checklist": {
+              "[]": "string"
+            },
+            "department": "null",
+            "description": "null",
+            "distributionLists": "[]",
+            "groups": "[]",
+            "id": "string",
+            "jobTitle": "null",
+            "licenses": "[]",
+            "name": "string",
+            "sharedMailboxes": "[]",
+            "teams": "[]"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tenants/:id/runs": {
+    "200 lijst": {
+      "response": {
+        "runs": {
+          "[]": {
+            "account": "null",
+            "action": "string",
+            "actionName": "string",
+            "active": "boolean",
+            "authMode": "string",
+            "category": "string",
+            "changes": "null",
+            "columns": {
+              "[]": "string"
+            },
+            "computer": "string",
+            "defaultColumns": "[]",
+            "durationMs": "number",
+            "error": "null",
+            "files": "[]",
+            "finishedAt": "string",
+            "parameters": {
+              "Count": "number",
+              "SleepSeconds": "number"
+            },
+            "previewRunId": "null",
+            "product": "string",
+            "risk": "string",
+            "rowCount": "number",
+            "runId": "string",
+            "secrets": "number",
+            "source": "string",
+            "startedAt": "string",
+            "status": "string",
+            "tenant": "string",
+            "tenantDomain": "string",
+            "tenantGuid": "string",
+            "tenantName": "string",
+            "truncated": "boolean",
+            "user": "string",
+            "whatIf": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tenants/:id/runs/:runId": {
+    "200 klaar": {
+      "response": {
+        "events": {
+          "[]": {
+            "level": "string",
+            "message": "string",
+            "seq": "number",
+            "timestamp": "string"
+          }
+        },
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": {
+            "[]": "string"
+          },
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "number",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "string",
+          "parameters": {
+            "Count": "number",
+            "SleepSeconds": "number"
+          },
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "number",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "200 met geheim en bestand": {
+      "response": {
+        "events": {
+          "[]": {
+            "level": "string",
+            "message": "string",
+            "seq": "number",
+            "timestamp": "string"
+          }
+        },
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": {
+            "[]": "string"
+          },
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "number",
+          "error": "null",
+          "files": {
+            "[]": {
+              "name": "string",
+              "size": "number"
+            }
+          },
+          "finishedAt": "string",
+          "parameters": {},
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "number",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "400 ongeldig": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/runs/:runId/events": {
+    "200 leesactie": {
+      "contentType": "text/event-stream",
+      "events": {
+        "end": {
+          "changes": "null",
+          "durationMs": "number",
+          "error": "null",
+          "rowCount": "number",
+          "runId": "string",
+          "status": "string",
+          "whatIf": "boolean"
+        },
+        "log": {
+          "level": "string",
+          "message": "string",
+          "seq": "number",
+          "timestamp": "string"
+        },
+        "pode.close": "empty",
+        "pode.open": {
+          "clientId": "string",
+          "group": "string",
+          "name": "string"
+        }
+      }
+    },
+    "200 preview": {
+      "contentType": "text/event-stream",
+      "events": {
+        "end": {
+          "changes": {
+            "declined": "number",
+            "done": "number",
+            "failed": "number",
+            "planned": "number",
+            "skipped": "number"
+          },
+          "durationMs": "number",
+          "error": "null",
+          "rowCount": "number",
+          "runId": "string",
+          "status": "string",
+          "whatIf": "boolean"
+        },
+        "log": {
+          "change?": {
+            "error": "null",
+            "operation": "string",
+            "status": "string",
+            "target": "string"
+          },
+          "level": "string",
+          "message": "string",
+          "seq": "number",
+          "timestamp": "string"
+        },
+        "pode.close": "empty",
+        "pode.open": {
+          "clientId": "string",
+          "group": "string",
+          "name": "string"
+        }
+      }
+    },
+    "200 uitvoeren": {
+      "contentType": "text/event-stream",
+      "events": {
+        "end": {
+          "changes": {
+            "declined": "number",
+            "done": "number",
+            "failed": "number",
+            "planned": "number",
+            "skipped": "number"
+          },
+          "durationMs": "number",
+          "error": "null",
+          "rowCount": "number",
+          "runId": "string",
+          "status": "string",
+          "whatIf": "boolean"
+        },
+        "log": {
+          "change?": {
+            "error": "null",
+            "operation": "string",
+            "status": "string",
+            "target": "string"
+          },
+          "level": "string",
+          "message": "string",
+          "seq": "number",
+          "timestamp": "string"
+        },
+        "pode.close": "empty",
+        "pode.open": {
+          "clientId": "string",
+          "group": "string",
+          "name": "string"
+        }
+      }
+    },
+    "404 onbekende run": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/runs/:runId/export": {
+    "200 csv": {
+      "contentType": "text/csv",
+      "disposition": "attachment; filename=\"*.csv\""
+    },
+    "200 json": {
+      "response": {
+        "[]": {
+          "Name": "string",
+          "Number": "number"
+        }
+      }
+    },
+    "200 xlsx": {
+      "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "disposition": "attachment; filename=\"*.xlsx\""
+    },
+    "400 onbekend formaat": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/runs/:runId/files/:name": {
+    "200 bestand": {
+      "contentType": "text/html",
+      "disposition": "attachment; filename=\"*.html\""
+    },
+    "404 onbekend": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/tenants/:id/runs/:runId/result": {
+    "200 tabel": {
+      "response": {
+        "columns": {
+          "[]": "string"
+        },
+        "rows": {
+          "[]": {
+            "Name": "string",
+            "Number": "number"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tenants/:id/users/:user/overview": {
+    "409 eerst aanmelden": {
+      "response": {
+        "code": "string",
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/update": {
+    "200 ontwikkelversie": {
+      "response": {
+        "available": "boolean",
+        "checkedAt": "null",
+        "currentVersion": "string",
+        "installed": "boolean",
+        "latestVersion": "null",
+        "message": "string",
+        "notes": "null",
+        "publishedAt": "null",
+        "repository": "null"
+      }
+    }
+  },
+  "GET /auth": {
+    "302 geldige link": {
+      "cookie": "jorshell_session=*; Path=/; HttpOnly; SameSite=Strict",
+      "location": "/"
+    },
+    "403 ongeldige link": {
+      "contentType": "text/html"
+    }
+  },
+  "PATCH /api/tenants/:id/dossiers/:dossierId": {
+    "200 taak af": {
+      "request": {
+        "done": "boolean",
+        "taskId": "string"
+      },
+      "response": {
+        "dossier": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "date": "string",
+          "id": "string",
+          "kind": "string",
+          "name": "string",
+          "requestedBy": "null",
+          "roleTemplate": "null",
+          "runs": "[]",
+          "status": "string",
+          "tasks": {
+            "[]": {
+              "action": "null",
+              "done": "boolean",
+              "doneAt": "string",
+              "doneBy": "string",
+              "due": "null",
+              "id": "string",
+              "text": "string",
+              "values": "null"
+            }
+          },
+          "ticket": "string",
+          "updatedAt": "string",
+          "user": "string",
+          "values": {
+            "LastWorkingDay": "string",
+            "Ticket": "string",
+            "User": "string"
+          }
+        }
+      }
+    },
+    "200 taak erbij": {
+      "request": {
+        "due": "string",
+        "text": "string"
+      },
+      "response": {
+        "dossier": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "date": "string",
+          "id": "string",
+          "kind": "string",
+          "name": "string",
+          "requestedBy": "null",
+          "roleTemplate": "null",
+          "runs": "[]",
+          "status": "string",
+          "tasks": {
+            "[]": {
+              "action": "null",
+              "done": "boolean",
+              "doneAt": "null|string",
+              "doneBy": "null|string",
+              "due": "null|string",
+              "id": "string",
+              "text": "string",
+              "values": "null"
+            }
+          },
+          "ticket": "string",
+          "updatedAt": "string",
+          "user": "string",
+          "values": {
+            "LastWorkingDay": "string",
+            "Ticket": "string",
+            "User": "string"
+          }
+        }
+      }
+    }
+  },
+  "POST /api/packages/inspect": {
+    "200 script": {
+      "request": {
+        "path": "string"
+      },
+      "response": {
+        "detection": "null",
+        "displayName": "null",
+        "folder": {
+          "broad": "boolean",
+          "bytes": "number",
+          "capped": "boolean",
+          "files": "number"
+        },
+        "installCommand": "null",
+        "installer": "null",
+        "kind": "string",
+        "missing": {
+          "[]": "string"
+        },
+        "path": "string",
+        "perUser": "boolean",
+        "publisher": "null",
+        "setupFile": "string",
+        "size": "number",
+        "sourceFolder": "string",
+        "uninstallCommand": "null",
+        "version": "null"
+      }
+    },
+    "400 geen pad": {
+      "request": {
+        "path": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/packages/pick": {
+    "200 gekozen": {
+      "response": {
+        "info": {
+          "detection": "null",
+          "displayName": "null",
+          "folder": {
+            "broad": "boolean",
+            "bytes": "number",
+            "capped": "boolean",
+            "files": "number"
+          },
+          "installCommand": "null",
+          "installer": "null",
+          "kind": "string",
+          "missing": {
+            "[]": "string"
+          },
+          "path": "string",
+          "perUser": "boolean",
+          "publisher": "null",
+          "setupFile": "string",
+          "size": "number",
+          "sourceFolder": "string",
+          "uninstallCommand": "null",
+          "version": "null"
+        },
+        "path": "string"
+      }
+    },
+    "200 niets gekozen": {
+      "response": {
+        "info": "null",
+        "path": "null"
+      }
+    }
+  },
+  "POST /api/restart": {
+    "409 ontwikkelversie": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tenant-discovery": {
+    "400 ongeldig domein": {
+      "request": {
+        "domain": "string"
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    }
+  },
+  "POST /api/tenants": {
+    "201 toegevoegd": {
+      "request": {
+        "accentColor": "string",
+        "displayName": "string",
+        "id": "string",
+        "initialDomain": "string",
+        "isHybrid": "boolean",
+        "primaryDomain": "string",
+        "tenantId": "string"
+      },
+      "response": {
+        "tenant": {
+          "accentColor": "string",
+          "adCredentialSecretName": "null",
+          "adServer": "null",
+          "apps": {
+            "operator": "null",
+            "reader": "null"
+          },
+          "authMode": "string",
+          "connection": {
+            "account": "null",
+            "authMode": "null",
+            "overall": "string",
+            "services": {
+              "ad": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "exchange": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "graph": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "teams": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              }
+            },
+            "tenant": "string",
+            "testedAt": "null"
+          },
+          "displayName": "string",
+          "exchangeHybrid": "boolean",
+          "exchangeServer": "null",
+          "id": "string",
+          "initialDomain": "string",
+          "isHybrid": "boolean",
+          "notes": "null",
+          "primaryDomain": "string",
+          "session": "null",
+          "signInAccount": "null",
+          "tenantId": "string"
+        }
+      }
+    },
+    "400 ongeldig": {
+      "request": {
+        "accentColor": "string",
+        "displayName": "string",
+        "id": "string",
+        "primaryDomain": "string",
+        "tenantId": "string"
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    },
+    "409 bestaat al": {
+      "request": {
+        "accentColor": "string",
+        "displayName": "string",
+        "id": "string",
+        "initialDomain": "string",
+        "isHybrid": "boolean",
+        "primaryDomain": "string",
+        "tenantId": "string"
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    }
+  },
+  "POST /api/tenants/:id/dossiers": {
+    "200 ingepland": {
+      "request": {
+        "kind": "string",
+        "values": {
+          "LastWorkingDay": "string",
+          "Ticket": "string",
+          "User": "string"
+        }
+      },
+      "response": {
+        "dossier": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "date": "string",
+          "id": "string",
+          "kind": "string",
+          "name": "string",
+          "requestedBy": "null",
+          "roleTemplate": "null",
+          "runs": "[]",
+          "status": "string",
+          "tasks": {
+            "[]": {
+              "action": "null",
+              "done": "boolean",
+              "doneAt": "null",
+              "doneBy": "null",
+              "due": "null",
+              "id": "string",
+              "text": "string",
+              "values": "null"
+            }
+          },
+          "ticket": "string",
+          "updatedAt": "string",
+          "user": "string",
+          "values": {
+            "LastWorkingDay": "string",
+            "Ticket": "string",
+            "User": "string"
+          }
+        }
+      }
+    },
+    "400 ongeldig": {
+      "request": {
+        "kind": "string",
+        "values": {}
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tenants/:id/runs": {
+    "202 leesactie": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Count": "number",
+          "SleepSeconds": "number"
+        }
+      },
+      "response": {
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": "[]",
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "null",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "null",
+          "parameters": {
+            "Count": "number",
+            "SleepSeconds": "number"
+          },
+          "parametersHash": "string",
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "null",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "202 preview": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Box": "string",
+          "Names": "string"
+        },
+        "preview": "boolean"
+      },
+      "response": {
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": "[]",
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "null",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "null",
+          "parameters": {
+            "Box": "string",
+            "Names": "string"
+          },
+          "parametersHash": "string",
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "null",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "202 uitvoeren": {
+      "request": {
+        "action": "string",
+        "confirmation": "string",
+        "parameters": {
+          "Box": "string",
+          "Names": "string"
+        },
+        "previewRunId": "string"
+      },
+      "response": {
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": "[]",
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "null",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "null",
+          "parameters": {
+            "Box": "string",
+            "Names": "string"
+          },
+          "parametersHash": "string",
+          "previewRunId": "string",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "null",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "400 ongeldige parameter": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Count": "string"
+        }
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    },
+    "400 verkeerde bevestiging": {
+      "request": {
+        "action": "string",
+        "confirmation": "string",
+        "parameters": {
+          "Box": "string",
+          "Names": "string"
+        },
+        "previewRunId": "string"
+      },
+      "response": {
+        "code": "string",
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    },
+    "409 eerst aanmelden": {
+      "request": {
+        "action": "string"
+      },
+      "response": {
+        "code": "string",
+        "error": "string"
+      }
+    },
+    "409 preview verplicht": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Box": "string",
+          "Names": "string"
+        }
+      },
+      "response": {
+        "code": "string",
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tenants/:id/runs/:runId/cancel": {
+    "202 gestopt": {
+      "response": {
+        "cancelling": "boolean"
+      }
+    },
+    "409 al klaar": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tenants/:id/runs/:runId/secrets": {
+    "200 eenmalig": {
+      "response": {
+        "secrets": {
+          "[]": {
+            "name": "string",
+            "target": "string",
+            "value": "string"
+          }
+        }
+      }
+    },
+    "410 al getoond": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tenants/:id/session": {
+    "400 ongeldige diensten": {
+      "request": {
+        "services": {
+          "[]": "string"
+        }
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tenants/:id/test": {
+    "200 app-registratie": {
+      "request": {
+        "role": "string"
+      },
+      "response": {
+        "connection": {
+          "account": "string",
+          "authMode": "string",
+          "overall": "string",
+          "services": {
+            "ad": {
+              "message": "string",
+              "status": "string",
+              "testedAt": "string"
+            },
+            "exchange": {
+              "message": "string",
+              "status": "string",
+              "testedAt": "string"
+            },
+            "graph": {
+              "message": "string",
+              "status": "string",
+              "testedAt": "string"
+            },
+            "teams": {
+              "message": "string",
+              "status": "string",
+              "testedAt": "string"
+            }
+          },
+          "tenant": "string",
+          "testedAt": "string"
+        },
+        "durationMs": "number",
+        "error": "null",
+        "logs": {
+          "[]": {
+            "level": "string",
+            "message": "string",
+            "timestamp": "string"
+          }
+        },
+        "ok": "boolean",
+        "result": {
+          "account": "null",
+          "ad": "null",
+          "authMode": "string",
+          "durationMs": "number",
+          "overall": "string",
+          "roles": {
+            "[]": {
+              "account": "null",
+              "appId": "string",
+              "certificate": {
+                "detail": "null",
+                "message": "string",
+                "status": "string"
+              },
+              "role": "string",
+              "services": {
+                "exchange": {
+                  "detail": "null",
+                  "message": "string",
+                  "status": "string"
+                },
+                "graph": {
+                  "detail": "null",
+                  "message": "string",
+                  "status": "string"
+                },
+                "teams": {
+                  "detail": "null",
+                  "message": "string",
+                  "status": "string"
+                }
+              }
+            }
+          },
+          "tenant": "string",
+          "testedAt": "string"
+        }
+      }
+    },
+    "409 eerst aanmelden": {
+      "request": {},
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/update": {
+    "409 ontwikkelversie": {
+      "response": {
+        "code": "string",
+        "error": "string"
+      }
+    }
+  },
+  "PUT /api/tenants/:id": {
+    "200 gewijzigd": {
+      "request": {
+        "accentColor": "string",
+        "displayName": "string",
+        "id": "string",
+        "initialDomain": "string",
+        "isHybrid": "boolean",
+        "primaryDomain": "string",
+        "tenantId": "string"
+      },
+      "response": {
+        "tenant": {
+          "accentColor": "string",
+          "adCredentialSecretName": "null",
+          "adServer": "null",
+          "apps": {
+            "operator": "null",
+            "reader": "null"
+          },
+          "authMode": "string",
+          "connection": {
+            "account": "null",
+            "authMode": "null",
+            "overall": "string",
+            "services": {
+              "ad": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "exchange": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "graph": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              },
+              "teams": {
+                "message": "string",
+                "status": "string",
+                "testedAt": "null"
+              }
+            },
+            "tenant": "string",
+            "testedAt": "null"
+          },
+          "displayName": "string",
+          "exchangeHybrid": "boolean",
+          "exchangeServer": "null",
+          "id": "string",
+          "initialDomain": "string",
+          "isHybrid": "boolean",
+          "notes": "null",
+          "primaryDomain": "string",
+          "session": "null",
+          "signInAccount": "null",
+          "tenantId": "string"
+        }
+      }
+    },
+    "404 onbekend": {
+      "request": {
+        "accentColor": "string",
+        "displayName": "string",
+        "id": "string",
+        "initialDomain": "string",
+        "isHybrid": "boolean",
+        "primaryDomain": "string",
+        "tenantId": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "PUT /api/tenants/:id/roletemplates": {
+    "200 opgeslagen": {
+      "request": {
+        "defaults": {
+          "companyName": "null",
+          "mailboxWaitMinutes": "number",
+          "offboardingChecklist": {
+            "[]": "string"
+          },
+          "onboardingChecklist": {
+            "[]": "string"
+          },
+          "onPrem": {
+            "ou": "null",
+            "remoteRoutingDomain": "null",
+            "syncServer": "null"
+          },
+          "passwordLength": "number",
+          "tapLifetimeHours": "number",
+          "upnFormat": "string",
+          "usageLocation": "string"
+        },
+        "profiles": {
+          "[]": {
+            "adGroups": "[]",
+            "checklist": {
+              "[]": "string"
+            },
+            "department": "null",
+            "description": "null",
+            "distributionLists": "[]",
+            "groups": "[]",
+            "id": "string",
+            "jobTitle": "null",
+            "licenses": "[]",
+            "name": "string",
+            "sharedMailboxes": "[]",
+            "teams": "[]"
+          }
+        }
+      },
+      "response": {
+        "defaults": {
+          "companyName": "null",
+          "mailboxWaitMinutes": "number",
+          "offboardingChecklist": {
+            "[]": "string"
+          },
+          "onboardingChecklist": {
+            "[]": "string"
+          },
+          "onPrem": {
+            "ou": "null",
+            "remoteRoutingDomain": "null",
+            "syncServer": "null"
+          },
+          "passwordLength": "number",
+          "tapLifetimeHours": "number",
+          "upnFormat": "string",
+          "usageLocation": "string"
+        },
+        "problems": "[]",
+        "profiles": {
+          "[]": {
+            "adGroups": "[]",
+            "checklist": {
+              "[]": "string"
+            },
+            "department": "null",
+            "description": "null",
+            "distributionLists": "[]",
+            "groups": "[]",
+            "id": "string",
+            "jobTitle": "null",
+            "licenses": "[]",
+            "name": "string",
+            "sharedMailboxes": "[]",
+            "teams": "[]"
+          }
+        },
+        "saved": "number"
+      }
+    },
+    "400 ongeldig": {
+      "request": {
+        "profiles": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  }
+}

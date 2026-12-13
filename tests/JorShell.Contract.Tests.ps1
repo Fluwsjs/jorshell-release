@@ -1,0 +1,308 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Pester shares variables between BeforeAll and It blocks.')]
+param()
+
+# API contracts of every route of the server, on the real server with fixture data. Recorded is the
+# shape of each response (field names and JSON types), not the values: tests/contracts/api.json.
+# A deliberate change to the API is recorded with:
+#   $env:JORSHELL_UPDATE_CONTRACTS = '1'; Invoke-Pester tests/JorShell.Contract.Tests.ps1; Remove-Item Env:\JORSHELL_UPDATE_CONTRACTS
+# and shows in the diff of api.json. Routes that would open a window (a file dialog) are recorded
+# from their handler.
+
+BeforeDiscovery {
+    $serverFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'src' 'JorShell.Server' 'Public' 'Start-JorShellServer.ps1'
+    $routes = @([regex]::Matches((Get-Content -LiteralPath $serverFile -Raw), "Add-PodeRoute -Method (\w+) -Path '([^']+)'") |
+            ForEach-Object { '{0} {1}' -f $_.Groups[1].Value.ToUpperInvariant(), $_.Groups[2].Value } | Sort-Object -Unique)
+}
+
+Describe 'API contracts' -Tag 'Integration' {
+    BeforeAll {
+        $repoRoot = Split-Path -Parent $PSScriptRoot
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1') -Force
+        . (Join-Path $PSScriptRoot 'support' 'JorTestServer.ps1')
+        . (Join-Path $PSScriptRoot 'support' 'JorContract.ps1')
+
+        $contractFile = Join-Path $PSScriptRoot 'contracts' 'api.json'
+        $serverFile = Join-Path $repoRoot 'src' 'JorShell.Server' 'Public' 'Start-JorShellServer.ps1'
+        $routeList = @([regex]::Matches((Get-Content -LiteralPath $serverFile -Raw), "Add-PodeRoute -Method (\w+) -Path '([^']+)'") |
+                ForEach-Object { '{0} {1}' -f $_.Groups[1].Value.ToUpperInvariant(), $_.Groups[2].Value } | Sort-Object -Unique)
+        $frontend = Join-Path $repoRoot 'frontend' 'dist'
+        $environment = Initialize-JorTestEnvironment -Path $TestDrive -Seed
+        $server = Open-JorTestServer -Environment $environment -PreferredPort 18865 -FrontendPath $(if (Test-Path -LiteralPath (Join-Path $frontend 'index.html')) { $frontend })
+        $token = $server.Token
+        $baseUrl = $server.BaseUrl
+        $tenant = 'contoso-test'
+
+        # Route -> "<status> <scenario>" -> request/response shape; every response body, to search for secrets.
+        $actual = [ordered]@{}
+        $bodies = [System.Collections.Generic.List[string]]::new()
+
+        function Add-Contract([string]$Route, [string]$Scenario, $Response, $Body, [switch]$MayHoldSecret) {
+            $entry = [ordered]@{}
+            if ($null -ne $Body) { $entry.request = ConvertFrom-JorJsonShape ($Body | ConvertTo-Json -Depth 10 -Compress) }
+            $type = ([string]$Response.ContentType -split ';')[0].Trim()
+            if ($type -eq 'application/json') {
+                $entry.response = ConvertFrom-JorJsonShape $Response.Raw
+            }
+            else {
+                $entry.contentType = $type
+                $disposition = [string]$Response.Headers['Content-Disposition']
+                if ($disposition) { $entry.disposition = $disposition -replace '"[^"]*(\.[a-z0-9]+)"', '"*$1"' }
+            }
+            if (-not $MayHoldSecret -and $Response.Raw) { $bodies.Add([string]$Response.Raw) }
+            if (-not $actual.Contains($Route)) { $actual[$Route] = [ordered]@{} }
+            $actual[$Route]["$($Response.Status) $Scenario"] = $entry
+        }
+        function Invoke-Contract([string]$Route, [string]$Scenario, [string]$Method, [string]$Path, $Body, [switch]$MayHoldSecret) {
+            $response = Invoke-Api $Method $Path $Body
+            Add-Contract -Route $Route -Scenario $Scenario -Response $response -Body $Body -MayHoldSecret:$MayHoldSecret
+            $response
+        }
+        function Wait-Run([string]$RunId) {
+            $stream = Read-Sse "/api/tenants/$tenant/runs/$RunId/events"
+            $bodies.Add($stream)
+            $stream
+        }
+        function Add-SseContract([string]$Scenario, [string]$Stream) {
+            $route = 'GET /api/tenants/:id/runs/:runId/events'
+            if (-not $actual.Contains($route)) { $actual[$route] = [ordered]@{} }
+            $actual[$route]["200 $Scenario"] = [ordered]@{ contentType = 'text/event-stream'; events = ConvertFrom-JorSseShape $Stream }
+        }
+
+        # --- Sign-in link, health, session, the page --------------------------------------------
+        $handler = [System.Net.Http.HttpClientHandler]::new()
+        $handler.AllowAutoRedirect = $false
+        $client = [System.Net.Http.HttpClient]::new($handler)
+        try {
+            $response = $client.GetAsync("$baseUrl/auth?token=$token").GetAwaiter().GetResult()
+            $actual['GET /auth'] = [ordered]@{
+                "$([int]$response.StatusCode) geldige link" = [ordered]@{ location = $response.Headers.Location.OriginalString; cookie = (($response.Headers.GetValues('Set-Cookie') -join '; ') -replace 'jorshell_session=[^;]+', 'jorshell_session=*') }
+            }
+        }
+        finally {
+            $client.Dispose()
+        }
+        Add-Contract 'GET /auth' 'ongeldige link' (Invoke-Api GET '/auth?token=fout')
+        $null = Invoke-Contract 'GET /api/health' 'ok' GET '/api/health'
+        $null = Invoke-Contract 'GET /api/session' 'ok' GET '/api/session'
+        $null = Invoke-Contract 'GET /' 'pagina' GET '/'
+
+        # --- Tenants ----------------------------------------------------------------------------
+        $null = Invoke-Contract 'GET /api/tenants' 'lijst' GET '/api/tenants'
+        $northwind = Get-JorTestTenantBody -Id 'northwind-test' -DisplayName 'Northwind (test)' -TenantId '44444444-2222-3333-4444-555555555555' -Domain 'northwind.example'
+        $null = Invoke-Contract 'POST /api/tenants' 'toegevoegd' POST '/api/tenants' $northwind
+        $null = Invoke-Contract 'POST /api/tenants' 'ongeldig' POST '/api/tenants' @{ id = 'X'; displayName = 'Bad'; tenantId = 'nope'; primaryDomain = 'x'; accentColor = 'red' }
+        $null = Invoke-Contract 'POST /api/tenants' 'bestaat al' POST '/api/tenants' $northwind
+        $changed = $northwind.Clone()
+        $changed.accentColor = '#22C55E'
+        $null = Invoke-Contract 'PUT /api/tenants/:id' 'gewijzigd' PUT '/api/tenants/northwind-test' $changed
+        $null = Invoke-Contract 'PUT /api/tenants/:id' 'onbekend' PUT '/api/tenants/onbekend' $changed
+        $null = Invoke-Contract 'POST /api/tenants/:id/test' 'eerst aanmelden' POST "/api/tenants/$tenant/test" @{}
+        $appTenant = Get-JorTestTenantBody -Id 'contoso-app' -DisplayName 'Contoso (apps)' -TenantId '22222222-2222-3333-4444-555555555555'
+        $appTenant.authMode = 'app'
+        $appTenant.apps = @{ reader = @{ appId = '22222222-0000-0000-0000-000000000001'; certThumbprint = ('C' * 40) } }
+        $null = Invoke-Api POST '/api/tenants' $appTenant
+        $null = Invoke-Contract 'POST /api/tenants/:id/test' 'app-registratie' POST '/api/tenants/contoso-app/test' @{ role = 'reader' }
+        $null = Invoke-Contract 'POST /api/tenant-discovery' 'ongeldig domein' POST '/api/tenant-discovery' @{ domain = 'geen domein' }
+        $null = Invoke-Contract 'DELETE /api/tenant-discovery' 'geannuleerd' DELETE '/api/tenant-discovery'
+        $null = Invoke-Contract 'POST /api/tenants/:id/session' 'ongeldige diensten' POST "/api/tenants/$tenant/session" @{ services = @('graph', 'sharepoint') }
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/session' 'afgemeld' DELETE "/api/tenants/$tenant/session"
+        $null = Invoke-Contract 'GET /api/tenants/:id/connection' 'status' GET "/api/tenants/$tenant/connection"
+        $null = Invoke-Contract 'GET /api/tenants/:id/directory' 'eerst aanmelden' GET "/api/tenants/$tenant/directory?kind=user&q=jan"
+        $null = Invoke-Contract 'GET /api/tenants/:id/directory' 'ongeldige vraag' GET "/api/tenants/$tenant/directory?kind=device&q=jan"
+        $null = Invoke-Contract 'GET /api/certificates' 'lijst' GET '/api/certificates'
+        $null = Invoke-Contract 'GET /api/tenants/:id/expiring' 'eerst aanmelden' GET "/api/tenants/$tenant/expiring"
+        $user = [uri]::EscapeDataString('anna@contoso.example')
+        $null = Invoke-Contract 'GET /api/tenants/:id/users/:user/overview' 'eerst aanmelden' GET "/api/tenants/$tenant/users/$user/overview"
+
+        # --- Actions and runs -------------------------------------------------------------------
+        $null = Invoke-Contract 'GET /api/actions' 'lijst' GET '/api/actions'
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'ongeldige parameter' POST "/api/tenants/$tenant/runs" @{ action = 'test.demo.rows'; parameters = @{ Count = 'veel' } }
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'eerst aanmelden' POST "/api/tenants/$tenant/runs" @{ action = 'test.demo.graph' }
+        $start = Invoke-Contract 'POST /api/tenants/:id/runs' 'leesactie' POST "/api/tenants/$tenant/runs" @{ action = 'test.demo.rows'; parameters = @{ Count = 3; SleepSeconds = 2 } }
+        $runId = $start.Json.run.runId
+        $null = Invoke-Contract 'GET /api/runs/running' 'bezig' GET '/api/runs/running'
+        Add-SseContract 'leesactie' (Wait-Run $runId)
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId' 'klaar' GET "/api/tenants/$tenant/runs/$runId"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId' 'ongeldig' GET "/api/tenants/$tenant/runs/geen-run"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/result' 'tabel' GET "/api/tenants/$tenant/runs/$runId/result"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/export' 'csv' GET "/api/tenants/$tenant/runs/$runId/export?format=csv"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/export' 'xlsx' GET "/api/tenants/$tenant/runs/$runId/export?format=xlsx"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/export' 'json' GET "/api/tenants/$tenant/runs/$runId/export?format=json"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/export' 'onbekend formaat' GET "/api/tenants/$tenant/runs/$runId/export?format=pdf"
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs/:runId/cancel' 'al klaar' POST "/api/tenants/$tenant/runs/$runId/cancel"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs' 'lijst' GET "/api/tenants/$tenant/runs"
+        $events = Invoke-Api GET "/api/tenants/$tenant/runs/20991231-235959-abcdef/events"
+        Add-Contract 'GET /api/tenants/:id/runs/:runId/events' 'onbekende run' $events
+
+        $long = Invoke-Api POST "/api/tenants/$tenant/runs" @{ action = 'test.demo.rows'; parameters = @{ SleepSeconds = 40 } }
+        Start-Sleep -Seconds 2
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs/:runId/cancel' 'gestopt' POST "/api/tenants/$tenant/runs/$($long.Json.run.runId)/cancel"
+        $null = Wait-Run $long.Json.run.runId
+
+        # Preview, then execute: the safety flow.
+        $wipe = @{ action = 'test.files.wipe'; parameters = @{ Names = 'a.txt,b.txt'; Box = $environment.Box } }
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'preview verplicht' POST "/api/tenants/$tenant/runs" $wipe
+        $preview = Invoke-Contract 'POST /api/tenants/:id/runs' 'preview' POST "/api/tenants/$tenant/runs" ($wipe + @{ preview = $true })
+        Add-SseContract 'preview' (Wait-Run $preview.Json.run.runId)
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'verkeerde bevestiging' POST "/api/tenants/$tenant/runs" ($wipe + @{ previewRunId = $preview.Json.run.runId; confirmation = 'contoso' })
+        $execute = Invoke-Contract 'POST /api/tenants/:id/runs' 'uitvoeren' POST "/api/tenants/$tenant/runs" ($wipe + @{ previewRunId = $preview.Json.run.runId; confirmation = 'Contoso (test)' })
+        Add-SseContract 'uitvoeren' (Wait-Run $execute.Json.run.runId)
+
+        # A run with a value shown once and a file.
+        $secretRun = Invoke-Api POST "/api/tenants/$tenant/runs" @{ action = 'test.demo.secret' }
+        $secretRunId = $secretRun.Json.run.runId
+        $null = Wait-Run $secretRunId
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs/:runId/secrets' 'eenmalig' POST "/api/tenants/$tenant/runs/$secretRunId/secrets" -MayHoldSecret
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs/:runId/secrets' 'al getoond' POST "/api/tenants/$tenant/runs/$secretRunId/secrets"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/files/:name' 'bestand' GET "/api/tenants/$tenant/runs/$secretRunId/files/rapport.html"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId/files/:name' 'onbekend' GET "/api/tenants/$tenant/runs/$secretRunId/files/geen.html"
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId' 'met geheim en bestand' GET "/api/tenants/$tenant/runs/$secretRunId"
+        $null = Invoke-Contract 'GET /api/audit' 'lijst' GET "/api/audit?tenant=$tenant"
+        $null = Invoke-Contract 'GET /api/audit' 'ongeldig filter' GET '/api/audit?kind=geheim'
+
+        # --- Assessment, job profiles, dossiers -------------------------------------------------
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments' 'lijst' GET "/api/tenants/$tenant/assessments"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId' 'een' GET "/api/tenants/$tenant/assessments/2026-12-10_101500"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId' 'onbekend' GET "/api/tenants/$tenant/assessments/2026-12-10_999999"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'html' GET "/api/tenants/$tenant/assessments/2026-12-10_101500/report?format=html"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'ontbreekt' GET "/api/tenants/$tenant/assessments/2026-12-10_101500/report?format=xlsx"
+        $templates = Invoke-Contract 'GET /api/tenants/:id/roletemplates' 'lijst' GET "/api/tenants/$tenant/roletemplates"
+        $save = @{ defaults = $templates.Json.defaults; profiles = @($templates.Json.profiles) }
+        $null = Invoke-Contract 'PUT /api/tenants/:id/roletemplates' 'opgeslagen' PUT "/api/tenants/$tenant/roletemplates" $save
+        $null = Invoke-Contract 'PUT /api/tenants/:id/roletemplates' 'ongeldig' PUT "/api/tenants/$tenant/roletemplates" @{ profiles = 'geen lijst' }
+        $null = Invoke-Contract 'GET /api/tenants/:id/dossiers' 'lijst' GET "/api/tenants/$tenant/dossiers"
+        $dossier = Invoke-Contract 'POST /api/tenants/:id/dossiers' 'ingepland' POST "/api/tenants/$tenant/dossiers" @{ kind = 'offboarding'; values = @{ User = 'piet@contoso.example'; LastWorkingDay = '2027-01-31'; Ticket = 'INC-8' } }
+        $null = Invoke-Contract 'POST /api/tenants/:id/dossiers' 'ongeldig' POST "/api/tenants/$tenant/dossiers" @{ kind = 'verhuizing'; values = @{} }
+        $dossierId = $dossier.Json.dossier.id
+        $taskId = @($dossier.Json.dossier.tasks)[0].id
+        $null = Invoke-Contract 'PATCH /api/tenants/:id/dossiers/:dossierId' 'taak af' PATCH "/api/tenants/$tenant/dossiers/$dossierId" @{ taskId = $taskId; done = $true }
+        $null = Invoke-Contract 'PATCH /api/tenants/:id/dossiers/:dossierId' 'taak erbij' PATCH "/api/tenants/$tenant/dossiers/$dossierId" @{ text = 'Sleutel innemen'; due = '2027-01-31' }
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/dossiers/:dossierId' 'verwijderd' DELETE "/api/tenants/$tenant/dossiers/$dossierId"
+
+        # --- Updates, restart, packages ---------------------------------------------------------
+        $null = Invoke-Contract 'GET /api/update' 'ontwikkelversie' GET '/api/update'
+        $null = Invoke-Contract 'POST /api/update' 'ontwikkelversie' POST '/api/update'
+        $null = Invoke-Contract 'POST /api/restart' 'ontwikkelversie' POST '/api/restart'
+        $null = Invoke-Contract 'GET /api/packages' 'lijst' GET '/api/packages'
+        $installer = Join-Path $TestDrive 'Install-App.ps1'
+        Set-Content -LiteralPath $installer -Value '# installer'
+        $null = Invoke-Contract 'POST /api/packages/inspect' 'script' POST '/api/packages/inspect' @{ path = $installer }
+        $null = Invoke-Contract 'POST /api/packages/inspect' 'geen pad' POST '/api/packages/inspect' @{ path = '' }
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/packages/:packageId' 'onbekend' DELETE "/api/tenants/$tenant/packages/bestaat-niet-1.0"
+
+        # The file dialog: from the handler, with the dialog replaced.
+        foreach ($pick in @(@{ Scenario = 'niets gekozen'; Path = $null }, @{ Scenario = 'gekozen'; Path = $installer })) {
+            $env:JORSHELL_TEST_PICK = $pick.Path
+            Mock -ModuleName JorShell.Server Show-JorOpenFileDialog { if ($env:JORSHELL_TEST_PICK) { $env:JORSHELL_TEST_PICK } }
+            $result = Invoke-JorApiHandler -Name PackagePick
+            Add-Contract 'POST /api/packages/pick' $pick.Scenario ([pscustomobject]@{
+                    Status = $result.StatusCode; ContentType = 'application/json'; Headers = @{}; Raw = (ConvertTo-Json -InputObject $result.Body -Depth 12 -Compress)
+                })
+        }
+
+        Remove-Item Env:\JORSHELL_TEST_PICK -ErrorAction SilentlyContinue
+
+        $null = Invoke-Contract 'DELETE /api/tenants/:id' 'verkeerde naam' DELETE '/api/tenants/northwind-test' @{ confirm = 'northwind' }
+        $null = Invoke-Contract 'DELETE /api/tenants/:id' 'verwijderd' DELETE '/api/tenants/northwind-test' @{ confirm = 'Northwind (test)' }
+
+        $contracts = ConvertTo-JorOrderedShape $actual
+        if ($env:JORSHELL_UPDATE_CONTRACTS -eq '1') {
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $contractFile) -Force
+            ConvertTo-Json -InputObject $contracts -Depth 64 | Set-Content -LiteralPath $contractFile -Encoding utf8
+        }
+        $expected = if (Test-Path -LiteralPath $contractFile) { ConvertFrom-JorShapeFile $contractFile } else { [ordered]@{} }
+    }
+
+    AfterAll {
+        Close-JorTestServer -Server $server
+    }
+
+    It 'has a contract scenario for every route of the server' {
+        $missing = @($routeList | Where-Object { -not $actual.Contains($_) })
+        $missing | Should -BeNullOrEmpty -Because 'elke route heeft minstens een scenario in deze test'
+        $stale = @($expected.Keys | Where-Object { $_ -notin $routeList })
+        $stale | Should -BeNullOrEmpty -Because 'api.json beschrijft geen routes die niet meer bestaan'
+        $routeList.Count | Should -Be 46
+    }
+
+    It 'keeps the contract of <_>' -ForEach $routes {
+        $route = $_
+        $expected.Contains($route) | Should -BeTrue -Because "api.json heeft nog geen contract voor $route (zie bovenaan dit bestand)"
+        $problems = foreach ($scenario in $actual[$route].Keys) {
+            if (-not $expected[$route].Contains($scenario)) {
+                "scenario '$scenario' staat niet in api.json"
+                continue
+            }
+            $was = $expected[$route][$scenario]
+            $now = $actual[$route][$scenario]
+            foreach ($part in @(@($was.Keys) + @($now.Keys) | Sort-Object -Unique)) {
+                if (-not $now.Contains($part)) { "${scenario}: '$part' ontbreekt"; continue }
+                if (-not $was.Contains($part)) { "${scenario}: '$part' is nieuw"; continue }
+                if ($part -in 'request', 'response', 'events') {
+                    Compare-JorShape $was[$part] $now[$part] "$scenario $part"
+                }
+                elseif ([string]$was[$part] -ne [string]$now[$part]) {
+                    "${scenario}: ${part} was '$($was[$part])', is nu '$($now[$part])'"
+                }
+            }
+        }
+        foreach ($scenario in $expected[$route].Keys) {
+            if (-not $actual[$route].Contains($scenario)) { $problems += "scenario '$scenario' is niet meer getest" }
+        }
+        $problems | Should -BeNullOrEmpty
+    }
+
+    It 'never puts the one-time secret or the session token in a response, log or data file' {
+        foreach ($body in $bodies) {
+            $body.Contains($environment.SecretValue) | Should -BeFalse
+            $body.Contains($token) | Should -BeFalse
+        }
+        $files = @(Get-ChildItem -LiteralPath $environment.DataPath -Recurse -File) + @(Get-ChildItem -LiteralPath $environment.Root -Filter 'server.*' -File)
+        $files.Count | Should -BeGreaterThan 5
+        foreach ($file in $files) {
+            # The server still writes its own log: read it without locking it.
+            $stream = [System.IO.FileStream]::new($file.FullName, 'Open', 'Read', 'ReadWrite')
+            try { $text = [System.IO.StreamReader]::new($stream).ReadToEnd() } finally { $stream.Dispose() }
+            $text.Contains($environment.SecretValue) | Should -BeFalse -Because "$($file.Name) mag het geheim niet bevatten"
+            $text.Contains($token) | Should -BeFalse -Because "$($file.Name) mag het sessietoken niet bevatten"
+        }
+    }
+
+    It 'hands out the secret exactly once' {
+        $actual['POST /api/tenants/:id/runs/:runId/secrets'].Keys | Should -Be @('200 eenmalig', '410 al getoond')
+    }
+}
+
+Describe 'Contract shapes' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot 'support' 'JorContract.ps1')
+        $contract = ConvertFrom-JorJsonShape '{"id":"a","items":[{"name":"x","note":null},{"name":"y"}],"tags":[],"session":null}'
+    }
+
+    It 'records field names and JSON types, and fields only some items have' {
+        ConvertTo-Json -InputObject $contract -Depth 10 -Compress |
+            Should -Be '{"id":"string","items":{"[]":{"name":"string","note?":"null"}},"session":"null","tags":"[]"}'
+    }
+
+    It 'accepts the same shape with other values and with items in an array that was empty' {
+        Compare-JorShape $contract (ConvertFrom-JorJsonShape '{"id":"b","items":[{"name":"z"}],"tags":["t"],"session":null}') | Should -BeNullOrEmpty
+    }
+
+    It 'reports a new field, a missing field and a changed type' {
+        $problems = @(Compare-JorShape $contract (ConvertFrom-JorJsonShape '{"id":1,"items":[],"extra":true,"session":null}'))
+        $problems | Should -Contain "`$.extra: nieuw veld, staat niet in het contract"
+        $problems | Should -Contain '$.tags: veld ontbreekt'
+        $problems | Should -Contain "`$.id: type 'number' staat niet in het contract ('string')"
+    }
+
+    It 'reports a value that the contract only knew as null' {
+        Compare-JorShape $contract (ConvertFrom-JorJsonShape '{"id":"a","items":[],"tags":[],"session":{"user":"u"}}') |
+            Should -Be '$.session: was ''null'', is nu object'
+    }
+
+    It 'reads the events of a Server-Sent Events stream' {
+        $events = ConvertFrom-JorSseShape "event: log`ndata: {""seq"":1}`n`nevent: end`ndata: {""status"":""success""}`n`nevent: pode.close`ndata: `n`n"
+        ConvertTo-Json -InputObject $events -Compress | Should -Be '{"end":{"status":"string"},"log":{"seq":"number"},"pode.close":"empty"}'
+    }
+}
