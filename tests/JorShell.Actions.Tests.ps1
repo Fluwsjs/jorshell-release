@@ -501,6 +501,8 @@ foreach ($name in @($Names -split ',' | Where-Object { $_ })) {
         @{ Name = 'without a preview'; Code = 'preview-required'; Setup = { param($Box) $null = $Box; '' }; Action = 'test.files.add'; Confirmation = '' }
         @{ Name = 'with other parameters than the preview'; Code = 'preview-invalid'; Action = 'test.files.add'; Confirmation = ''
             Setup = { param($Box) (Invoke-JorAction -Tenant 'contoso-test' -Action 'test.files.add' -Parameters @{ Names = 'x.txt'; Box = $Box } -WhatIf).runId } }
+        @{ Name = 'with a preview of another tenant'; Code = 'preview-invalid'; Action = 'test.files.add'; Confirmation = ''
+            Setup = { param($Box) (Invoke-JorAction -Tenant 'fabrikam-app' -Action 'test.files.add' -Parameters @{ Names = 'a.txt'; Box = $Box } -WhatIf).runId } }
         @{ Name = 'with a preview of another action'; Code = 'preview-invalid'; Action = 'test.files.wipe'; Confirmation = 'Contoso'
             Setup = { param($Box) (Invoke-JorAction -Tenant 'contoso-test' -Action 'test.files.add' -Parameters @{ Names = 'a.txt'; Box = $Box } -WhatIf).runId } }
         @{ Name = 'with a preview of more than 30 minutes ago'; Code = 'preview-expired'; Action = 'test.files.add'; Confirmation = ''
