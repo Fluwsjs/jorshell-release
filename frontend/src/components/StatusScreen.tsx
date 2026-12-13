@@ -24,12 +24,10 @@ export function StatusScreen({ kind, message }: Props) {
           <>
             <h1 className="text-base font-semibold text-fg">Niet aangemeld</h1>
             <p className="mt-2 text-sm leading-relaxed text-fg-3">
-              Deze browsersessie heeft geen geldige aanmelding, of de server is opnieuw gestart. Sluit dit tabblad en
-              start JorShell opnieuw:
+              Deze browsersessie heeft geen geldige aanmelding, of de server is opnieuw gestart. Sluit dit tabblad en start JorShell
+              opnieuw:
             </p>
-            <pre className="mt-3 rounded-md border border-line bg-well px-3 py-2 font-mono text-xs text-accent">
-              .\Start-JorShell.ps1
-            </pre>
+            <pre className="mt-3 rounded-md border border-line bg-well px-3 py-2 font-mono text-xs text-accent">.\Start-JorShell.ps1</pre>
             <p className="mt-3 text-xs text-subtle">De browser opent dan automatisch met een nieuwe, eenmalige aanmeldlink.</p>
           </>
         )}
@@ -37,8 +35,7 @@ export function StatusScreen({ kind, message }: Props) {
           <>
             <h1 className="text-base font-semibold text-fg">Server niet bereikbaar</h1>
             <p className="mt-2 text-sm leading-relaxed text-fg-3">
-              {message ?? 'De JorShell-server reageert niet.'} Controleer of het PowerShell-venster met de server nog
-              open staat.
+              {message ?? 'De JorShell-server reageert niet.'} Controleer of het PowerShell-venster met de server nog open staat.
             </p>
           </>
         )}

@@ -134,8 +134,8 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
             <strong className="font-semibold">{found.displayName}</strong>
           </p>
           <p className="mt-0.5 text-xs text-muted">
-            Tenant-ID <code className="font-mono">{found.tenantId}</code>. De gegevens hieronder zijn ingevuld: controleer ze, kies een kleur
-            en klik op Tenant toevoegen.
+            Tenant-ID <code className="font-mono">{found.tenantId}</code>. De gegevens hieronder zijn ingevuld: controleer ze, kies een
+            kleur en klik op Tenant toevoegen.
             {found.onPremisesSyncEnabled && ' Directory-synchronisatie staat aan, dus Hybride is ingeschakeld.'}
           </p>
         </div>
@@ -152,8 +152,8 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
         <div>
           <h3 className="text-sm font-semibold text-fg">Aanmelden en invullen</h3>
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
-            Meld je aan met het beheerdersaccount van de klant. JorShell leest de tenant-ID, naam en domeinen uit en vult het formulier
-            in. Daarna blijf je aangemeld.
+            Meld je aan met het beheerdersaccount van de klant. JorShell leest de tenant-ID, naam en domeinen uit en vult het formulier in.
+            Daarna blijf je aangemeld.
           </p>
         </div>
       </div>
@@ -181,11 +181,7 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
           <input type="checkbox" checked={exchange} onChange={(e) => setExchange(e.target.checked)} className="size-4 accent-accent" />
           Ook Exchange Online
         </label>
-        <button
-          type="button"
-          onClick={() => void start()}
-          className={cx(buttonClass.primary, 'h-9 px-3.5')}
-        >
+        <button type="button" onClick={() => void start()} className={cx(buttonClass.primary, 'h-9 px-3.5')}>
           <LogIn className="size-3.5" aria-hidden="true" />
           Aanmelden
         </button>

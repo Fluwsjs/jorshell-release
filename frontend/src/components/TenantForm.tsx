@@ -9,7 +9,20 @@ import { inputClass } from './ParameterField';
 import { TenantDiscovery } from './TenantDiscovery';
 import { Banner, buttonClass } from './ui';
 
-const SWATCHES = ['#3B82F6', '#14B8A6', '#22C55E', '#84CC16', '#EAB308', '#F97316', '#EF4444', '#EC4899', '#D946EF', '#8B5CF6', '#06B6D4', '#94A3B8'];
+const SWATCHES = [
+  '#3B82F6',
+  '#14B8A6',
+  '#22C55E',
+  '#84CC16',
+  '#EAB308',
+  '#F97316',
+  '#EF4444',
+  '#EC4899',
+  '#D946EF',
+  '#8B5CF6',
+  '#06B6D4',
+  '#94A3B8',
+];
 
 const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$/;
@@ -101,8 +114,7 @@ function validate(form: FormState): Record<string, string> {
     errors.initialDomain = 'Moet eindigen op .onmicrosoft.com.';
   if (!HEX.test(form.accentColor)) errors.accentColor = 'Gebruik de vorm #RRGGBB.';
   const account = form.signInAccount.trim();
-  if (account !== '' && (account.length > 113 || !UPN.test(account)))
-    errors.signInAccount = 'Vul een account in de vorm naam@domein in.';
+  if (account !== '' && (account.length > 113 || !UPN.test(account))) errors.signInAccount = 'Vul een account in de vorm naam@domein in.';
   if (form.authMode === 'app' && form.readerAppId.trim() === '' && form.readerThumbprint.trim() === '')
     errors['apps.reader.appId'] = 'Vul de Reader-app in, of kies Eigen account.';
   for (const role of ['reader', 'operator'] as const) {
@@ -280,9 +292,21 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
         <Section title="Tenant">
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Weergavenaam" name="displayName" required error={errors.displayName}>
-              <input id="displayName" value={form.displayName} onChange={(e) => set('displayName', e.target.value)} className={cx(inputClass, 'h-9')} aria-invalid={Boolean(errors.displayName) || undefined} />
+              <input
+                id="displayName"
+                value={form.displayName}
+                onChange={(e) => set('displayName', e.target.value)}
+                className={cx(inputClass, 'h-9')}
+                aria-invalid={Boolean(errors.displayName) || undefined}
+              />
             </Field>
-            <Field label="Id" name="id" required error={errors.id} hint={isNew ? 'Korte naam in mappen en de audit.' : 'Kan niet worden gewijzigd.'}>
+            <Field
+              label="Id"
+              name="id"
+              required
+              error={errors.id}
+              hint={isNew ? 'Korte naam in mappen en de audit.' : 'Kan niet worden gewijzigd.'}
+            >
               <input
                 id="id"
                 value={form.id}
@@ -296,17 +320,44 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
               />
             </Field>
             <Field label="Tenant-ID" name="tenantId" required error={errors.tenantId} hint="Entra ID → Overzicht → Tenant-ID">
-              <input id="tenantId" value={form.tenantId} onChange={(e) => set('tenantId', e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" className={cx(inputClass, 'h-9 font-mono')} aria-invalid={Boolean(errors.tenantId) || undefined} />
+              <input
+                id="tenantId"
+                value={form.tenantId}
+                onChange={(e) => set('tenantId', e.target.value)}
+                placeholder="00000000-0000-0000-0000-000000000000"
+                className={cx(inputClass, 'h-9 font-mono')}
+                aria-invalid={Boolean(errors.tenantId) || undefined}
+              />
             </Field>
             <Field label="Primair domein" name="primaryDomain" required error={errors.primaryDomain}>
-              <input id="primaryDomain" value={form.primaryDomain} onChange={(e) => set('primaryDomain', e.target.value)} placeholder="contoso.nl" className={cx(inputClass, 'h-9')} aria-invalid={Boolean(errors.primaryDomain) || undefined} />
+              <input
+                id="primaryDomain"
+                value={form.primaryDomain}
+                onChange={(e) => set('primaryDomain', e.target.value)}
+                placeholder="contoso.nl"
+                className={cx(inputClass, 'h-9')}
+                aria-invalid={Boolean(errors.primaryDomain) || undefined}
+              />
             </Field>
             <Field label="Initieel domein" name="initialDomain" error={errors.initialDomain} hint="Nodig voor Exchange Online (app-only).">
-              <input id="initialDomain" value={form.initialDomain} onChange={(e) => set('initialDomain', e.target.value)} placeholder="contoso.onmicrosoft.com" className={cx(inputClass, 'h-9')} aria-invalid={Boolean(errors.initialDomain) || undefined} />
+              <input
+                id="initialDomain"
+                value={form.initialDomain}
+                onChange={(e) => set('initialDomain', e.target.value)}
+                placeholder="contoso.onmicrosoft.com"
+                className={cx(inputClass, 'h-9')}
+                aria-invalid={Boolean(errors.initialDomain) || undefined}
+              />
             </Field>
             <Field label="Accentkleur" name="accentColor" error={errors.accentColor} hint="Altijd zichtbaar zolang deze tenant actief is.">
               <div className="flex items-center gap-2">
-                <input id="accentColor" value={form.accentColor} onChange={(e) => set('accentColor', e.target.value)} className={cx(inputClass, 'h-9 w-28! shrink-0 font-mono')} aria-invalid={Boolean(errors.accentColor) || undefined} />
+                <input
+                  id="accentColor"
+                  value={form.accentColor}
+                  onChange={(e) => set('accentColor', e.target.value)}
+                  className={cx(inputClass, 'h-9 w-28! shrink-0 font-mono')}
+                  aria-invalid={Boolean(errors.accentColor) || undefined}
+                />
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kleur kiezen">
                   {SWATCHES.map((color) => (
                     <button
@@ -348,8 +399,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
               title="App-registratie"
               onSelect={(mode) => set('authMode', mode)}
             >
-              JorShell-Reader en JorShell-Operator met een certificaat op deze computer. Aanmaken met
-              setup/New-JorShellTenantApp.ps1.
+              JorShell-Reader en JorShell-Operator met een certificaat op deze computer. Aanmaken met setup/New-JorShellTenantApp.ps1.
             </ModeOption>
           </div>
           {form.authMode === 'delegated' && (
@@ -376,66 +426,127 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
         </Section>
 
         {showApps && (
-        <Section title="App-registraties" description="Lezen gebeurt altijd met de Reader-app; wijzigen alleen met de Operator-app. Het certificaat staat in Cert:\CurrentUser\My.">
-          <datalist id="jorshell-certificates">
-            {certificates.map((certificate) => (
-              <option key={certificate.thumbprint} value={certificate.thumbprint}>
-                {`${certificate.subject} · geldig tot ${formatDate(certificate.notAfter)}`}
-              </option>
-            ))}
-          </datalist>
-          <div className="grid gap-4 md:grid-cols-2">
-            {(['reader', 'operator'] as const).map((role) => {
-              const appKey = role === 'reader' ? 'readerAppId' : 'operatorAppId';
-              const thumbKey = role === 'reader' ? 'readerThumbprint' : 'operatorThumbprint';
-              const match = certificates.find((c) => c.thumbprint === cleanThumbprint(form[thumbKey]));
-              return (
-                <fieldset key={role} className="space-y-3 rounded-lg border border-line-subtle bg-canvas/50 p-3.5">
-                  <legend className="px-1 text-body font-semibold text-fg-2">
-                    {role === 'reader' ? 'JorShell-Reader (lezen)' : 'JorShell-Operator (wijzigen)'}
-                  </legend>
-                  <Field label="App-ID (client-ID)" name={`apps.${role}.appId`} error={errors[`apps.${role}.appId`]}>
-                    <input id={`apps.${role}.appId`} value={form[appKey]} onChange={(e) => set(appKey, e.target.value)} className={cx(inputClass, 'h-9 font-mono')} aria-invalid={Boolean(errors[`apps.${role}.appId`]) || undefined} />
-                  </Field>
-                  <Field label="Certificaat-thumbprint" name={`apps.${role}.certThumbprint`} error={errors[`apps.${role}.certThumbprint`]}>
-                    <input id={`apps.${role}.certThumbprint`} list="jorshell-certificates" value={form[thumbKey]} onChange={(e) => set(thumbKey, e.target.value)} placeholder="Kies of plak een thumbprint" className={cx(inputClass, 'h-9 font-mono text-xs')} aria-invalid={Boolean(errors[`apps.${role}.certThumbprint`]) || undefined} />
-                  </Field>
-                  {form[thumbKey].trim() !== '' && (
-                    <p className="flex items-start gap-1.5 text-meta leading-relaxed text-muted">
-                      <KeyRound className="mt-px size-3.5 shrink-0" aria-hidden="true" />
-                      {match ? (
-                        <span>
-                          {match.subject} · geldig tot {formatDate(match.notAfter)}
-                          {match.daysRemaining < 30 && <span className="text-risk-change"> · verloopt over {match.daysRemaining} dagen</span>}
-                        </span>
-                      ) : (
-                        <span className="text-risk-change">Niet gevonden in Cert:\CurrentUser\My op deze computer.</span>
-                      )}
-                    </p>
-                  )}
-                </fieldset>
-              );
-            })}
-          </div>
-        </Section>
+          <Section
+            title="App-registraties"
+            description="Lezen gebeurt altijd met de Reader-app; wijzigen alleen met de Operator-app. Het certificaat staat in Cert:\CurrentUser\My."
+          >
+            <datalist id="jorshell-certificates">
+              {certificates.map((certificate) => (
+                <option key={certificate.thumbprint} value={certificate.thumbprint}>
+                  {`${certificate.subject} · geldig tot ${formatDate(certificate.notAfter)}`}
+                </option>
+              ))}
+            </datalist>
+            <div className="grid gap-4 md:grid-cols-2">
+              {(['reader', 'operator'] as const).map((role) => {
+                const appKey = role === 'reader' ? 'readerAppId' : 'operatorAppId';
+                const thumbKey = role === 'reader' ? 'readerThumbprint' : 'operatorThumbprint';
+                const match = certificates.find((c) => c.thumbprint === cleanThumbprint(form[thumbKey]));
+                return (
+                  <fieldset key={role} className="space-y-3 rounded-lg border border-line-subtle bg-canvas/50 p-3.5">
+                    <legend className="px-1 text-body font-semibold text-fg-2">
+                      {role === 'reader' ? 'JorShell-Reader (lezen)' : 'JorShell-Operator (wijzigen)'}
+                    </legend>
+                    <Field label="App-ID (client-ID)" name={`apps.${role}.appId`} error={errors[`apps.${role}.appId`]}>
+                      <input
+                        id={`apps.${role}.appId`}
+                        value={form[appKey]}
+                        onChange={(e) => set(appKey, e.target.value)}
+                        className={cx(inputClass, 'h-9 font-mono')}
+                        aria-invalid={Boolean(errors[`apps.${role}.appId`]) || undefined}
+                      />
+                    </Field>
+                    <Field
+                      label="Certificaat-thumbprint"
+                      name={`apps.${role}.certThumbprint`}
+                      error={errors[`apps.${role}.certThumbprint`]}
+                    >
+                      <input
+                        id={`apps.${role}.certThumbprint`}
+                        list="jorshell-certificates"
+                        value={form[thumbKey]}
+                        onChange={(e) => set(thumbKey, e.target.value)}
+                        placeholder="Kies of plak een thumbprint"
+                        className={cx(inputClass, 'h-9 font-mono text-xs')}
+                        aria-invalid={Boolean(errors[`apps.${role}.certThumbprint`]) || undefined}
+                      />
+                    </Field>
+                    {form[thumbKey].trim() !== '' && (
+                      <p className="flex items-start gap-1.5 text-meta leading-relaxed text-muted">
+                        <KeyRound className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                        {match ? (
+                          <span>
+                            {match.subject} · geldig tot {formatDate(match.notAfter)}
+                            {match.daysRemaining < 30 && (
+                              <span className="text-risk-change"> · verloopt over {match.daysRemaining} dagen</span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-risk-change">Niet gevonden in Cert:\CurrentUser\My op deze computer.</span>
+                        )}
+                      </p>
+                    )}
+                  </fieldset>
+                );
+              })}
+            </div>
+          </Section>
         )}
 
-        <Section title="Hybride" description="On-premises AD en Exchange hybrid. Inloggegevens staan in SecretManagement, nooit in dit profiel.">
-          <Toggle label="Hybride tenant (on-premises AD)" checked={form.isHybrid} onChange={(value) => set('isHybrid', value)} error={errors.isHybrid} />
+        <Section
+          title="Hybride"
+          description="On-premises AD en Exchange hybrid. Inloggegevens staan in SecretManagement, nooit in dit profiel."
+        >
+          <Toggle
+            label="Hybride tenant (on-premises AD)"
+            checked={form.isHybrid}
+            onChange={(value) => set('isHybrid', value)}
+            error={errors.isHybrid}
+          />
           {form.isHybrid && (
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <Field label="AD-server" name="adServer" error={errors.adServer} hint="Domeincontroller met ADWS (poort 9389).">
-                <input id="adServer" value={form.adServer} onChange={(e) => set('adServer', e.target.value)} placeholder="dc01.contoso.local" className={cx(inputClass, 'h-9')} aria-invalid={Boolean(errors.adServer) || undefined} />
+                <input
+                  id="adServer"
+                  value={form.adServer}
+                  onChange={(e) => set('adServer', e.target.value)}
+                  placeholder="dc01.contoso.local"
+                  className={cx(inputClass, 'h-9')}
+                  aria-invalid={Boolean(errors.adServer) || undefined}
+                />
               </Field>
-              <Field label="Naam van het secret" name="adCredentialSecretName" error={errors.adCredentialSecretName} hint="PSCredential in SecretManagement.">
-                <input id="adCredentialSecretName" value={form.adCredentialSecretName} onChange={(e) => set('adCredentialSecretName', e.target.value)} placeholder="jorshell-contoso-ad" className={cx(inputClass, 'h-9 font-mono')} aria-invalid={Boolean(errors.adCredentialSecretName) || undefined} />
+              <Field
+                label="Naam van het secret"
+                name="adCredentialSecretName"
+                error={errors.adCredentialSecretName}
+                hint="PSCredential in SecretManagement."
+              >
+                <input
+                  id="adCredentialSecretName"
+                  value={form.adCredentialSecretName}
+                  onChange={(e) => set('adCredentialSecretName', e.target.value)}
+                  placeholder="jorshell-contoso-ad"
+                  className={cx(inputClass, 'h-9 font-mono')}
+                  aria-invalid={Boolean(errors.adCredentialSecretName) || undefined}
+                />
               </Field>
               <div className="md:col-span-2">
-                <Toggle label="Exchange hybrid (mailboxen via Enable-RemoteMailbox)" checked={form.exchangeHybrid} onChange={(value) => set('exchangeHybrid', value)} />
+                <Toggle
+                  label="Exchange hybrid (mailboxen via Enable-RemoteMailbox)"
+                  checked={form.exchangeHybrid}
+                  onChange={(value) => set('exchangeHybrid', value)}
+                />
               </div>
               {form.exchangeHybrid && (
                 <Field label="Exchange-server" name="exchangeServer" required error={errors.exchangeServer}>
-                  <input id="exchangeServer" value={form.exchangeServer} onChange={(e) => set('exchangeServer', e.target.value)} placeholder="exch01.contoso.local" className={cx(inputClass, 'h-9')} aria-invalid={Boolean(errors.exchangeServer) || undefined} />
+                  <input
+                    id="exchangeServer"
+                    value={form.exchangeServer}
+                    onChange={(e) => set('exchangeServer', e.target.value)}
+                    placeholder="exch01.contoso.local"
+                    className={cx(inputClass, 'h-9')}
+                    aria-invalid={Boolean(errors.exchangeServer) || undefined}
+                  />
                 </Field>
               )}
             </div>
@@ -444,7 +555,14 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
 
         <Section title="Notities">
           <Field label="Notities" name="notes" error={errors.notes} hint="Geen wachtwoorden of andere secrets.">
-            <textarea id="notes" rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} className={cx(inputClass, 'resize-y py-2')} aria-invalid={Boolean(errors.notes) || undefined} />
+            <textarea
+              id="notes"
+              rows={3}
+              value={form.notes}
+              onChange={(e) => set('notes', e.target.value)}
+              className={cx(inputClass, 'resize-y py-2')}
+              aria-invalid={Boolean(errors.notes) || undefined}
+            />
           </Field>
         </Section>
       </div>
@@ -456,7 +574,11 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
           </button>
         )}
         <button type="submit" disabled={saving} className={cx(buttonClass.primary, 'disabled:cursor-wait')}>
-          {saving ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Save className="size-3.5" aria-hidden="true" />}
+          {saving ? (
+            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Save className="size-3.5" aria-hidden="true" />
+          )}
           {isNew ? 'Tenant toevoegen' : 'Opslaan'}
         </button>
       </div>
@@ -547,20 +669,34 @@ function Field({
         )}
       </label>
       {children}
-      {error ? (
-        <p className="mt-1 text-xs text-risk-destructive">{error}</p>
-      ) : (
-        hint && <p className="mt-1 text-meta text-subtle">{hint}</p>
-      )}
+      {error ? <p className="mt-1 text-xs text-risk-destructive">{error}</p> : hint && <p className="mt-1 text-meta text-subtle">{hint}</p>}
     </div>
   );
 }
 
-function Toggle({ label, checked, onChange, error }: { label: string; checked: boolean; onChange: (value: boolean) => void; error?: string }) {
+function Toggle({
+  label,
+  checked,
+  onChange,
+  error,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  error?: string;
+}) {
   return (
     <div>
-      <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center gap-3 text-left text-body text-fg-2">
-        <span className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition', checked ? 'bg-accent' : 'bg-line')}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className="flex items-center gap-3 text-left text-body text-fg-2"
+      >
+        <span
+          className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition', checked ? 'bg-accent' : 'bg-line')}
+        >
           <span
             className={cx(
               'inline-block size-4 rounded-full bg-fg shadow transition duration-200 ease-[cubic-bezier(0.3,1.5,0.6,1)]',
