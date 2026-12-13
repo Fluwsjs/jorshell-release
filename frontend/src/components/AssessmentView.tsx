@@ -212,7 +212,7 @@ function AssessmentList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <nav aria-label="Eerdere assessments" className="w-60 shrink-0 overflow-y-auto border-r border-line/60 bg-panel/60 p-2">
+    <nav aria-label="Eerdere assessments" className="w-60 shrink-0 overflow-y-auto border-r border-line-subtle bg-panel/60 p-2">
       <ul className="space-y-1">
         {items.map((item) => {
           const active = item.id === selectedId;

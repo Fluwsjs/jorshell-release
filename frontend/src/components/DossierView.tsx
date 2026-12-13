@@ -283,10 +283,10 @@ function DossierCard({
         {confirming ? (
           <span className="flex items-center gap-2">
             <span className="text-xs text-fg-3">Dossier verwijderen? Runs blijven in de historie.</span>
-            <button type="button" onClick={() => setConfirming(false)} className={cx(buttonClass.ghost, 'h-7')}>
+            <button type="button" onClick={() => setConfirming(false)} className={cx(buttonClass.ghost, 'h-7!')}>
               Annuleren
             </button>
-            <button type="button" onClick={onRemove} className={cx(buttonClass.danger, 'h-7')}>
+            <button type="button" onClick={onRemove} className={cx(buttonClass.danger, 'h-7!')}>
               Verwijderen
             </button>
           </span>

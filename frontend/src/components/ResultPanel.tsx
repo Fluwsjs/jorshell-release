@@ -448,7 +448,7 @@ function ColumnPicker({
         </span>
       </button>
       {open && (
-        <div className="pop-in absolute right-0 bottom-full z-30 mb-1 w-64 origin-bottom-right rounded-md border border-line bg-canvas py-1.5 shadow-xl shadow-black/40 [--pop-y:4px]">
+        <div className="pop-in absolute right-0 bottom-full z-30 mb-1 w-64 origin-bottom-right rounded-xl border border-line bg-card py-1.5 shadow-pop [--pop-y:4px]">
           <div className="flex gap-1 border-b border-line px-2 pb-1.5">
             <button type="button" onClick={onReset} className="rounded px-2 py-1 text-xs text-fg-3 hover:bg-raised">
               Standaard
@@ -538,7 +538,7 @@ function ResultView({
   return (
     <>
       {partial && (
-        <p role="alert" className="flex items-start gap-2 border-b border-raised px-3 py-2 text-xs text-risk-destructive">
+        <p role="alert" className="flex items-start gap-2 border-b border-line px-3 py-2 text-xs text-risk-destructive">
           <CircleX className="mt-px size-3.5 shrink-0" aria-hidden="true" />
           <span className="break-words whitespace-pre-wrap">{record.error ?? 'De run is mislukt.'}</span>
         </p>

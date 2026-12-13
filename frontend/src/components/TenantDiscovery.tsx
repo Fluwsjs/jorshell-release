@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CircleAlert, LoaderCircle, LogIn, RotateCcw, UserRound, X } from 'lucide-react';
+import { ArrowRight, LogIn, RotateCcw, X } from 'lucide-react';
 import { api } from '../api';
 import type { FoundTenant, Tenant } from '../types';
 import { cx, formatDuration } from '../lib/util';
 import { inputClass } from './ParameterField';
+import { Banner, buttonClass } from './ui';
 
 const DOMAIN = /^(?=.{4,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 
@@ -70,23 +71,24 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
     setState({ kind: 'idle' });
   };
 
-  const button =
-    'flex h-9 items-center gap-2 rounded-md px-3.5 text-sm whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50';
-
   if (state.kind === 'waiting') {
     return (
-      <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3.5">
-        <LoaderCircle className="size-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
-        <div className="min-w-56 flex-1 text-sm text-fg">
-          <p>Meld je aan in het browservenster dat nu geopend is, met het beheerdersaccount van de klant.</p>
-          <p className="mt-0.5 text-xs text-muted">Voor Exchange Online volgt soms een tweede venster. Na 5 minuten stopt JorShell met wachten.</p>
-        </div>
-        <span className="text-xs text-muted tabular-nums">{formatDuration(elapsed)}</span>
-        <button type="button" onClick={cancel} className={cx(button, 'border border-line bg-panel text-fg-2 hover:border-line-strong')}>
-          <X className="size-4" aria-hidden="true" />
-          Annuleren
-        </button>
-      </div>
+      <Banner
+        tone="info"
+        busy
+        action={
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted tabular-nums">{formatDuration(elapsed)}</span>
+            <button type="button" onClick={cancel} className={buttonClass.secondary}>
+              <X className="size-3.5" aria-hidden="true" />
+              Annuleren
+            </button>
+          </div>
+        }
+      >
+        <p className="text-fg">Meld je aan in het browservenster dat nu geopend is, met het beheerdersaccount van de klant.</p>
+        <p className="text-xs text-muted">Voor Exchange Online volgt soms een tweede venster. Na 5 minuten stopt JorShell met wachten.</p>
+      </Banner>
     );
   }
 
@@ -94,9 +96,17 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
     const { found, existing } = state;
     if (existing) {
       return (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line-strong bg-canvas/80 px-4 py-3.5">
-          <div className="min-w-56 flex-1 text-sm text-fg">
-            <p>
+        <Banner
+          tone="info"
+          action={
+            <button type="button" onClick={() => onOpenExisting(existing)} className={buttonClass.primary}>
+              {existing.displayName} openen
+              <ArrowRight className="size-3.5" aria-hidden="true" />
+            </button>
+          }
+        >
+          <div className="min-w-56">
+            <p className="text-fg">
               {found.displayName} staat al in JorShell als <strong className="font-semibold">{existing.displayName}</strong>.
             </p>
             <p className="mt-0.5 text-xs text-muted">
@@ -105,24 +115,21 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
                 : 'Dat profiel verbindt via app-registraties; de aanmelding is niet bewaard.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenExisting(existing)}
-            className={cx(button, 'bg-accent-solid font-semibold text-on-accent hover:bg-accent-solid-hover')}
-          >
-            {existing.displayName} openen
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </button>
-        </div>
+        </Banner>
       );
     }
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-risk-read/30 bg-risk-read/5 px-4 py-3.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-risk-read/15">
-          <UserRound className="size-4 text-risk-read" aria-hidden="true" />
-        </span>
-        <div className="min-w-56 flex-1 text-sm text-fg">
-          <p className="wrap-anywhere">
+      <Banner
+        tone="success"
+        action={
+          <button type="button" onClick={startOver} className={buttonClass.secondary}>
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Andere tenant
+          </button>
+        }
+      >
+        <div className="min-w-56">
+          <p className="wrap-anywhere text-fg">
             Aangemeld als <strong className="font-semibold">{found.account}</strong> bij{' '}
             <strong className="font-semibold">{found.displayName}</strong>
           </p>
@@ -132,11 +139,7 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
             {found.onPremisesSyncEnabled && ' Directory-synchronisatie staat aan, dus Hybride is ingeschakeld.'}
           </p>
         </div>
-        <button type="button" onClick={startOver} className={cx(button, 'border border-line text-fg-2 hover:border-line-strong')}>
-          <RotateCcw className="size-4" aria-hidden="true" />
-          Andere tenant
-        </button>
-      </div>
+      </Banner>
     );
   }
 
@@ -181,9 +184,9 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
         <button
           type="button"
           onClick={() => void start()}
-          className={cx(button, 'bg-accent-solid font-semibold text-on-accent enabled:hover:bg-accent-solid-hover')}
+          className={cx(buttonClass.primary, 'h-9 px-3.5')}
         >
-          <LogIn className="size-4" aria-hidden="true" />
+          <LogIn className="size-3.5" aria-hidden="true" />
           Aanmelden
         </button>
       </div>
@@ -191,13 +194,9 @@ export function TenantDiscovery({ onStart, onFound, onReset, onOpenExisting }: P
         Het domein is alleen nodig als je account in een andere tenant woont, zoals een partner- of gastaccount.
       </p>
       {state.kind === 'error' && (
-        <p
-          role="alert"
-          className="mt-3 flex items-start gap-2 rounded-md border border-risk-destructive/40 bg-risk-destructive/10 px-3 py-2 text-sm text-fg"
-        >
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />
+        <Banner tone="danger" className="mt-3">
           {state.message}
-        </p>
+        </Banner>
       )}
     </div>
   );

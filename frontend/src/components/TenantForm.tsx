@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { CircleAlert, KeyRound, LoaderCircle, Save, UserRound, type LucideIcon } from 'lucide-react';
+import { KeyRound, LoaderCircle, Save, UserRound, type LucideIcon } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { AuthMode, CertificateInfo, FoundTenant, Tenant, TenantProfile } from '../types';
 import { formatDate } from '../lib/connection';
@@ -7,6 +7,7 @@ import { cx, safeColor } from '../lib/util';
 import { TenantChip } from './Badges';
 import { inputClass } from './ParameterField';
 import { TenantDiscovery } from './TenantDiscovery';
+import { Banner, buttonClass } from './ui';
 
 const SWATCHES = ['#3B82F6', '#14B8A6', '#22C55E', '#84CC16', '#EAB308', '#F97316', '#EF4444', '#EC4899', '#D946EF', '#8B5CF6', '#06B6D4', '#94A3B8'];
 
@@ -248,7 +249,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-3 border-b border-line/60 px-6 py-4">
+      <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-6 py-4">
         <div>
           <h2 className="text-card-title font-semibold text-fg">{isNew ? 'Tenant toevoegen' : `${tenant.displayName} bewerken`}</h2>
           <p className="mt-0.5 text-xs text-muted">
@@ -261,12 +262,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
       </div>
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
-        {formError && (
-          <p role="alert" className="flex items-start gap-2 rounded-md border border-risk-destructive/40 bg-risk-destructive/10 px-3 py-2 text-sm text-fg">
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />
-            {formError}
-          </p>
-        )}
+        {formError && <Banner tone="danger">{formError}</Banner>}
 
         {isNew && (
           <TenantDiscovery
@@ -394,7 +390,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
               const thumbKey = role === 'reader' ? 'readerThumbprint' : 'operatorThumbprint';
               const match = certificates.find((c) => c.thumbprint === cleanThumbprint(form[thumbKey]));
               return (
-                <fieldset key={role} className="space-y-3 rounded-lg border border-line/70 bg-canvas/50 p-3.5">
+                <fieldset key={role} className="space-y-3 rounded-lg border border-line-subtle bg-canvas/50 p-3.5">
                   <legend className="px-1 text-body font-semibold text-fg-2">
                     {role === 'reader' ? 'JorShell-Reader (lezen)' : 'JorShell-Operator (wijzigen)'}
                   </legend>
@@ -453,18 +449,14 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
         </Section>
       </div>
 
-      <div className="flex justify-end gap-2 border-t border-line/60 px-6 py-3.5">
+      <div className="flex justify-end gap-2 border-t border-line px-6 py-3.5">
         {onCancel && (
-          <button type="button" onClick={onCancel} className="h-9 rounded-md border border-line px-4 text-sm text-fg-3 transition hover:border-line-strong hover:text-fg">
+          <button type="button" onClick={onCancel} className={buttonClass.secondary}>
             Annuleren
           </button>
         )}
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex h-9 items-center gap-2 rounded-md bg-accent-solid px-4 text-sm font-semibold text-on-accent transition enabled:hover:bg-accent-solid-hover disabled:cursor-wait disabled:opacity-60"
-        >
-          {saving ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+        <button type="submit" disabled={saving} className={cx(buttonClass.primary, 'disabled:cursor-wait')}>
+          {saving ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Save className="size-3.5" aria-hidden="true" />}
           {isNew ? 'Tenant toevoegen' : 'Opslaan'}
         </button>
       </div>
@@ -496,7 +488,7 @@ function ModeOption({
       onClick={() => onSelect(mode)}
       className={cx(
         'flex items-start gap-3 rounded-lg border p-3.5 text-left transition',
-        selected ? 'border-accent/70 bg-accent/8' : 'border-line/70 bg-canvas/50 hover:border-line-strong',
+        selected ? 'border-accent/70 bg-accent/8' : 'border-line-subtle bg-canvas/50 hover:border-line-strong',
       )}
     >
       <span

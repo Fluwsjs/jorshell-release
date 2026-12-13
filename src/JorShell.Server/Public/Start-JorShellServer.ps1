@@ -132,8 +132,8 @@ function Start-JorShellServer {
                 }
                 else {
                     $html = '<!doctype html><html lang="nl"><meta charset="utf-8"><title>JorShell</title>' +
-                    '<body style="background:#0E1E38;color:#E8EEF7;font-family:Segoe UI,system-ui,sans-serif;padding:48px">' +
-                    '<h1 style="color:#F0A830">Ongeldige of verlopen aanmeldlink</h1>' +
+                    '<body style="background:#101216;color:#F1F5F9;font-family:Segoe UI,system-ui,sans-serif;padding:48px">' +
+                    '<h1 style="color:#60A5FA">Ongeldige of verlopen aanmeldlink</h1>' +
                     '<p>Start JorShell opnieuw met <code>.\Start-JorShell.ps1</code>; de browser opent dan met een nieuwe link.</p></body></html>'
                     Write-PodeTextResponse -StatusCode 403 -ContentType 'text/html; charset=utf-8' -Value $html
                 }
@@ -414,8 +414,8 @@ function Start-JorShellServer {
             else {
                 Add-PodeRoute -Method Get -Path '/' -ScriptBlock {
                     $html = '<!doctype html><html lang="nl"><meta charset="utf-8"><title>JorShell</title>' +
-                    '<body style="background:#0E1E38;color:#E8EEF7;font-family:Segoe UI,system-ui,sans-serif;padding:48px">' +
-                    '<h1 style="color:#F0A830">Frontend is nog niet gebouwd</h1>' +
+                    '<body style="background:#101216;color:#F1F5F9;font-family:Segoe UI,system-ui,sans-serif;padding:48px">' +
+                    '<h1 style="color:#60A5FA">Frontend is nog niet gebouwd</h1>' +
                     '<p>Start JorShell met <code>.\Start-JorShell.ps1 -Build</code> (Node.js vereist).</p></body></html>'
                     Write-PodeTextResponse -ContentType 'text/html; charset=utf-8' -Value $html
                 }

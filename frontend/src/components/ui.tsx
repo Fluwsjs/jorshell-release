@@ -61,7 +61,8 @@ export function PageHeader({
               {description && <div className="mt-0.5 text-body text-muted">{description}</div>}
             </div>
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+          {/* max-w-full: in a narrow column the actions wrap among themselves instead of sticking out. */}
+          {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
         {children && <div className="mt-4">{children}</div>}
       </PageContainer>
@@ -275,6 +276,8 @@ export const buttonClass = {
   primary: `${buttonBase} bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover`,
   secondary: `${buttonBase} border border-line bg-canvas text-fg-2 enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg`,
   ghost: `${buttonBase} text-fg-3 enabled:hover:bg-raised enabled:hover:text-fg`,
+  /** Blue outline, for a next step beside the main button, such as signing in. */
+  outline: `${buttonBase} border border-accent/50 text-accent enabled:hover:bg-accent/10`,
   danger: `${buttonBase} bg-risk-destructive font-semibold text-on-risk enabled:hover:brightness-110`,
   /** Square, for an icon alone: always give it an aria-label and a title. */
   icon: 'grid size-7 shrink-0 place-items-center rounded-md text-muted transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50',
@@ -298,22 +301,28 @@ const BANNER = {
   warning: { icon: TriangleAlert, className: 'border-risk-change/30 bg-risk-change/8', iconClass: 'text-risk-change' },
   danger: { icon: CircleAlert, className: 'border-risk-destructive/30 bg-risk-destructive/8', iconClass: 'text-risk-destructive' },
   info: { icon: Info, className: 'border-info/25 bg-info/8', iconClass: 'text-info' },
+  success: { icon: CircleCheck, className: 'border-risk-read/30 bg-risk-read/8', iconClass: 'text-risk-read' },
 };
 
-/** A message across the top of a screen, with an optional button on the right. */
+/**
+ * The one look for a message on a page or in a form (an error, a warning, a success, something
+ * busy), with an optional button on the right. busy shows a spinner instead of the icon.
+ */
 export function Banner({
   tone = 'warning',
+  busy = false,
   action,
   children,
   className,
 }: {
   tone?: keyof typeof BANNER;
+  busy?: boolean;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   const meta = BANNER[tone];
-  const Icon = meta.icon;
+  const Icon = busy ? LoaderCircle : meta.icon;
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
@@ -323,7 +332,7 @@ export function Banner({
         className,
       )}
     >
-      <Icon className={cx('size-4.5 shrink-0', meta.iconClass)} aria-hidden="true" />
+      <Icon className={cx('size-4.5 shrink-0', meta.iconClass, busy && 'animate-spin')} aria-hidden="true" />
       <div className="min-w-0 flex-1 leading-relaxed">{children}</div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

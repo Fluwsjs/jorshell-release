@@ -17,6 +17,7 @@ import {
 import { api } from '../api';
 import type { RunFile, RunRecord, RunSecret } from '../types';
 import { cx } from '../lib/util';
+import { buttonClass } from './ui';
 
 const formatSize = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} kB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -88,12 +89,7 @@ export function RunOutputs({ record }: { record: RunRecord }) {
             <p className="text-body font-medium text-fg">Inloggegevens klaar</p>
             <p className="text-xs text-muted">Eén keer zichtbaar, daarna vergeten.</p>
           </div>
-          <button
-            type="button"
-            onClick={reveal}
-            disabled={busy !== null}
-            className="flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-accent-solid px-2.5 text-xs font-medium text-on-accent transition enabled:hover:bg-accent-solid-hover disabled:opacity-60"
-          >
+          <button type="button" onClick={reveal} disabled={busy !== null} className={buttonClass.primary}>
             {busy === 'secrets' ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (

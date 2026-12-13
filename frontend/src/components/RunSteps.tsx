@@ -266,7 +266,7 @@ export function StepList({ steps, record }: { steps: StepView[]; record: RunReco
   return (
     <div>
       {failed && (
-        <p role="alert" className="flex items-start gap-2 border-b border-raised px-4 py-2 text-xs text-risk-destructive">
+        <p role="alert" className="flex items-start gap-2 border-b border-line px-4 py-2 text-xs text-risk-destructive">
           <CircleX className="mt-px size-3.5 shrink-0" aria-hidden="true" />
           <span className="break-words whitespace-pre-wrap">{record.error}</span>
         </p>

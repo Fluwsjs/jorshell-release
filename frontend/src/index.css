@@ -75,8 +75,6 @@
 
   --shadow-card: none;
   --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-line);
-  /* A clickable card under the pointer (.lift). */
-  --shadow-lift: 0 8px 20px -10px rgb(0 0 0 / 0.7);
 
   /* Small controls 6 px (md), inputs 8 px (lg), cards 10 px (xl), dialogs 12 px (2xl), large overlays 14 px (3xl). */
   --radius-sm: 0.25rem;
@@ -109,7 +107,6 @@
 
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);
   --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.22), 0 0 0 1px rgb(16 24 40 / 0.06);
-  --shadow-lift: 0 8px 20px -8px rgb(16 24 40 / 0.18);
 
   --color-accent: #2563eb;
   --color-accent-solid: #2563eb;
@@ -300,14 +297,9 @@
 }
 
 @keyframes pop {
-  0% {
-    transform: scale(0.6);
-  }
-  60% {
-    transform: scale(1.18);
-  }
-  100% {
-    transform: scale(1);
+  from {
+    opacity: 0.4;
+    transform: scale(0.8);
   }
 }
 
@@ -328,9 +320,9 @@
   animation: pop-in 150ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
-/* An icon that just changed state (copied, favorite, run finished) bounces once. */
+/* An icon that just changed state (copied, favorite, run finished) settles in, without a bounce. */
 .pop {
-  animation: pop 320ms cubic-bezier(0.3, 1.4, 0.6, 1) both;
+  animation: pop 200ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
 /* Bars fill from the left when they appear. */
@@ -341,7 +333,7 @@
 
 /* Tiles and lists come in one after the other. */
 .stagger > * {
-  /* backwards, not both: a kept end state would override the hover lift of .lift. */
+  /* backwards, not both: a kept end state would override transforms set later, such as on hover. */
   animation: enter-rise 260ms cubic-bezier(0.2, 0, 0, 1) backwards;
 }
 .stagger > :nth-child(2) {
@@ -358,22 +350,6 @@
 }
 .stagger > :nth-child(n + 6) {
   animation-delay: 200ms;
-}
-
-/* A card that is a button rises a little under the pointer. */
-.lift {
-  transition:
-    transform 180ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 180ms ease,
-    border-color 150ms ease,
-    background-color 150ms ease;
-}
-.lift:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lift);
-}
-.lift:active {
-  transform: translateY(0) scale(0.99);
 }
 
 /* A run of unknown length: a short bar glides along the track. */
@@ -409,7 +385,7 @@
 
 /* A checkbox you just ticked (it has focus then; ticked ones on a fresh screen stay still). */
 input[type='checkbox']:checked:focus {
-  animation: pop 280ms cubic-bezier(0.3, 1.4, 0.6, 1);
+  animation: pop 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -429,9 +405,5 @@ input[type='checkbox']:checked:focus {
   .step-pulse,
   input[type='checkbox']:checked:focus {
     animation: none;
-  }
-  .lift:hover,
-  .lift:active {
-    transform: none;
   }
 }

@@ -105,12 +105,7 @@ export function UpdateNotice() {
   const busy = phase.kind === 'installing' || phase.kind === 'restarting';
   return (
     <div ref={panel} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="flex h-9 items-center gap-1.5 rounded-lg border border-accent/50 px-2.5 text-xs font-medium text-accent transition hover:bg-accent/10"
-      >
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className={cx(buttonClass.outline, 'h-9')}>
         {busy ? (
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
         ) : (

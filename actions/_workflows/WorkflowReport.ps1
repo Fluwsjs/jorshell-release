@@ -56,7 +56,7 @@ function ConvertTo-WorkflowReportHtml {
 :root { color-scheme: light; }
 body { font-family: "Segoe UI", system-ui, sans-serif; color: #0E1E38; margin: 0; background: #F4F6FA; }
 main { max-width: 980px; margin: 0 auto; padding: 32px 24px 48px; background: #fff; }
-header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid #F0A830; padding-bottom: 16px; }
+header { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid #2563EB; padding-bottom: 16px; }
 h1 { font-size: 22px; margin: 0 0 4px; }
 h2 { font-size: 16px; margin: 28px 0 8px; color: #0E1E38; }
 .muted { color: #5B6B85; font-size: 13px; }

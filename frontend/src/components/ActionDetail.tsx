@@ -561,7 +561,7 @@ function ActionForm({
               type="button"
               onClick={() => signIn.signIn(tenant.id, ready.withExchange ? ['graph', 'exchange'] : undefined)}
               disabled={signIn.signingInId !== null}
-              className="flex h-7 items-center gap-1.5 rounded-md border border-accent/60 px-2.5 text-xs font-medium text-accent transition enabled:hover:bg-accent/10 disabled:opacity-50"
+              className={buttonClass.outline}
             >
               <LogIn className="size-3.5" aria-hidden="true" />
               {ready.withExchange ? 'Aanmelden (met Exchange)' : 'Aanmelden'}
@@ -605,12 +605,7 @@ function ActionForm({
                     toestemming voor alleen deze rechten. De preview blijft geldig.
                   </span>
                 </p>
-                <button
-                  type="button"
-                  onClick={requestChangeAccess}
-                  disabled={signIn.signingInId !== null}
-                  className="flex h-7 items-center gap-1.5 rounded-md border border-accent/60 px-2.5 text-xs font-medium text-accent transition enabled:hover:bg-accent/10 disabled:opacity-50"
-                >
+                <button type="button" onClick={requestChangeAccess} disabled={signIn.signingInId !== null} className={buttonClass.outline}>
                   <LogIn className="size-3.5" aria-hidden="true" />
                   Wijzigrechten aanvragen
                 </button>

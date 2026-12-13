@@ -3,6 +3,21 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.26.0
+
+- Nieuw opstartscherm: het blauwe JorShell-logo in het midden, de stap waar het starten is
+  ("Stap 2 van 4") met wat er op dat moment gebeurt, en een dunne voortgangsbalk die de echte
+  stappen volgt. Lukt het starten niet, dan zie je welke stap mislukte en waarom, met dezelfde
+  knoppen als eerst.
+- Het icoon in de taakbalk en het Startmenu, het tabblad en de pagina's na het aanmelden zijn
+  in de nieuwe blauwe stijl. Het assessmentrapport, de welkomstbrief en het workflowrapport ook.
+- Meldingen zien er overal hetzelfde uit: rood voor een fout, oranje voor een waarschuwing, groen
+  als iets gelukt is en blauw terwijl JorShell bezig is, zoals bij aanmelden en de verbindingstest.
+- Alle knoppen hebben dezelfde maat en stijl, en pictogrammen springen niet meer op na kopiëren
+  of een afgeronde run.
+- In een smal venster schoof het zoekveld van Alle acties over het detailpaneel; het staat nu
+  onder het risicofilter.
+
 ## 0.25.0
 
 - Alle acties: het risicofilter toont per keuze hoeveel acties er overblijven, en boven de lijst

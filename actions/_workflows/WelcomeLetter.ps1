@@ -36,7 +36,7 @@ function ConvertTo-WelcomeHtml {
 :root { color-scheme: light; }
 body { font-family: "Segoe UI", system-ui, sans-serif; color: #0E1E38; margin: 0; background: #F4F6FA; line-height: 1.5; }
 main { max-width: 760px; margin: 0 auto; padding: 40px 32px 48px; background: #fff; }
-h1 { font-size: 24px; margin: 0 0 4px; border-bottom: 3px solid #F0A830; padding-bottom: 12px; }
+h1 { font-size: 24px; margin: 0 0 4px; border-bottom: 3px solid #2563EB; padding-bottom: 12px; }
 h2 { font-size: 16px; margin: 28px 0 8px; }
 table { border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: #5B6B85; padding: 4px 24px 4px 0; vertical-align: top; }

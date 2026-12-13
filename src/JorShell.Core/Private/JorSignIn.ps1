@@ -233,9 +233,9 @@ function Invoke-JorMsalInteractive {
     )
 
     $page = '<!doctype html><html lang="nl"><meta charset="utf-8"><title>JorShell</title>' +
-    '<body style="background:#0E1E38;color:#E8EEF7;font-family:Segoe UI,system-ui,sans-serif;padding:48px">{0}</body></html>'
+    '<body style="background:#101216;color:#F1F5F9;font-family:Segoe UI,system-ui,sans-serif;padding:48px">{0}</body></html>'
     $options = [Microsoft.Identity.Client.SystemWebViewOptions]::new()
-    $options.HtmlMessageSuccess = $page -f '<h1 style="color:#F0A830">Aangemeld</h1><p>Je kunt dit tabblad sluiten en teruggaan naar JorShell.</p>'
+    $options.HtmlMessageSuccess = $page -f '<h1 style="color:#60A5FA">Aangemeld</h1><p>Je kunt dit tabblad sluiten en teruggaan naar JorShell.</p>'
     # MSAL fills in {0} (error) and {1} (description) itself.
     $options.HtmlMessageError = $page.Replace('{0}', '<h1 style="color:#EF4444">Aanmelden mislukt</h1><p>{0}: {1}</p><p>Sluit dit tabblad; JorShell toont wat er mis ging.</p>')
 

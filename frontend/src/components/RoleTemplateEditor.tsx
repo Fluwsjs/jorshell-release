@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LoaderCircle, Plus, RotateCcw, Save, Trash2, UserCog } from 'lucide-react';
-import { buttonClass, PageHeader } from './ui';
+import { Banner, buttonClass, PageHeader } from './ui';
 import { api, ApiError } from '../api';
 import type { RoleTemplate, RoleTemplateDefaults, SharedMailboxGrant, Tenant } from '../types';
 import { cx } from '../lib/util';
@@ -339,27 +339,24 @@ export function RoleTemplateEditor({ tenant }: Props) {
           {(fileProblems.length > 0 || saveProblems.length > 0 || (dirty && problems.length > 0)) && (
             <div className="space-y-2 px-5 pt-4">
               {fileProblems.length > 0 && (
-                <div role="status" className="rounded-lg border border-risk-change/45 bg-risk-change/8 px-3 py-2 text-xs text-fg-2">
-                  <p className="mb-1 font-medium text-risk-change">roletemplates.json bevat fouten; die profielen staan hier niet.</p>
+                <Banner>
+                  <p className="mb-1 font-medium text-fg">roletemplates.json bevat fouten; die profielen staan hier niet.</p>
                   <ul className="list-inside list-disc">
                     {fileProblems.map((problem) => (
                       <li key={problem}>{problem}</li>
                     ))}
                   </ul>
                   <p className="mt-1">Opslaan haalt ze weg uit het bestand. Herstel ze liever eerst in het bestand zelf.</p>
-                </div>
+                </Banner>
               )}
               {(saveProblems.length > 0 || (dirty && problems.length > 0)) && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-risk-destructive/45 bg-risk-destructive/8 px-3 py-2 text-xs text-fg-2"
-                >
+                <Banner tone="danger">
                   <ul className="list-inside list-disc">
                     {[...problems, ...saveProblems].map((problem) => (
                       <li key={problem}>{problem}</li>
                     ))}
                   </ul>
-                </div>
+                </Banner>
               )}
             </div>
           )}

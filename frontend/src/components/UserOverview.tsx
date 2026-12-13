@@ -917,7 +917,7 @@ function SignIns({
                 </thead>
                 <tbody>
                   {shown.map((signIn, index) => (
-                    <tr key={`${signIn.time}-${index}`} className="border-b border-line/60 align-top">
+                    <tr key={`${signIn.time}-${index}`} className="border-b border-line-subtle align-top">
                       <td className="py-1.5 pr-3 font-mono text-meta whitespace-nowrap text-fg-3">{formatDateTime(signIn.time)}</td>
                       <td className="py-1.5 pr-3">
                         <span className={STATUS_STYLE[signIn.status].className}>{STATUS_STYLE[signIn.status].label}</span>

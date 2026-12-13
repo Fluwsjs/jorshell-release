@@ -281,7 +281,7 @@ function DirectorySearchBox({
             }}
             // mousedown would blur the input and close the list before a click lands
             onMouseDown={(event) => event.preventDefault()}
-            className="pop-in z-50 flex flex-col overflow-hidden rounded-md border border-line-strong bg-panel shadow-xl shadow-black/40"
+            className="pop-in z-50 flex flex-col overflow-hidden rounded-xl border border-line bg-card shadow-pop"
           >
             <ul
               id={listId}
@@ -322,7 +322,7 @@ function DirectorySearchBox({
             )}
             {search.status === 'error' && <p className="px-3 py-2 text-xs text-risk-destructive">{search.error}</p>}
             {search.status === 'done' && full && (
-              <p className="border-t border-line/60 px-3 py-1.5 text-meta text-subtle">
+              <p className="border-t border-line-subtle px-3 py-1.5 text-meta text-subtle">
                 De eerste 15 treffers; typ verder om te verfijnen.
               </p>
             )}

@@ -1,4 +1,4 @@
-#Requires -Version 7.4
+﻿#Requires -Version 7.4
 <#
 .SYNOPSIS
     Shows the JorShell loading screen while JorShell starts without a console.
@@ -53,37 +53,24 @@ $window = {
     $light = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 1
     $colors = if ($light) {
         @{
-            Card = '#FFFFFF'; Line = '#E4E7EB'; Fg = '#0F1419'; Fg2 = '#232A33'; Fg3 = '#3A434E'; Muted = '#545E6A'; Track = '#E5E8EC'; Ring = '#9AA1AA'
-            BarFrom = '#C2620A'; BarTo = '#F0A830'; Glow = '#14F0A830'; Shadow = '0.18'; BarGlow = '0.35'
-            Active = '#9C4A08'; Ok = '#036B4E'; Bad = '#B42D2D'; Accent = '#9C4A08'; OnAccent = '#FFFFFF'
+            Bg = '#FFFFFF'; Line = '#E2E8F0'; Fg = '#0F172A'; Fg2 = '#1E293B'; Fg3 = '#334155'; Muted = '#475569'; Subtle = '#64748B'; Track = '#E2E8F0'
+            Accent = '#2563EB'; Glow = '#162563EB'; Halo = '#402563EB'; Shadow = '0.16'; Done = '#94A3B8'; Ok = '#047857'; Bad = '#B91C1C'; OnAccent = '#FFFFFF'
         }
     }
     else {
         @{
-            Card = '#15181E'; Line = '#262A31'; Fg = '#E6E8EB'; Fg2 = '#CDD1D6'; Fg3 = '#B0B6BE'; Muted = '#9BA1AA'; Track = '#242931'; Ring = '#5A616B'
-            BarFrom = '#D98A1C'; BarTo = '#F5C46A'; Glow = '#26F0A830'; Shadow = '0.55'; BarGlow = '0.7'
-            Active = '#F0A830'; Ok = '#34D399'; Bad = '#F87171'; Accent = '#F0A830'; OnAccent = '#0E1E38'
+            Bg = '#101216'; Line = '#29313C'; Fg = '#F1F5F9'; Fg2 = '#D7DDE5'; Fg3 = '#BBC3CE'; Muted = '#A1AAB7'; Subtle = '#808A98'; Track = '#232A34'
+            Accent = '#3B82F6'; Glow = '#1C3B82F6'; Halo = '#593B82F6'; Shadow = '0.6'; Done = '#4B5563'; Ok = '#34D399'; Bad = '#F87171'; OnAccent = '#FFFFFF'
         }
     }
     $steps = 'Modules controleren', 'Server starten', 'Interface laden', 'Klaar'
-    $stepRows = for ($i = 0; $i -lt $steps.Count; $i++) {
-        @"
-        <Grid Margin="0,0,0,9">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-          <Grid Width="18" Height="18" HorizontalAlignment="Left">
-            <Ellipse x:Name="Ring$i" Stroke="{Ring}" StrokeThickness="1.5"/>
-            <Ellipse x:Name="Done$i" Fill="{Ok}" Visibility="Collapsed"/>
-            <Path x:Name="Check$i" Data="M5,9.3 L7.8,12 L13,6.4" Stroke="{Card}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
-            <Ellipse x:Name="Dot$i" Width="7" Height="7" Fill="{Active}" Visibility="Collapsed"/>
-          </Grid>
-          <TextBlock x:Name="Label$i" Grid.Column="1" Text="$($steps[$i])" FontSize="13" Foreground="{Muted}" VerticalAlignment="Center"/>
-        </Grid>
-"@
+    $pips = for ($i = 0; $i -lt $steps.Count; $i++) {
+        "          <Border x:Name=`"Pip$i`" Width=`"16`" Height=`"3`" CornerRadius=`"1.5`" Margin=`"4,0,0,0`" Background=`"{Track}`"/>"
     }
     $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="JorShell" Width="520" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True"
+        Title="JorShell" Width="480" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True"
         Background="Transparent" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True" FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True">
   <Window.Resources>
@@ -92,7 +79,7 @@ $window = {
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="{Line}"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Padding" Value="12,7"/>
       <Setter Property="Margin" Value="8,0,0,0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -103,8 +90,8 @@ $window = {
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value="0.82"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{Active}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{Accent}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -119,99 +106,92 @@ $window = {
   </Window.Resources>
   <Grid Margin="20">
     <Grid.RenderTransform><TranslateTransform x:Name="Lift"/></Grid.RenderTransform>
-    <Border CornerRadius="14" Background="{Card}" BorderBrush="{Line}" BorderThickness="1">
+    <Border CornerRadius="16" Background="{Bg}" BorderBrush="{Line}" BorderThickness="1">
       <Border.Effect>
-        <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="{Shadow}" Color="#000000"/>
+        <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="{Shadow}" Color="#000000"/>
       </Border.Effect>
     </Border>
-    <!-- A soft amber light from the top left corner. -->
-    <Border CornerRadius="14" Margin="1">
+    <!-- A soft blue light from above, behind the logo. -->
+    <Border CornerRadius="16" Margin="1">
       <Border.Background>
-        <RadialGradientBrush Center="0.1,0" GradientOrigin="0.1,0" RadiusX="0.8" RadiusY="1.15">
+        <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.75" RadiusY="0.8">
           <GradientStop Color="{Glow}" Offset="0"/>
-          <GradientStop Color="#00F0A830" Offset="1"/>
+          <GradientStop Color="#003B82F6" Offset="1"/>
         </RadialGradientBrush>
       </Border.Background>
     </Border>
-    <Grid Margin="32,30,32,24">
+    <Grid Margin="36,44,36,24">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <StackPanel Orientation="Horizontal">
-        <Grid Width="56" Height="56">
-          <Ellipse x:Name="Halo" Width="104" Height="104" Margin="-24" Opacity="0.6" IsHitTestVisible="False">
-            <Ellipse.Fill>
-              <RadialGradientBrush>
-                <GradientStop Color="#66F0A830" Offset="0"/>
-                <GradientStop Color="#00F0A830" Offset="1"/>
-              </RadialGradientBrush>
-            </Ellipse.Fill>
-          </Ellipse>
-          <Viewbox>
-            <Canvas Width="32" Height="32">
-              <Rectangle Width="32" Height="32" RadiusX="8" RadiusY="8" Fill="#F0A830"/>
-              <Path Data="M9,10.5 L14.5,16 L9,21.5" Stroke="#0E1E38" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-              <Path x:Name="Cursor" Data="M17,21.5 L23.5,21.5" Stroke="#0E1E38" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-            </Canvas>
-          </Viewbox>
-        </Grid>
-        <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-          <TextBlock FontSize="26" FontFamily="Segoe UI Variable Display, Segoe UI"><Run Text="Jor" FontWeight="SemiBold" Foreground="{Fg}"/><Run Text="Shell" Foreground="{Fg3}"/></TextBlock>
-          <TextBlock Text="Beheer van Microsoft 365-tenants" FontSize="13" Foreground="{Muted}" Margin="1,1,0,0"/>
+      <Grid Width="72" Height="72" HorizontalAlignment="Center">
+        <Ellipse x:Name="Halo" Width="160" Height="160" Margin="-44" Opacity="0.7" IsHitTestVisible="False">
+          <Ellipse.Fill>
+            <RadialGradientBrush>
+              <GradientStop Color="{Halo}" Offset="0"/>
+              <GradientStop Color="#003B82F6" Offset="1"/>
+            </RadialGradientBrush>
+          </Ellipse.Fill>
+        </Ellipse>
+        <Viewbox>
+          <Canvas Width="32" Height="32">
+            <Rectangle Width="32" Height="32" RadiusX="8" RadiusY="8" Fill="#3B82F6"/>
+            <Path Data="M9,10.5 L14.5,16 L9,21.5" Stroke="#FFFFFF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            <Path x:Name="Cursor" Data="M17,21.5 L23.5,21.5" Stroke="#FFFFFF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+          </Canvas>
+        </Viewbox>
+      </Grid>
+      <TextBlock Grid.Row="1" Text="JorShell" FontSize="30" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{Fg}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+      <TextBlock Grid.Row="2" Text="Beheerplatform voor Microsoft 365" FontSize="13" Foreground="{Muted}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+      <Grid Grid.Row="3" Margin="0,44,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse x:Name="StageDot" Width="8" Height="8" Fill="{Accent}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="StageLabel" FontSize="13" FontWeight="SemiBold" Foreground="{Fg}" Margin="10,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
-      </StackPanel>
-      <StackPanel Grid.Row="1" Margin="0,26,0,0">
-{StepRows}
-      </StackPanel>
-      <StackPanel x:Name="ErrorPanel" Grid.Row="2" Margin="0,6,0,0" Visibility="Collapsed">
-        <TextBlock Text="JorShell kon niet starten." FontSize="14" FontWeight="SemiBold" Foreground="{Fg}"/>
-        <TextBlock x:Name="ErrorText" FontSize="13" Foreground="{Fg3}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="72" Margin="0,4,0,0"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+{Pips}
+        </StackPanel>
+      </Grid>
+      <TextBlock x:Name="Detail" Grid.Row="4" FontSize="12" Foreground="{Muted}" Margin="18,3,0,0" TextTrimming="CharacterEllipsis"/>
+      <StackPanel x:Name="ErrorPanel" Grid.Row="5" Margin="0,4,0,0" Visibility="Collapsed">
+        <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{Fg3}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="72" Margin="18,0,0,0"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
           <Button x:Name="CloseButton" Content="Sluiten" Style="{StaticResource Button}"/>
           <Button x:Name="LogButton" Content="Logbestand openen" Style="{StaticResource Button}"/>
           <Button x:Name="RetryButton" Content="Opnieuw proberen" Style="{StaticResource Primary}" IsDefault="True"/>
         </StackPanel>
       </StackPanel>
-      <Grid x:Name="Track" Grid.Row="3" Height="4" Margin="0,8,0,0">
-        <Border CornerRadius="2" Background="{Track}"/>
-        <Border x:Name="Fill" Width="0" HorizontalAlignment="Left" CornerRadius="2">
-          <Border.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-              <GradientStop Color="{BarFrom}" Offset="0"/>
-              <GradientStop Color="{BarTo}" Offset="1"/>
-            </LinearGradientBrush>
-          </Border.Background>
+      <Grid x:Name="Track" Grid.Row="6" Height="3" Margin="0,16,0,0">
+        <Border CornerRadius="1.5" Background="{Track}"/>
+        <Border x:Name="Fill" Width="0" HorizontalAlignment="Left" CornerRadius="1.5" Background="{Accent}">
           <Border.Effect>
-            <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="{BarGlow}" Color="#F0A830"/>
+            <DropShadowEffect BlurRadius="8" ShadowDepth="0" Opacity="0.5" Color="{Accent}"/>
           </Border.Effect>
-          <Canvas ClipToBounds="True">
-            <Rectangle x:Name="Shimmer" Width="90" Height="4" Canvas.Left="-90">
-              <Rectangle.Fill>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                  <GradientStop Color="#00FFFFFF" Offset="0"/>
-                  <GradientStop Color="#80FFFFFF" Offset="0.5"/>
-                  <GradientStop Color="#00FFFFFF" Offset="1"/>
-                </LinearGradientBrush>
-              </Rectangle.Fill>
-            </Rectangle>
-          </Canvas>
         </Border>
       </Grid>
-      <TextBlock x:Name="Version" Grid.Row="4" FontSize="11" Foreground="{Muted}" Margin="0,14,0,0"/>
+      <Grid Grid.Row="7" Margin="0,14,0,0">
+        <TextBlock x:Name="Version" FontSize="11" Foreground="{Subtle}"/>
+        <TextBlock x:Name="StepCount" FontSize="11" Foreground="{Subtle}" HorizontalAlignment="Right"/>
+      </Grid>
     </Grid>
   </Grid>
 </Window>
 '@
-    $xaml = $xaml.Replace('{StepRows}', ($stepRows -join "`n"))
+    $xaml = $xaml.Replace('{Pips}', ($pips -join "`n"))
     foreach ($name in $colors.Keys) { $xaml = $xaml.Replace("{$name}", $colors[$name]) }
     $form = [System.Windows.Markup.XamlReader]::Parse($xaml)
     $track = $form.FindName('Track')
     $fill = $form.FindName('Fill')
     $errorPanel = $form.FindName('ErrorPanel')
+    $detail = $form.FindName('Detail')
     if ($Version) { $form.FindName('Version').Text = "Versie $Version" }
     if ($Icon -and (Test-Path -LiteralPath $Icon)) {
         $form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([uri]::new($Icon))
@@ -219,7 +199,7 @@ $window = {
     $form.Add_MouseLeftButtonDown({ $form.DragMove() })
     $converter = [System.Windows.Media.BrushConverter]::new()
     $brush = @{}
-    foreach ($name in 'Ring', 'Active', 'Bad', 'Muted', 'Fg', 'Fg2') { $brush[$name] = $converter.ConvertFromString($colors[$name]) }
+    foreach ($name in 'Accent', 'Bad', 'Ok', 'Fg', 'Track', 'Done') { $brush[$name] = $converter.ConvertFromString($colors[$name]) }
 
     # No movement when Windows is set to show fewer animations; the bar still fills.
     $motion = [System.Windows.SystemParameters]::ClientAreaAnimation
@@ -239,31 +219,28 @@ $window = {
         $form.Add_Loaded({
                 $null = Invoke-Animation $form $opacity 0 1 0.3
                 $null = Invoke-Animation $form.FindName('Lift') ([System.Windows.Media.TranslateTransform]::YProperty) 10 0 0.4
-                $null = Invoke-Animation $form.FindName('Halo') $opacity 0.35 0.9 1.6 -Forever -Reverse
+                $null = Invoke-Animation $form.FindName('Halo') $opacity 0.45 0.9 2.4 -Forever -Reverse
                 $null = Invoke-Animation $form.FindName('Cursor') $opacity 1 0.15 0.55 -Forever -Reverse
-                # The sweep runs past the end of the bar, which gives it a pause before the next one.
-                $null = Invoke-Animation $form.FindName('Shimmer') ([System.Windows.Controls.Canvas]::LeftProperty) -90 640 2.2 -Forever
             })
     }
 
     # Steps before $Active are done, $Active is busy (or failed), the rest waits; 4 = all done.
+    # One step shows at a time; the small bars on the right show where it stands.
     $script:shownStep = -1
+    $stageDot = $form.FindName('StageDot')
+    $stageLabel = $form.FindName('StageLabel')
     function Show-Step([int]$Active, [switch]$Failed) {
+        $current = [math]::Min($Active, $steps.Count - 1)
+        $finished = $Active -ge $steps.Count
+        $stageLabel.Text = if ($Failed) { "$($steps[$current]) is mislukt" } else { $steps[$current] }
+        $stageLabel.Foreground = if ($Failed) { $brush.Bad } else { $brush.Fg }
+        $stageDot.Fill = if ($Failed) { $brush.Bad } elseif ($finished) { $brush.Ok } else { $brush.Accent }
         for ($i = 0; $i -lt $steps.Count; $i++) {
-            $done = $i -lt $Active
-            $busy = $i -eq $Active
-            $dot = $form.FindName("Dot$i")
-            $form.FindName("Done$i").Visibility = if ($done) { 'Visible' } else { 'Collapsed' }
-            $form.FindName("Check$i").Visibility = if ($done) { 'Visible' } else { 'Collapsed' }
-            $form.FindName("Ring$i").Stroke = if ($busy -and $Failed) { $brush.Bad } elseif ($busy) { $brush.Active } else { $brush.Ring }
-            $dot.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
-            $dot.Fill = if ($Failed) { $brush.Bad } else { $brush.Active }
-            $label = $form.FindName("Label$i")
-            $label.Foreground = if ($busy -and $Failed) { $brush.Bad } elseif ($busy) { $brush.Fg } elseif ($done) { $brush.Fg2 } else { $brush.Muted }
-            $label.FontWeight = if ($busy) { 'SemiBold' } else { 'Normal' }
-            if ($motion -and $busy -and -not $Failed -and $i -ne $script:shownStep) { $null = Invoke-Animation $dot $opacity 1 0.3 0.7 -Forever -Reverse }
-            elseif (-not $busy -or $Failed) { $dot.BeginAnimation($opacity, $null) }
+            $form.FindName("Pip$i").Background = if ($i -lt $Active -or $finished) { $brush.Done } elseif ($i -eq $Active) { if ($Failed) { $brush.Bad } else { $brush.Accent } } else { $brush.Track }
         }
+        $form.FindName('StepCount').Text = "Stap $($current + 1) van $($steps.Count)"
+        if ($motion -and -not $Failed -and -not $finished -and $Active -ne $script:shownStep) { $null = Invoke-Animation $stageDot $opacity 1 0.35 0.8 -Forever -Reverse }
+        elseif ($Failed -or $finished) { $stageDot.BeginAnimation($opacity, $null) }
         $script:shownStep = if ($Failed) { -1 } else { $Active }
     }
 
@@ -277,6 +254,7 @@ $window = {
         $script:readyAt = $null
         $script:lastRead = [datetime]::MinValue
         $script:started = [datetime]::UtcNow
+        $detail.Text = 'Starten…'
         Show-Step 0
     }
     & $reset
@@ -293,6 +271,7 @@ $window = {
 
     $form.FindName('RetryButton').Add_Click({
             $errorPanel.Visibility = 'Collapsed'
+            $detail.Visibility = 'Visible'
             $track.Visibility = 'Visible'
             $State.Error = $null
             & $reset
@@ -323,6 +302,7 @@ $window = {
                 $form.FindName('ErrorText').Text = [string]$State.Error
                 $form.FindName('ErrorText').ToolTip = [string]$State.Error
                 $track.Visibility = 'Collapsed'
+                $detail.Visibility = 'Collapsed'
                 $errorPanel.Visibility = 'Visible'
                 $null = $form.FindName('RetryButton').Focus()
             }
@@ -351,6 +331,7 @@ $window = {
             if ($text -match '^ready(?:\s+(\d+))?$') {
                 # The JorShell window is opening: close once it shows (at most a few seconds).
                 if (-not $script:readyAt) { $script:readyAt = $now }
+                $detail.Text = 'Venster openen…'
                 $script:target = 1.0
                 $script:step = 2
                 $shown = $Matches[1] -and (Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue).MainWindowHandle -ne 0
@@ -363,6 +344,7 @@ $window = {
                 $percent = [math]::Min([int]$Matches[1], 99)
                 $script:target = [math]::Max($script:target, $percent / 100)
                 $script:step = [math]::Max($script:step, $(if ($percent -lt 40) { 0 } else { 1 }))
+                $detail.Text = $Matches[2] -replace '\.\.\.$', '…'
             }
             if ($script:step -ne $script:shownStep) { Show-Step $script:step }
         })

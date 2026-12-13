@@ -13,7 +13,6 @@ import {
   Plus,
   ScrollText,
   Trash2,
-  TriangleAlert,
   UserRound,
   X,
 } from 'lucide-react';
@@ -27,7 +26,7 @@ import { TenantMark } from './Home';
 import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { TenantForm } from './TenantForm';
-import { badgeClass, buttonClass, CopyButton, Dialog, PageHeader, toneClass } from './ui';
+import { badgeClass, Banner, buttonClass, CopyButton, Dialog, PageHeader, toneClass } from './ui';
 
 interface Props {
   tenants: Tenant[];
@@ -68,9 +67,9 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
         }
       />
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line/60 bg-panel/40">
+        <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line-subtle bg-panel/40">
           {warnings.length > 0 && (
-            <div className="space-y-1 border-b border-line/60 bg-risk-change/5 px-4 py-2.5">
+            <div className="space-y-1 border-b border-line-subtle bg-risk-change/5 px-4 py-2.5">
               {warnings.map((warning) => (
                 <p key={warning} className="flex gap-1.5 text-meta leading-relaxed text-risk-change">
                   <CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
@@ -299,7 +298,7 @@ function TenantDetail({
               disabled={testing || signingIn}
               aria-label={`${tenant.displayName} verwijderen`}
               title="Tenantprofiel verwijderen"
-              className={cx(buttonClass.secondary, 'px-2 enabled:hover:border-risk-destructive/60 enabled:hover:text-risk-destructive')}
+              className={cx(buttonClass.secondary, 'px-2! enabled:hover:border-risk-destructive/60 enabled:hover:text-risk-destructive')}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
             </button>
@@ -368,26 +367,22 @@ function TenantDetail({
           </div>
 
           {testing && (
-            <p
-              role="status"
-              className="mt-3 flex items-center gap-2 rounded-md border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-fg"
+            <Banner
+              tone="info"
+              busy
+              className="mt-3"
+              action={<span className="text-xs text-muted tabular-nums">{formatDuration(elapsed)}</span>}
             >
-              <LoaderCircle className="size-4 animate-spin text-accent" aria-hidden="true" />
               Verbindingen testen in een apart PowerShell-proces…
-              <span className="ml-auto text-xs text-muted tabular-nums">{formatDuration(elapsed)}</span>
-            </p>
+            </Banner>
           )}
           {otherTestRunning && !testing && (
             <p className="mt-3 text-xs text-muted">Er loopt al een verbindingstest voor een andere tenant.</p>
           )}
           {runError && !testing && (
-            <p
-              role="alert"
-              className="mt-3 flex items-start gap-2 rounded-md border border-risk-destructive/40 bg-risk-destructive/10 px-3 py-2 text-sm text-fg"
-            >
-              <CircleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />
+            <Banner tone="danger" className="mt-3">
               {runError}
-            </p>
+            </Banner>
           )}
 
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -471,7 +466,7 @@ function TenantDetail({
                 );
               })}
             </dl>
-            <div className="mt-3 rounded-lg border border-line/70 bg-well/60 p-3">
+            <div className="mt-3 rounded-lg border border-line-subtle bg-well/60 p-3">
               <p className="text-xs text-muted">
                 {hasApps
                   ? 'Rechten herstellen of certificaten vernieuwen (voeg -RenewCertificate toe). Altijd eerst met -WhatIf:'
@@ -535,16 +530,24 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
     return () => window.clearInterval(timer);
   }, [signingIn]);
 
-  const button =
-    'flex h-9 items-center gap-2 rounded-md px-3.5 text-sm whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50';
-
   return (
     <div className="mt-3 space-y-3">
       {signingIn ? (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/30 bg-accent/10 px-3.5 py-3">
-          <LoaderCircle className="size-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
-          <div className="min-w-56 flex-1 text-sm text-fg">
-            <p>
+        <Banner
+          tone="info"
+          busy
+          action={
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted tabular-nums">{formatDuration(elapsed)}</span>
+              <button type="button" onClick={() => control.signOut(tenant.id)} className={buttonClass.secondary}>
+                <X className="size-3.5" aria-hidden="true" />
+                Annuleren
+              </button>
+            </div>
+          }
+        >
+          <div className="min-w-56">
+            <p className="text-fg">
               Meld je aan in het browservenster dat nu geopend is
               {expected ? (
                 <>
@@ -558,23 +561,31 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
               Voor Exchange Online volgt soms een tweede venster. Na 5 minuten stopt JorShell met wachten.
             </p>
           </div>
-          <span className="text-xs text-muted tabular-nums">{formatDuration(elapsed)}</span>
-          <button
-            type="button"
-            onClick={() => control.signOut(tenant.id)}
-            className={cx(button, 'border border-line bg-panel text-fg-2 hover:border-line-strong')}
-          >
-            <X className="size-4" aria-hidden="true" />
-            Annuleren
-          </button>
-        </div>
+        </Banner>
       ) : signedIn && session ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-risk-read/30 bg-risk-read/5 px-3.5 py-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-risk-read/15">
-            <UserRound className="size-4 text-risk-read" aria-hidden="true" />
-          </span>
-          <div className="min-w-56 flex-1">
-            <p className="text-sm wrap-anywhere text-fg">
+        <Banner
+          tone="success"
+          action={
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => control.signIn(tenant.id, services)}
+                disabled={busy || control.signingInId !== null}
+                title="Opnieuw aanmelden, bijvoorbeeld na het activeren van een rol in PIM"
+                className={buttonClass.secondary}
+              >
+                <LogIn className="size-3.5" aria-hidden="true" />
+                Opnieuw
+              </button>
+              <button type="button" onClick={() => control.signOut(tenant.id)} disabled={busy} className={buttonClass.secondary}>
+                <LogOut className="size-3.5" aria-hidden="true" />
+                Afmelden
+              </button>
+            </div>
+          }
+        >
+          <div className="min-w-56">
+            <p className="wrap-anywhere text-fg">
               Aangemeld als <strong className="font-semibold">{session.account}</strong>
             </p>
             <p className="mt-0.5 text-xs text-muted">
@@ -583,31 +594,10 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
               {session.signedInAt ? ` · sinds ${formatDateTime(session.signedInAt)}` : ''}
             </p>
           </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => control.signIn(tenant.id, services)}
-              disabled={busy || control.signingInId !== null}
-              title="Opnieuw aanmelden, bijvoorbeeld na het activeren van een rol in PIM"
-              className={cx(button, 'border border-line text-fg-2 enabled:hover:border-line-strong')}
-            >
-              <LogIn className="size-4" aria-hidden="true" />
-              Opnieuw
-            </button>
-            <button
-              type="button"
-              onClick={() => control.signOut(tenant.id)}
-              disabled={busy}
-              className={cx(button, 'border border-line text-fg-2 enabled:hover:border-line-strong')}
-            >
-              <LogOut className="size-4" aria-hidden="true" />
-              Afmelden
-            </button>
-          </div>
-        </div>
+        </Banner>
       ) : (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line/70 bg-canvas/60 px-3.5 py-3">
-          <div className="min-w-60 flex-1 text-sm text-fg-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-canvas px-4 py-3">
+          <div className="min-w-60 flex-1 text-body text-fg-3">
             <p>
               Niet aangemeld. Meld je aan met je beheerdersaccount
               {expected ? (
@@ -634,9 +624,9 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
               onClick={() => control.signIn(tenant.id, services)}
               disabled={busy || otherSignIn}
               title={otherSignIn ? 'Er loopt al een aanmelding voor een andere tenant.' : undefined}
-              className={cx(button, 'bg-accent-solid font-semibold text-on-accent enabled:hover:bg-accent-solid-hover')}
+              className={buttonClass.primary}
             >
-              <LogIn className="size-4" aria-hidden="true" />
+              <LogIn className="size-3.5" aria-hidden="true" />
               Aanmelden
             </button>
           </div>
@@ -644,20 +634,11 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
       )}
 
       {otherAccount && (
-        <p className="flex items-start gap-2 text-xs text-risk-change">
-          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+        <Banner>
           Je bent aangemeld met een ander account dan in het profiel staat ({expected}). Controleer of dit de juiste klant is.
-        </p>
+        </Banner>
       )}
-      {error && !signingIn && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-md border border-risk-destructive/40 bg-risk-destructive/10 px-3 py-2 text-sm text-fg"
-        >
-          <CircleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />
-          {error}
-        </p>
-      )}
+      {error && !signingIn && <Banner tone="danger">{error}</Banner>}
     </div>
   );
 }
@@ -671,7 +652,7 @@ function RoleResult({ result }: { result: ConnectionTestResult['roles'][number] 
   const ownAccount = result.role === 'Account';
 
   return (
-    <div className="rounded-lg border border-line/70 bg-panel/60 p-3.5">
+    <div className="rounded-lg border border-line-subtle bg-panel/60 p-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-semibold text-fg">
           {ownAccount ? 'Eigen account' : result.role === 'Reader' ? 'JorShell-Reader' : 'JorShell-Operator'}
