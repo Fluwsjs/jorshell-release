@@ -2,7 +2,7 @@
 # The loader validates every manifest and the script's parameter block, so a broken action
 # is reported clearly instead of failing halfway through a run.
 
-$script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Assessment', 'Workflows')
+$script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Configuratie', 'Assessment', 'Workflows')
 $script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package', 'installer')
 $script:JorActionServices = @('Graph', 'Exchange', 'Teams', 'AD')
 $script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon')

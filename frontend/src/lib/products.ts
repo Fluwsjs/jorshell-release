@@ -1,6 +1,7 @@
 import {
   Building2,
   ClipboardCheck,
+  DatabaseBackup,
   Fingerprint,
   FolderTree,
   Key,
@@ -36,6 +37,7 @@ export const PRODUCTS: ProductInfo[] = [
   { name: 'SharePoint', icon: FolderTree },
   { name: 'Intune', icon: MonitorSmartphone },
   { name: 'AD', icon: Server, hybridOnly: true },
+  { name: 'Configuratie', icon: DatabaseBackup },
   { name: 'Assessment', icon: ClipboardCheck },
   { name: 'Workflows', icon: Workflow },
 ];

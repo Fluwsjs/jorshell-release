@@ -1,0 +1,39 @@
+{
+  "id": "config.backup.run",
+  "name": "Back-up van configuratie",
+  "description": "Zet Conditional Access, Intune-beleid en Entra-instellingen in een back-up, één bestand per object, en laat zien wat er is veranderd sinds de vorige back-up. Leest alleen.",
+  "product": "Configuratie",
+  "category": "Back-up",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "graphScopes": [
+    "Policy.Read.All",
+    "DeviceManagementConfiguration.Read.All",
+    "DeviceManagementApps.Read.All",
+    "RoleManagement.Read.Directory",
+    "Directory.Read.All",
+    "Application.Read.All"
+  ],
+  "timeoutMinutes": 30,
+  "parameters": [
+    {
+      "name": "Parts",
+      "type": "choice",
+      "label": "Onderdelen",
+      "default": "all",
+      "choices": [
+        { "value": "all", "label": "Alles" },
+        { "value": "ca", "label": "Conditional Access" },
+        { "value": "intune", "label": "Intune" },
+        { "value": "entra", "label": "Entra ID" }
+      ],
+      "help": "De back-up komt in de map backups van de tenant. Alleen onderdelen die in beide back-ups zitten worden met de vorige vergeleken."
+    }
+  ],
+  "output": {
+    "type": "table",
+    "defaultColumns": ["Type", "Name", "Change"]
+  },
+  "assessment": false
+}

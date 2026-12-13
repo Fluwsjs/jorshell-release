@@ -8,6 +8,8 @@ Microsoft 365, Entra ID, Intune, Exchange Online en on-prem AD over meerdere ten
 - **Veilig wijzigen**: wijzigende acties maken altijd eerst een WhatIf-preview; JorShell voert
   daarna precies die preview uit. Alles komt in een auditlog.
 - **Tenant-assessment**: doorlichting met score, top-10 risico's en rapport in HTML, Excel en JSON.
+- **Back-up van configuratie**: Conditional Access, Intune-beleid en Entra-instellingen per tenant
+  als JSON, met wat er sinds de vorige back-up is veranderd.
 - **On- en offboarding**: herhaalbare workflows, ook voor hybride tenants, met functieprofielen.
 
 Alles draait op je eigen computer: de server luistert alleen op `127.0.0.1`, er is geen
