@@ -1,0 +1,87 @@
+{
+  "actie met geheim en bestand": {
+    "exitCode": "0",
+    "messages": {
+      "FILE": {
+        "name": "string",
+        "path": "string"
+      },
+      "LOG": {
+        "data": "null",
+        "level": "string",
+        "message": "string",
+        "timestamp": "string"
+      },
+      "RESULT": {
+        "columns": {
+          "[]": "string"
+        },
+        "rowCount": "number",
+        "rows": {
+          "[]": {
+            "Name": "string",
+            "Result": "string"
+          }
+        },
+        "truncated": "boolean"
+      },
+      "SECRET": {
+        "name": "string",
+        "target": "string",
+        "value": "string"
+      }
+    },
+    "order": "LOG SECRET FILE RESULT"
+  },
+  "geweigerde bewerking": {
+    "exitCode": "1",
+    "messages": {
+      "ERROR": {
+        "message": "string"
+      }
+    },
+    "order": "ERROR"
+  },
+  "geweigerde parameter": {
+    "exitCode": "1",
+    "messages": {
+      "ERROR": {
+        "message": "string"
+      }
+    },
+    "order": "ERROR"
+  },
+  "preview": {
+    "exitCode": "0",
+    "messages": {
+      "LOG": {
+        "data": {
+          "@or": "null",
+          "change": {
+            "error": "null",
+            "operation": "string",
+            "status": "string",
+            "target": "string"
+          }
+        },
+        "level": "string",
+        "message": "string",
+        "timestamp": "string"
+      },
+      "RESULT": {
+        "columns": {
+          "[]": "string"
+        },
+        "rowCount": "number",
+        "rows": {
+          "[]": {
+            "Name": "string",
+            "Result": "string"
+          }
+        },
+        "truncated": "boolean"
+      }
+    },
+    "order": "LOG WHATIF RESULT"
+  }
+}
