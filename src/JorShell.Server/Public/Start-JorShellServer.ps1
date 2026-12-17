@@ -149,11 +149,14 @@ function Start-JorShellServer {
 
             Add-PodeRoute -Method Get -Path '/api/session' -ScriptBlock {
                 $identity = Get-JorIdentity
+                $config = Get-JorConfig
                 Write-PodeJsonResponse -Value @{
                     user     = $identity.User
                     computer = $identity.Computer
-                    version  = (Get-JorConfig).Version
+                    version  = $config.Version
                     phase    = 4
+                    # Feature flags (docs/adr/0003-feature-flags.md): name -> on or off.
+                    features = $config.Features
                 }
             }
 

@@ -300,6 +300,7 @@
     "200 ok": {
       "response": {
         "computer": "string",
+        "features": {},
         "phase": "number",
         "user": "string",
         "version": "string"

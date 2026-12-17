@@ -10,6 +10,7 @@
     CompatiblePSEditions = @('Core')
     FunctionsToExport    = @(
         'Get-JorConfig'
+        'Test-JorFeature'
         'Get-JorIdentity'
         'Write-JorLog'
         'Register-JorLogHandler'

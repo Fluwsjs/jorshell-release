@@ -232,6 +232,8 @@ export interface SessionInfo {
   computer: string;
   version: string;
   phase: number;
+  /** Feature flags (docs/adr/0003-feature-flags.md): name -> on or off; fixed until a restart. */
+  features: Record<string, boolean>;
 }
 
 export type LogLevel = 'Info' | 'Warn' | 'Error';

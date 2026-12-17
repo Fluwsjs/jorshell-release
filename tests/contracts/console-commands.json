@@ -335,6 +335,9 @@
     "JorContext": "System.Object (verplicht)",
     "Server": "System.String (verplicht)"
   },
+  "JorShell.Core\\Test-JorFeature": {
+    "Name": "System.String (verplicht)"
+  },
   "JorShell.Core\\Test-JorTenantConnection": {
     "AccessToken": "System.Collections.Hashtable",
     "Account": "System.String",

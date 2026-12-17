@@ -29,6 +29,7 @@ Describe 'Files of JorShell 0.26' {
         $config.Server.Port | Should -Be 8765
         $config.Retention.RunDays | Should -Be 120
         $config.Retention.OffboardingDays | Should -Be 730
+        $config.Updates.Channel | Should -Be 'stable'
     }
 
     It 'reads the tenant profiles' {

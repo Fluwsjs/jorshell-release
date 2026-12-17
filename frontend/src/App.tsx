@@ -16,6 +16,7 @@ import { useRun } from './lib/useRun';
 import { useSignIn, type SignInControl } from './lib/useSignIn';
 import { productInfo } from './lib/products';
 import { clamp, isWorkflow, safeColor } from './lib/util';
+import { FeaturesContext } from './lib/features';
 import { ActionDetail, type Prefill } from './components/ActionDetail';
 import { ActionList, type RiskFilter } from './components/ActionList';
 import { AssessmentView } from './components/AssessmentView';
@@ -86,13 +87,15 @@ export default function App() {
     return <StatusScreen kind={boot.status === 401 ? 'auth' : 'error'} message={boot.message} />;
   }
   return (
-    <Shell
-      session={boot.session}
-      initialTenants={boot.tenants}
-      initialWarnings={boot.warnings}
-      actions={boot.actions}
-      actionErrors={boot.actionErrors}
-    />
+    <FeaturesContext.Provider value={boot.session.features}>
+      <Shell
+        session={boot.session}
+        initialTenants={boot.tenants}
+        initialWarnings={boot.warnings}
+        actions={boot.actions}
+        actionErrors={boot.actionErrors}
+      />
+    </FeaturesContext.Provider>
   );
 }
 

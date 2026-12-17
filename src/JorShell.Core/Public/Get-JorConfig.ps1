@@ -14,7 +14,8 @@ function Get-JorConfig {
         keeps using its own config and data folders.
     .OUTPUTS
         PSCustomObject with Version, RootPath, Release, InstallHome, ConfigPath, DataPath, ActionsPath, CollectorsPath, AuditPath, ActiveRunsPath, RoleTemplatesFile,
-        LogPath, TempPath, TenantsFile, AppPermissionsFile, Server settings and Retention (RunDays, OffboardingDays).
+        LogPath, TempPath, TenantsFile, AppPermissionsFile, Server settings, Retention (RunDays, OffboardingDays),
+        Updates (Channel: stable or beta) and Features (flag name -> bool, see Test-JorFeature).
     .EXAMPLE
         (Get-JorConfig).AuditPath
 
@@ -43,6 +44,12 @@ function Get-JorConfig {
             runDays         = 90
             offboardingDays = 365
         }
+        # Release channel of the updater (docs/adr/0001-releasekanalen.md).
+        updates   = @{
+            channel = 'stable'
+        }
+        # Overrides of feature flags (docs/adr/0003-feature-flags.md): name -> true or false.
+        features  = @{}
     }
 
     $settingsFile = Join-Path $configPath 'jorshell.json'
@@ -71,6 +78,17 @@ function Get-JorConfig {
         }
         $retention[$key] = $days
     }
+
+    $channel = if ($settings.updates -is [System.Collections.IDictionary]) { [string]$settings.updates['channel'] } else { '' }
+    if ($channel -notin 'stable', 'beta') {
+        throw "Ongeldig updatekanaal '$channel' in '$settingsFile'. Gebruik 'stable' of 'beta'."
+    }
+    $channel = $channel.ToLowerInvariant()
+    if ($null -ne $settings.features -and $settings.features -isnot [System.Collections.IDictionary]) {
+        throw "Ongeldige waarde features in '$settingsFile'. Gebruik een object met per flag true of false."
+    }
+    # A repository checkout has no release channel: it gets the flags of the beta channel.
+    $features = Resolve-JorFeature -Channel $(if ($release) { $channel } else { 'beta' }) -Override $settings.features -SettingsFile $settingsFile
 
     [pscustomobject]@{
         Version     = $MyInvocation.MyCommand.Module.Version.ToString()
@@ -101,5 +119,9 @@ function Get-JorConfig {
             RunDays         = $retention.runDays
             OffboardingDays = $retention.offboardingDays
         }
+        Updates     = [pscustomobject]@{
+            Channel = $channel
+        }
+        Features    = $features
     }
 }
