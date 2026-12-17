@@ -64,6 +64,14 @@ function Get-JorAuditChainHead {
         $File
     )
 
+    # Usual case: the month file exists and ends with a chained line.
+    if (Test-Path -LiteralPath $File) {
+        $last = Get-JorLastLine -Path $File
+        if ($null -ne $last) {
+            if ($last -match $script:JorChainSuffix) { return $Matches['hash'] }
+            return $null
+        }
+    }
     $folder = Split-Path -Parent $File
     $candidates = @(if (Test-Path -LiteralPath $folder) {
             Get-ChildItem -LiteralPath $folder -Filter 'audit-*.jsonl' -File | Where-Object { $_.Name -le (Split-Path -Leaf $File) } | Sort-Object Name -Descending
@@ -81,6 +89,9 @@ function Get-JorLastLine {
     <#
     .SYNOPSIS
         The last non-empty line of a text file, read from its end; $null for an empty file.
+    .DESCRIPTION
+        Reads 16 KB from the end and only more when that holds no whole line, so appending to a
+        large audit file stays fast.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -92,15 +103,23 @@ function Get-JorLastLine {
 
     $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
     try {
-        $size = [Math]::Min($stream.Length, 1MB)
-        if ($size -eq 0) { return $null }
-        $null = $stream.Seek(-$size, [System.IO.SeekOrigin]::End)
-        $buffer = [byte[]]::new($size)
-        $read = 0
-        while ($read -lt $size) { $read += $stream.Read($buffer, $read, $size - $read) }
-        $lines = [System.Text.Encoding]::UTF8.GetString($buffer).Split("`n") | Where-Object { $_.Trim() }
-        if (@($lines).Count -eq 0) { return $null }
-        @($lines)[-1].TrimEnd("`r")
+        $size = [long]16KB
+        while ($true) {
+            $take = [Math]::Min($stream.Length, $size)
+            if ($take -eq 0) { return $null }
+            $null = $stream.Seek(-$take, [System.IO.SeekOrigin]::End)
+            $buffer = [byte[]]::new($take)
+            $read = 0
+            while ($read -lt $take) { $read += $stream.Read($buffer, $read, $take - $read) }
+            $text = [System.Text.Encoding]::UTF8.GetString($buffer).TrimEnd()
+            $cut = $text.LastIndexOf([char]10)
+            # Without a newline the piece may be the end of a longer line: read more, unless it is the whole file.
+            if ($cut -ge 0 -or $take -eq $stream.Length) {
+                if ($text.Length -eq 0) { return $null }
+                return $text.Substring($cut + 1).TrimEnd([char]13)
+            }
+            $size *= 4
+        }
     }
     finally {
         $stream.Dispose()
