@@ -157,6 +157,8 @@ function Start-JorShellServer {
                     phase    = 4
                     # Feature flags (docs/adr/0003-feature-flags.md): name -> on or off.
                     features = $config.Features
+                    # Release channel of the updater; null for a repository checkout (no updates).
+                    updateChannel = if ($config.Release) { $config.Updates.Channel } else { $null }
                 }
             }
 
@@ -340,6 +342,10 @@ function Start-JorShellServer {
             }
             Add-PodeRoute -Method Post -Path '/api/update' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name UpdateInstall
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 6
+            }
+            Add-PodeRoute -Method Put -Path '/api/update/channel' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name UpdateChannel -Body $WebEvent.Data
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 6
             }
             Add-PodeRoute -Method Post -Path '/api/restart' -ScriptBlock {

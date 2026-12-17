@@ -217,6 +217,63 @@ Describe 'Installed release' {
         (Get-JorUpdateStatus).latestVersion | Should -Be $nextVersion
     }
 
+    It 'offers a prerelease only in the beta channel, never a draft, and keeps the channels apart' {
+        # GitHub's list of releases: a newer draft, the prerelease, an older release.
+        $latest = $global:fakeGitHub['https://api.github.com/repos/jorraah/jorshell/releases/latest']
+        $prerelease = [System.Text.Encoding]::UTF8.GetString($latest) | ConvertFrom-Json
+        $prerelease | Add-Member -NotePropertyName draft -NotePropertyValue $false
+        $prerelease | Add-Member -NotePropertyName prerelease -NotePropertyValue $true
+        $list = @(
+            [pscustomobject]@{ tag_name = 'v99.0.0'; draft = $true; prerelease = $false; assets = @() }
+            $prerelease
+            [pscustomobject]@{ tag_name = 'v0.1.0'; draft = $false; prerelease = $false; assets = @() }
+        )
+        $global:fakeGitHub['https://api.github.com/repos/jorraah/jorshell/releases?per_page=30'] = [System.Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $list -Depth 5))
+        $global:fakeGitHub.Remove('https://api.github.com/repos/jorraah/jorshell/releases/latest')
+        $settingsFile = Join-Path $installHome 'config' 'jorshell.json'
+        try {
+            (Set-JorUpdateChannel -Channel beta -Confirm:$false).previousChannel | Should -Be 'stable'
+            $status = Get-JorUpdateStatus -Force
+            $status.channel | Should -Be 'beta'
+            $status.message | Should -Not -BeLike '*mislukt*'
+            $status.available | Should -BeTrue
+            $status.latestVersion | Should -Be $nextVersion
+            (Get-Content (Join-Path $installHome 'data' 'update-check.json') -Raw | ConvertFrom-Json).channel | Should -Be 'beta'
+
+            # Back to stable: the kept beta answer does not count, GitHub is asked for the latest stable release.
+            $null = Set-JorUpdateChannel -Channel stable -Confirm:$false
+            $global:fakeGitHub['https://api.github.com/repos/jorraah/jorshell/releases/latest'] = $latest
+            $status = Get-JorUpdateStatus
+            $status.channel | Should -Be 'stable'
+            Should -Invoke Invoke-JorUpdateDownload -ModuleName JorShell.Core -Times 1 -Exactly -ParameterFilter { $Uri -like '*/releases/latest' }
+        }
+        finally {
+            Remove-Item "$settingsFile*" -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'chooses the channel in jorshell.json, keeps the other settings and a backup, and audits it' {
+        $settingsFile = Join-Path $installHome 'config' 'jorshell.json'
+        $null = New-Item -ItemType Directory -Path (Split-Path $settingsFile) -Force
+        Set-Content -LiteralPath $settingsFile -Value '{ "server": { "port": 9001 }, "retention": { "runDays": 30 } }'
+        try {
+            $result = Invoke-JorApiHandler -Name UpdateChannel -Body @{ channel = 'beta' }
+            $result.StatusCode | Should -Be 200
+            $result.Body.channel | Should -Be 'beta'
+            $settings = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+            $settings.server.port | Should -Be 9001
+            $settings.retention.runDays | Should -Be 30
+            $settings.updates.channel | Should -Be 'beta'
+            (Get-Content -LiteralPath "$settingsFile.bak" -Raw | ConvertFrom-Json).PSObject.Properties.Name | Should -Not -Contain 'updates'
+            (Get-JorConfig).Updates.Channel | Should -Be 'beta'
+            Should -Invoke Write-JorAudit -ModuleName JorShell.Core -ParameterFilter { $Action -eq 'jorshell.update.channel' -and $Parameters.channel -eq 'beta' }
+            (Invoke-JorApiHandler -Name UpdateChannel -Body @{ channel = 'Beta' }).StatusCode | Should -Be 400
+        }
+        finally {
+            Remove-Item "$settingsFile*" -ErrorAction SilentlyContinue
+        }
+    }
+
     It 'ignores a release with a wrong signature' {
         $bad = Join-Path $TestDrive 'bad-out'
         Copy-Item $output $bad -Recurse

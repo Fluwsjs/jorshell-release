@@ -173,6 +173,10 @@ function Get-JorLatestRelease {
     <#
     .SYNOPSIS
         Reads the newest release of a repository and returns its manifest, only when the signature checks out.
+    .DESCRIPTION
+        Stable reads /releases/latest, which never returns a prerelease. Beta reads the last 30
+        releases, skips drafts and takes the highest version, prereleases included
+        (docs/adr/0001-releasekanalen.md). Both then check the manifest and its signature the same way.
     .OUTPUTS
         PSCustomObject with Manifest (version, package, sha256, size, repository, commit, notes, publishedAt) and PackageUrl.
     #>
@@ -186,11 +190,25 @@ function Get-JorLatestRelease {
 
         [Parameter(Mandatory)]
         [string]
-        $PublicKey
+        $PublicKey,
+
+        [ValidateSet('stable', 'beta')]
+        [string]
+        $Channel = 'stable'
     )
 
-    $apiBytes = Invoke-JorUpdateDownload -Uri "https://api.github.com/repos/$Repository/releases/latest"
-    $release = [System.Text.Encoding]::UTF8.GetString($apiBytes) | ConvertFrom-Json
+    if ($Channel -eq 'beta') {
+        $listBytes = Invoke-JorUpdateDownload -Uri "https://api.github.com/repos/$Repository/releases?per_page=30"
+        $release = @([System.Text.Encoding]::UTF8.GetString($listBytes) | ConvertFrom-Json) |
+            Where-Object { -not $_.draft -and [string]$_.tag_name -match '^v?\d+\.\d+\.\d+$' } |
+            Sort-Object -Property { [version]([string]$_.tag_name -replace '^v') } -Descending |
+            Select-Object -First 1
+        if (-not $release) { throw "Geen release gevonden in $Repository." }
+    }
+    else {
+        $apiBytes = Invoke-JorUpdateDownload -Uri "https://api.github.com/repos/$Repository/releases/latest"
+        $release = [System.Text.Encoding]::UTF8.GetString($apiBytes) | ConvertFrom-Json
+    }
     $assets = @($release.assets)
     $find = {
         param($Name)

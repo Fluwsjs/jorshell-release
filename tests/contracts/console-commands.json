@@ -331,6 +331,9 @@
     "Id": "System.String (verplicht)",
     "InputObject": "System.Object (verplicht)"
   },
+  "JorShell.Core\\Set-JorUpdateChannel": {
+    "Channel": "System.String (verplicht)"
+  },
   "JorShell.Core\\Start-JorAdSync": {
     "JorContext": "System.Object (verplicht)",
     "Server": "System.String (verplicht)"

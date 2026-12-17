@@ -7,11 +7,12 @@ function Get-JorUpdateStatus {
         The newest release on GitHub counts only when its manifest is signed with the key in
         config/release-key.json of this version. The answer is kept for one hour in
         update-check.json in the data folder, but never across a restart: the first check after
-        JorShell starts always asks GitHub. -Force asks GitHub again.
+        JorShell starts always asks GitHub. -Force asks GitHub again. The update channel
+        (updates.channel in jorshell.json, see Set-JorUpdateChannel) decides whether prereleases count.
     .PARAMETER Force
         Ignore the kept answer and ask GitHub now.
     .OUTPUTS
-        PSCustomObject with installed, currentVersion, repository, latestVersion, available, notes,
+        PSCustomObject with installed, currentVersion, channel, repository, latestVersion, available, notes,
         publishedAt, checkedAt and message.
     .EXAMPLE
         Get-JorUpdateStatus -Force
@@ -29,6 +30,7 @@ function Get-JorUpdateStatus {
     $status = [ordered]@{
         installed      = $null -ne $config.Release
         currentVersion = $config.Version
+        channel        = $config.Updates.Channel
         repository     = $null
         latestVersion  = $null
         available      = $false
@@ -57,7 +59,9 @@ function Get-JorUpdateStatus {
             $age = [datetime]::UtcNow - [datetime]::Parse([string]$cached.checkedAt, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal)
             $started = [System.Diagnostics.Process]::GetCurrentProcess().StartTime.ToUniversalTime()
             $checkedAfterStart = ([datetime]::UtcNow - $age) -ge $started
-            if ($age.TotalHours -lt 1 -and $checkedAfterStart -and [string]$cached.repository -eq $status.repository) {
+            # A check of 0.26 has no channel: it was a stable one.
+            $cachedChannel = if ($cached.PSObject.Properties['channel']) { [string]$cached.channel } else { 'stable' }
+            if ($age.TotalHours -lt 1 -and $checkedAfterStart -and [string]$cached.repository -eq $status.repository -and $cachedChannel -eq $status.channel) {
                 $latest = $cached
             }
         }
@@ -68,10 +72,11 @@ function Get-JorUpdateStatus {
 
     if (-not $latest) {
         try {
-            $found = Get-JorLatestRelease -Repository $status.repository -PublicKey ([string]$key.publicKey)
+            $found = Get-JorLatestRelease -Repository $status.repository -PublicKey ([string]$key.publicKey) -Channel $status.channel
             $latest = [pscustomobject]@{
                 checkedAt   = [datetime]::UtcNow.ToString('o')
                 repository  = $status.repository
+                channel     = $status.channel
                 version     = [string]$found.Manifest.version
                 notes       = if ($found.Manifest.PSObject.Properties.Name -contains 'notes') { [string]$found.Manifest.notes } else { $null }
                 publishedAt = if ($found.Manifest.PSObject.Properties.Name -contains 'publishedAt') { [string]$found.Manifest.publishedAt } else { $null }

@@ -302,6 +302,7 @@
         "computer": "string",
         "features": {},
         "phase": "number",
+        "updateChannel": "null",
         "user": "string",
         "version": "string"
       }
@@ -1020,6 +1021,7 @@
     "200 ontwikkelversie": {
       "response": {
         "available": "boolean",
+        "channel": "string",
         "checkedAt": "null",
         "currentVersion": "string",
         "installed": "boolean",
@@ -1897,6 +1899,31 @@
         "profiles": "string"
       },
       "response": {
+        "error": "string"
+      }
+    }
+  },
+  "PUT /api/update/channel": {
+    "400 ongeldig kanaal": {
+      "request": {
+        "channel": "string"
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    },
+    "409 ontwikkelversie": {
+      "request": {
+        "channel": "string"
+      },
+      "response": {
+        "code": "string",
         "error": "string"
       }
     }

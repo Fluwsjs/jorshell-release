@@ -184,6 +184,8 @@ Describe 'API contracts' -Tag 'Integration' {
         # --- Updates, restart, packages ---------------------------------------------------------
         $null = Invoke-Contract 'GET /api/update' 'ontwikkelversie' GET '/api/update'
         $null = Invoke-Contract 'POST /api/update' 'ontwikkelversie' POST '/api/update'
+        $null = Invoke-Contract 'PUT /api/update/channel' 'ongeldig kanaal' PUT '/api/update/channel' @{ channel = 'nightly' }
+        $null = Invoke-Contract 'PUT /api/update/channel' 'ontwikkelversie' PUT '/api/update/channel' @{ channel = 'beta' }
         $null = Invoke-Contract 'POST /api/restart' 'ontwikkelversie' POST '/api/restart'
         $null = Invoke-Contract 'GET /api/packages' 'lijst' GET '/api/packages'
         $installer = Join-Path $TestDrive 'Install-App.ps1'
@@ -224,7 +226,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $missing | Should -BeNullOrEmpty -Because 'elke route heeft minstens een scenario in deze test'
         $stale = @($expected.Keys | Where-Object { $_ -notin $routeList })
         $stale | Should -BeNullOrEmpty -Because 'api.json beschrijft geen routes die niet meer bestaan'
-        $routeList.Count | Should -Be 46
+        $routeList.Count | Should -Be 47
     }
 
     It 'keeps the contract of <_>' -ForEach $routes {

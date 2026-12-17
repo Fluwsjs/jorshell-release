@@ -38,6 +38,28 @@ function Invoke-JorUpdateInstallHandler {
     }
 }
 
+function Invoke-JorUpdateChannelHandler {
+    <#
+    .SYNOPSIS
+        PUT /api/update/channel: chooses the release channel ({ channel: 'stable' | 'beta' }).
+    #>
+    [CmdletBinding()]
+    param(
+        [AllowNull()]
+        $Body
+    )
+
+    $channel = [string](Get-JorApiBodyValue -Body $Body -Name 'channel')
+    if ($channel -cnotin 'stable', 'beta') {
+        return New-JorApiResult -StatusCode 400 -Body @{ error = "Kies het kanaal 'stable' of 'beta'."; problems = @(@{ field = 'channel'; message = "Kies 'stable' of 'beta'." }) }
+    }
+    if (-not (Get-JorConfig).Release) {
+        return New-JorApiResult -StatusCode 409 -Body @{ error = 'Dit is een ontwikkelversie uit de repository. Werk bij met git pull.'; code = 'not-installed' }
+    }
+    $changed = Set-JorUpdateChannel -Channel $channel -Confirm:$false
+    New-JorApiResult -StatusCode 200 -Body @{ channel = $changed.channel; previousChannel = $changed.previousChannel }
+}
+
 function Invoke-JorRestartHandler {
     <#
     .SYNOPSIS

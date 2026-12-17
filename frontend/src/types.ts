@@ -234,7 +234,12 @@ export interface SessionInfo {
   phase: number;
   /** Feature flags (docs/adr/0003-feature-flags.md): name -> on or off; fixed until a restart. */
   features: Record<string, boolean>;
+  /** Release channel of the updater; null for a repository checkout, which gets no updates. */
+  updateChannel: UpdateChannel | null;
 }
+
+/** stable: only released versions; beta: also prereleases (docs/adr/0001-releasekanalen.md). */
+export type UpdateChannel = 'stable' | 'beta';
 
 export type LogLevel = 'Info' | 'Warn' | 'Error';
 
@@ -707,6 +712,7 @@ export interface UserOverview {
 export interface UpdateStatus {
   installed: boolean;
   currentVersion: string;
+  channel: UpdateChannel;
   repository: string | null;
   latestVersion: string | null;
   available: boolean;

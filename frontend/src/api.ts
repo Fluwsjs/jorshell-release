@@ -32,6 +32,7 @@ import type {
   InstallerInfo,
   PackageList,
   UserOverview,
+  UpdateChannel,
   UpdateStatus,
 } from './types';
 
@@ -165,6 +166,9 @@ export const api = {
   expiring: (tenantId: string) => request<ExpiringList>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/expiring`),
   /** Is a newer signed release available on GitHub (force asks GitHub now). */
   updateStatus: (force = false) => request<UpdateStatus>('GET', `/api/update${force ? '?force=1' : ''}`),
+  /** Chooses the release channel; the next update check follows it. */
+  setUpdateChannel: (channel: UpdateChannel) =>
+    request<{ channel: UpdateChannel; previousChannel: UpdateChannel }>('PUT', '/api/update/channel', { channel }),
   /** Installs the newest release next to the current one; active after a restart. */
   installUpdate: () => request<{ version: string; previousVersion: string }>('POST', '/api/update'),
   /** Stops the server so the launcher starts the installed new version. */

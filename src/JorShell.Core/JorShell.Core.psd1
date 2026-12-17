@@ -78,6 +78,7 @@
         'Get-JorExpiringItem'
         'Get-JorUpdateStatus'
         'Install-JorUpdate'
+        'Set-JorUpdateChannel'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()

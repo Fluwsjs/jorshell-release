@@ -29,7 +29,7 @@ function Install-JorUpdate {
         throw 'Updates zijn niet ingesteld: deze versie heeft geen config/release-key.json.'
     }
     $repository = [string]$config.Release.repository
-    $found = Get-JorLatestRelease -Repository $repository -PublicKey ([string]$key.publicKey)
+    $found = Get-JorLatestRelease -Repository $repository -PublicKey ([string]$key.publicKey) -Channel $config.Updates.Channel
     $manifest = $found.Manifest
     $version = [string]$manifest.version
     if ([version]$version -le [version]$config.Version) {
