@@ -26,8 +26,10 @@ $targets = @(
     Join-Path $repoRoot 'Start-JorShell.ps1'
 ) | Where-Object { Test-Path -LiteralPath $_ }
 
+# tests/out holds generated output (the e2e environment, startup measurements), not source.
+$generated = Join-Path $repoRoot 'tests' 'out' '*'
 $findings = foreach ($target in $targets) {
-    Invoke-ScriptAnalyzer -Path $target -Recurse -Settings $settings
+    Invoke-ScriptAnalyzer -Path $target -Recurse -Settings $settings | Where-Object { $_.ScriptPath -notlike $generated }
 }
 
 if ($findings) {
