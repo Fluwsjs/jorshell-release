@@ -12,6 +12,8 @@
     Port of the server.
 .PARAMETER Token
     Session token; the tests sign in with /auth?token=<Token>.
+.PARAMETER Features
+    Feature flags to switch on, comma-separated, for example toolbox,cases.
 .EXAMPLE
     .\tests\support\Start-JorE2EServer.ps1 -Port 18990 -Token test-token
 #>
@@ -28,12 +30,18 @@ param(
     [Parameter(Mandatory)]
     [ValidatePattern('^[A-Za-z0-9-]{16,}$')]
     [string]
-    $Token
+    $Token,
+
+    [ValidatePattern('^([a-z]+(,[a-z]+)*)?$')]
+    [string]
+    $Features = ''
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
+# .NET resolves relative paths against the process folder, PowerShell against its location: make it absolute.
+$Path = [System.IO.Path]::GetFullPath($Path, (Get-Location).Path)
 $frontend = Join-Path $repoRoot 'frontend' 'dist'
 if (-not (Test-Path -LiteralPath (Join-Path $frontend 'index.html'))) {
     throw "Geen gebouwde frontend in $frontend. Voer eerst 'npm run build' uit in frontend."
@@ -41,7 +49,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $frontend 'index.html'))) {
 
 . (Join-Path $PSScriptRoot 'JorTestServer.ps1')
 if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force }
-$environment = Initialize-JorTestEnvironment -Path $Path -Seed
+$switched = @{}
+foreach ($name in @($Features -split ',' | Where-Object { $_ })) { $switched[$name] = $true }
+$environment = Initialize-JorTestEnvironment -Path $Path -Seed -Features $switched
 # The real onboarding workflow, for its form; its run is mocked in the browser (it needs a tenant).
 foreach ($folder in 'workflow.onboarding', '_workflows') {
     Copy-Item -LiteralPath (Join-Path $repoRoot 'actions' $folder) -Destination $environment.ActionsPath -Recurse

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, ApiError } from './api';
 import type {
   ActionLoadError,
@@ -16,7 +16,7 @@ import { useRun } from './lib/useRun';
 import { useSignIn, type SignInControl } from './lib/useSignIn';
 import { productInfo } from './lib/products';
 import { clamp, isWorkflow, safeColor } from './lib/util';
-import { FeaturesContext } from './lib/features';
+import { FeaturesContext, useFeature } from './lib/features';
 import { ActionDetail, type Prefill } from './components/ActionDetail';
 import { ActionList, type RiskFilter } from './components/ActionList';
 import { AssessmentView } from './components/AssessmentView';
@@ -184,6 +184,10 @@ const isNumber = (value: unknown): value is number => typeof value === 'number' 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isString = (value: unknown): value is string => typeof value === 'string';
 
+// Workspaces behind feature flags load on first use, so the main bundle does not grow.
+const ToolboxView = lazy(() => import('./workspaces/ToolboxView'));
+const CasesView = lazy(() => import('./workspaces/CasesView'));
+
 interface WorkspaceProps {
   session: SessionInfo;
   tenants: Tenant[];
@@ -210,7 +214,14 @@ function Workspace({
   const [tenantId, setTenantId] = useLocalStorage('jorshell.tenant', tenants[0].id, isString);
   const tenant = tenants.find((t) => t.id === tenantId) ?? tenants[0];
 
-  const [view, setView] = useLocalStorage<View>('jorshell.view', { kind: 'home' }, isView);
+  const toolboxOn = useFeature('toolbox');
+  const casesOn = useFeature('cases');
+  // A stored view of a workspace that is switched off falls back to Start.
+  const [view, setView] = useLocalStorage<View>(
+    'jorshell.view',
+    { kind: 'home' },
+    (value): value is View => isView(value) && (value.kind !== 'toolbox' || toolboxOn) && (value.kind !== 'cases' || casesOn),
+  );
   const [favorites, setFavorites] = useLocalStorage<string[]>('jorshell.favorites', [], isStringArray);
   const [detailWidth, setDetailWidth] = useLocalStorage('jorshell.detailWidth', 420, isNumber);
   const [resultHeight, setResultHeight] = useLocalStorage('jorshell.resultHeight', 300, isNumber);
@@ -537,6 +548,10 @@ function Workspace({
               ) : view.kind === 'roletemplates' ? (
                 <main className="enter-children flex min-w-0 flex-1">
                   <RoleTemplateEditor key={tenant.id} tenant={tenant} />
+                </main>
+              ) : view.kind === 'toolbox' || view.kind === 'cases' ? (
+                <main className="enter-children flex min-w-0 flex-1">
+                  <Suspense fallback={null}>{view.kind === 'toolbox' ? <ToolboxView /> : <CasesView />}</Suspense>
                 </main>
               ) : view.kind === 'dossiers' ? (
                 <main className="enter-children flex min-w-0 flex-1">

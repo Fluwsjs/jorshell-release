@@ -1,0 +1,39 @@
+- navigation "Navigatie":
+    - text: Overzicht
+    - list "Overzicht":
+        - listitem:
+            - button "Start"
+        - listitem:
+            - button "Alle tenants"
+    - text: Werken
+    - list "Werken":
+        - listitem:
+            - button /Gebruiker \d+°/
+        - listitem:
+            - button "On- en offboarding"
+        - listitem:
+            - button "Alle acties"
+        - listitem:
+            - button "Favorieten"
+    - text: Onderdelen
+    - list "Onderdelen":
+        - listitem:
+            - button "Entra ID"
+    - text: Bibliotheek
+    - list "Bibliotheek":
+        - listitem:
+            - button "Assessments"
+        - listitem:
+            - button "Pakketten"
+        - listitem:
+            - button "Functieprofielen"
+        - listitem:
+            - button "Tenantbeheer"
+    - text: Logboek
+    - list "Logboek":
+        - listitem:
+            - button "Run-historie"
+        - listitem:
+            - button "Auditlog"
+    - text: /v0\.\d+\.\d+/
+    - button "Zijbalk inklappen"

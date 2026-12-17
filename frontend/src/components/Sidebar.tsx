@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } fro
 import {
   Building2,
   ClipboardCheck,
+  FolderOpen,
   History,
   House,
   LayoutDashboard,
@@ -14,9 +15,11 @@ import {
   UserCog,
   UserSearch,
   Workflow,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import type { View } from '../types';
+import { useFeature } from '../lib/features';
 import { PRODUCTS } from '../lib/products';
 import { useLocalStorage } from '../lib/useLocalStorage';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -129,6 +132,9 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
     (product) => !OWN_PLACE.has(product.name) && (counts[product.name] ?? 0) > 0 && (product.hybridOnly !== true || isHybrid),
   );
   const toggleLabel = collapsed ? 'Zijbalk uitklappen' : 'Zijbalk inklappen';
+  // Workspaces behind feature flags: with both off the navigation is exactly as before.
+  const toolbox = useFeature('toolbox');
+  const cases = useFeature('cases');
 
   return (
     <nav
@@ -146,6 +152,14 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
             {tenantCount > 1 && item({ kind: 'portfolio' }, 'Alle tenants', LayoutDashboard)}
           </>,
         )}
+        {(toolbox || cases) &&
+          section(
+            'Werkruimtes',
+            <>
+              {toolbox && item({ kind: 'toolbox' }, 'Toolbox', Wrench)}
+              {cases && item({ kind: 'cases' }, 'Dossiers', FolderOpen)}
+            </>,
+          )}
         {section(
           'Werken',
           <>

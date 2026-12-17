@@ -25,10 +25,24 @@ export default defineConfig({
     timezoneId: 'Europe/Amsterdam',
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `pwsh -NoLogo -NoProfile -NonInteractive -File ../tests/support/Start-JorE2EServer.ps1 -Port ${port} -Token ${process.env.JORSHELL_E2E_TOKEN}`,
-    url: `http://127.0.0.1:${port}/api/health`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  projects: [
+    // The app as every installation sees it now: all workspace flags off.
+    { name: 'kern', testIgnore: /workspaces\.spec\.ts/ },
+    // A second server with the workspace flags on (tests/out/e2e-flags).
+    { name: 'werkruimtes', testMatch: /workspaces\.spec\.ts/, use: { baseURL: `http://127.0.0.1:${port + 1}` } },
+  ],
+  webServer: [
+    {
+      command: `pwsh -NoLogo -NoProfile -NonInteractive -File ../tests/support/Start-JorE2EServer.ps1 -Port ${port} -Token ${process.env.JORSHELL_E2E_TOKEN}`,
+      url: `http://127.0.0.1:${port}/api/health`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `pwsh -NoLogo -NoProfile -NonInteractive -File ../tests/support/Start-JorE2EServer.ps1 -Path ../tests/out/e2e-flags -Port ${port + 1} -Token ${process.env.JORSHELL_E2E_TOKEN} -Features toolbox,cases`,
+      url: `http://127.0.0.1:${port + 1}/api/health`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

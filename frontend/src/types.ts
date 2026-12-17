@@ -463,7 +463,10 @@ export type View =
   | { kind: 'assessments'; status?: FindingStatus[]; category?: string; finding?: string }
   | { kind: 'roletemplates' }
   | { kind: 'dossiers' }
-  | { kind: 'tenants' };
+  | { kind: 'tenants' }
+  // Workspaces behind feature flags (docs/adr/0003-feature-flags.md).
+  | { kind: 'toolbox' }
+  | { kind: 'cases' };
 
 export type FindingSeverity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Info';
 export type FindingStatus = 'Pass' | 'Fail' | 'Warning' | 'NotApplicable' | 'Error';
