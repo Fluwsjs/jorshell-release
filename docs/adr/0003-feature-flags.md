@@ -30,5 +30,6 @@ weet dus niet in welk kanaal hij draait.
 ## Gevolgen
 
 - Een flag aan- of uitzetten vraagt een herstart van JorShell. Dat is genoeg voor dit gebruik.
-- Fase 1 beslist of de routes van een uitgezette werkruimte niet geregistreerd worden of 404
-  geven.
+- Routes van een uitgezette werkruimte zijn wel geregistreerd, maar geven `404` met code
+  `feature-off` (besloten in fase 1, zie ADR 0004). Ook de console weigert dan.
+- Fase 1 registreert `toolbox` en `cases`, allebei uit in stabiel en bèta.

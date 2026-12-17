@@ -11,6 +11,10 @@ collega's in JorShell voordat ze bijwerken.
 - Achter de schermen: veel meer automatische tests, zodat een update niets stukmaakt. Ze
   controleren alle API-routes, de bestanden van 0.26 en de belangrijkste schermen in Edge.
   Bestaande instellingen en gegevens werken zonder iets te doen.
+- Het auditlog is beter beschermd: elke nieuwe regel is gekoppeld aan de vorige, zodat een
+  gewijzigde of verwijderde regel opvalt. Controleren kan met `Test-JorAuditChain`.
+- Voorbereiding op nieuwe werkruimtes (Toolbox en Dossiers). Die staan nog uit en je ziet er
+  niets van.
 
 ## 0.26.0
 

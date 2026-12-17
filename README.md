@@ -149,3 +149,21 @@ Zie [docs/adr/0001-releasekanalen.md](docs/adr/0001-releasekanalen.md).
 - Feature flags (nieuwe werkruimtes) volgen het kanaal: een ontwikkelcheckout telt als bèta. Per
   flag kun je dat overschrijven in `config/jorshell.json`, bijvoorbeeld
   `{ "features": { "naam": true } }`. Zie [docs/adr/0003-feature-flags.md](docs/adr/0003-feature-flags.md).
+
+### Tools en manifest v2
+
+Een tool (Toolbox) is een actie met `"kind": "tool"`, die zonder tenant werkt. Een voorbeeld:
+
+```json
+{ "kind": "tool", "product": "Toolbox", "category": "Netwerk", "target": ["network"],
+  "network": { "destinations": "target" }, "output": { "type": "checks" },
+  "parameters": [{ "name": "Target", "type": "host", "label": "Doel", "required": true }] }
+```
+
+- Een tool draait als pseudo-tenant `_local` (Deze computer), alleen met flag `toolbox`.
+- Gebruik voor elke verbinding eerst `Assert-JorToolDestination`.
+- Geef resultaten terug met `New-JorCheckResult`.
+- Een tool mag `Invoke-WebRequest`, `Start-Process` en dergelijke niet zelf aanroepen.
+
+Zie [ADR 0004](docs/adr/0004-manifest-v2.md) en, voor tools met adminrechten,
+[ADR 0005](docs/adr/0005-elevation.md).

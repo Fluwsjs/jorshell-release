@@ -12,11 +12,38 @@ Laatst bijgewerkt: 2026-12-17 (sessie 2).
 
 ## Huidige fase
 
-**Fase 1: Platform generaliseren. Het plan is ingediend; we wachten op akkoord van Jordy.**
-Er is voor fase 1 nog geen code geschreven.
+**Fase 1: Platform generaliseren, gebouwd (2026-12-17). We wachten op akkoord van Jordy.**
 
-- **Plan:** [FASE_1_PLAN.md](FASE_1_PLAN.md), met 5 vragen.
-- **Branch `platform/fase-1-platform`:** lokaal, vanaf `main` @ `e3c9cae`.
+- **Branch:** `platform/fase-1-platform`, lokaal en niet gepusht. `main` (met fase 0) staat op
+  origin; de CI daar is groen.
+- **Gebouwd:**
+  - manifest v2 (ADR 0004), met de 37 acties ongewijzigd;
+  - doelvalidatie;
+  - `New-JorCheckResult`;
+  - tool-runs via pseudo-tenant `_local` en `/api/tools`;
+  - verhoogde run via UAC met een pipe (ADR 0005);
+  - auditketen met `Test-JorAuditChain` (ADR 0006);
+  - `JorShell.Cases` met `/api/cases`;
+  - de sectie Werkruimtes in de navigatie, lui geladen.
+- **Flags:** `toolbox` en `cases` staan in beide kanalen uit.
+- **Opslagadvies:** ADR 0007 is een voorstel en wacht op Jordy. Advies: JSON houden en `-Last`
+  vanaf het einde laten lezen.
+- **Verificatie:**
+  - 617 Pester-tests en PSSA groen;
+  - 15 Vitest-tests;
+  - 7 Playwright-tests (de navigatie met flags uit is identiek aan 0.26);
+  - lint, opmaak en typecheck groen;
+  - 61 routes in het contract.
+- **Opstarttijd na fase 1** (5×, mediaan): koud **17,21 s**, warm **16,56 s**. Geen toename.
+- **Bundel:** 575,3 kB (+2,7 kB). Toolbox en Dossiers zijn eigen chunks.
+- **Jordy test met de hand:**
+  1. Een verhoogde fixture-run: UAC toestaan, weigeren en annuleren.
+  2. De rooktest van fase 0 op een echte tenant.
+- **Open:**
+  - de stappen van workflow-events staan nog niet in het contract;
+  - de 31 uitgestelde lintwaarschuwingen;
+  - de toetsenbordbediening van de splitter;
+  - het schrijven van een auditregel kost 5,7 ms (was 1,9 ms).
 
 **Fase 0: Vangnet, goedgekeurd** door Jordy op 2026-12-17 ("goedgekeurd").
 
