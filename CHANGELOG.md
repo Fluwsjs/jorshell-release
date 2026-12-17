@@ -3,9 +3,9 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
-## Volgende versie
+## 0.28.0
 
-- Toolbox (nog uit; zet hem aan met de flag `toolbox`): vier tools zonder tenant. De IP-calculator
+- Nieuw: de Toolbox, onder Werkruimtes in de navigatie. Vier tools die zonder tenant werken. De IP-calculator
   rekent subnetten uit (IPv4 en IPv6, ook VLSM). DNS lookup vraagt alle gangbare records op met hun
   TTL en kan resolvers vergelijken. De TCP-poortdiagnose test tot 10 poorten (open, dicht of
   gefilterd). De HTTP-diagnose volgt doorverwijzingen, meet de tijden en geeft advies over

@@ -5,16 +5,16 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.27.0 (fase 0 en 1) als gewone release voor iedereen.
+- **Uitgebracht:** 0.28.0 (levering 2.1, Toolbox aan voor iedereen); daarvoor 0.27.0 (fase 0 en 1).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
   - Concreet: Wi-Fi via wlanapi (netsh alleen voor het rapport), DNS via `Resolve-DnsName -Server`,
     en ASN optioneel en standaard uit.
-  - Flag `toolbox`: bij releases blijft hij uit, totdat Jordy hem aanzet.
+  - Flag `toolbox`: sinds 0.28.0 standaard aan (Jordy, 2026-12-17). `cases` blijft uit.
 - **Branch:** `platform/fase-2-toolbox`, vanaf `main`.
 
-## Levering 2.1: af (wacht op akkoord van Jordy)
+## Levering 2.1: af, getest door Jordy en uitgebracht als 0.28.0
 
 - **Module `JorShell.Toolbox`:** `Resolve-JorDns`, `Test-JorTcpPort` en `Invoke-JorHttpProbe`. Elk
   controleert eerst het doel en heeft een tijdslimiet. Alleen geladen in het proces van een tool-run.
@@ -22,7 +22,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **Tools:** IP-calculator, DNS lookup, TCP-poortdiagnose (met "Ik ben gemachtigd") en HTTP-diagnose,
   met `references` (nieuw, optioneel manifestveld) en tests met gemockt netwerk.
 - **Werkruimte Toolbox:** tegels, zoeken, favorieten, recente doelen (localStorage), checks met ruwe
-  gegevens, Kopieer voor ticket. Flag `toolbox` blijft standaard uit.
+  gegevens, Kopieer voor ticket.
 - **Keuzes:** HTTP-doorverwijzingen worden gevolgd binnen hetzelfde domein (sub- of hoofddomein);
   naar een ander domein stopt de keten met uitleg. De HTTP-probe gebruikt geen proxy.
 - **Opstarttijd** (3×, mediaan, server / UI met gegevens): koud 16,64 / 17,12 s, warm 16,48 / 16,92 s.
@@ -30,8 +30,8 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Volgende stap
 
-Na akkoord: levering **2.2** (ping, traceroute, MX lookup, SSL-certificaatcheck, lokale netwerk- en
-Wi-Fi-diagnose). Handmatig voor Jordy: elke tool van 2.1 één keer tegen een echt doel.
+Levering **2.2** (ping, traceroute, MX lookup, SSL-certificaatcheck, lokale netwerk- en
+Wi-Fi-diagnose).
 
 ## Wat er al is (fase 0 en 1)
 

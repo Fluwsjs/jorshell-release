@@ -3,8 +3,8 @@
 # for example:
 #   toolbox = @{ Description = 'Werkruimte Toolbox'; Stable = $false; Beta = $true }
 $script:JorFeatureRegistry = [ordered]@{
-    # Phase 1 builds the platform only: off in both channels until there is something to use.
-    toolbox = @{ Description = 'Werkruimte Toolbox: tools zonder tenant (/api/tools)'; Stable = $false; Beta = $false }
+    # On for everyone since 0.28.0 (levering 2.1); cases stays off until its screens exist (fase 5).
+    toolbox = @{ Description = 'Werkruimte Toolbox: tools zonder tenant (/api/tools)'; Stable = $true; Beta = $true }
     cases   = @{ Description = 'Werkruimte Dossiers: een dossier per ticket (/api/cases)'; Stable = $false; Beta = $false }
 }
 

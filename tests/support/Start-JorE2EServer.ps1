@@ -13,7 +13,8 @@
 .PARAMETER Token
     Session token; the tests sign in with /auth?token=<Token>.
 .PARAMETER Features
-    Feature flags to switch on, comma-separated, for example toolbox,cases.
+    Feature flags to switch on, comma-separated, for example toolbox,cases. The other workspace flags are switched off,
+    whatever their default, so the 'kern' project keeps testing the app with every workspace off.
 .EXAMPLE
     .\tests\support\Start-JorE2EServer.ps1 -Port 18990 -Token test-token
 #>
@@ -49,7 +50,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $frontend 'index.html'))) {
 
 . (Join-Path $PSScriptRoot 'JorTestServer.ps1')
 if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force }
-$switched = @{}
+$switched = @{ toolbox = $false; cases = $false }
 foreach ($name in @($Features -split ',' | Where-Object { $_ })) { $switched[$name] = $true }
 $environment = Initialize-JorTestEnvironment -Path $Path -Seed -Features $switched
 # The real onboarding workflow, for its form; its run is mocked in the browser (it needs a tenant).
