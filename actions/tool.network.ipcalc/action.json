@@ -1,0 +1,43 @@
+{
+  "id": "tool.network.ipcalc",
+  "name": "IP-calculator",
+  "description": "Rekent een subnet uit voor IPv4 en IPv6: netwerk, broadcast, masker, wildcard en bruikbare hosts. Controleert of een IP-adres in het subnet past en deelt het subnet op (VLSM). Werkt offline.",
+  "product": "Toolbox",
+  "category": "Hulpmiddelen",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["local"],
+  "icon": "calculator",
+  "timeoutMinutes": 1,
+  "parameters": [
+    {
+      "name": "Subnet",
+      "type": "string",
+      "label": "IP-adres met subnet",
+      "required": true,
+      "placeholder": "192.168.1.10/24",
+      "help": "Met prefix (192.168.1.10/24, 2001:db8::/48) of met masker (192.168.1.10/255.255.255.0)."
+    },
+    {
+      "name": "CheckAddress",
+      "type": "ip",
+      "label": "Past dit IP-adres erin?",
+      "placeholder": "192.168.1.200",
+      "help": "Optioneel: controleert of dit adres in het subnet valt."
+    },
+    {
+      "name": "Vlsm",
+      "type": "string",
+      "label": "Opdelen (VLSM): hosts per subnet",
+      "placeholder": "100, 50, 10",
+      "help": "Optioneel: het aantal hosts per subnet, gescheiden door komma's. De grootste komen eerst.",
+      "advanced": true
+    }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 4632: Classless Inter-domain Routing (CIDR)", "url": "https://www.rfc-editor.org/rfc/rfc4632" },
+    { "title": "RFC 3021: 31-bit prefixes op point-to-point-verbindingen", "url": "https://www.rfc-editor.org/rfc/rfc3021" },
+    { "title": "RFC 4291: IPv6 Addressing Architecture", "url": "https://www.rfc-editor.org/rfc/rfc4291" }
+  ]
+}

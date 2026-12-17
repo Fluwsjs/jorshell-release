@@ -78,6 +78,13 @@
     "hybrid": false,
     "timeoutMinutes": 60,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.groups.list": {
@@ -160,6 +167,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.groups.members.add": {
@@ -209,6 +223,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.groups.members.list": {
@@ -256,6 +277,13 @@
     "hybrid": false,
     "timeoutMinutes": 15,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.groups.members.remove": {
@@ -305,6 +333,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.licenses.summary": {
@@ -349,6 +384,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.authmethods.list": {
@@ -390,6 +432,13 @@
     "hybrid": false,
     "timeoutMinutes": 20,
     "icon": "shield-check",
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.authmethods.reset": {
@@ -437,6 +486,13 @@
     "hybrid": false,
     "timeoutMinutes": 20,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.delete": {
@@ -479,6 +535,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.deleted.list": {
@@ -518,6 +581,13 @@
     "hybrid": false,
     "timeoutMinutes": 10,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.licenses.set": {
@@ -583,6 +653,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.list": {
@@ -656,6 +733,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": "users",
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.password.reset": {
@@ -712,6 +796,13 @@
     "hybrid": false,
     "timeoutMinutes": 15,
     "icon": "key-round",
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.restore": {
@@ -752,6 +843,13 @@
     "hybrid": false,
     "timeoutMinutes": 15,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.sessions.revoke": {
@@ -791,6 +889,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.signin.set": {
@@ -857,6 +962,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": "lock",
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "entra.users.update": {
@@ -936,6 +1048,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.autoreply.set": {
@@ -1043,6 +1162,13 @@
     "hybrid": false,
     "timeoutMinutes": 10,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.check": {
@@ -1079,6 +1205,13 @@
     "hybrid": false,
     "timeoutMinutes": 10,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.convert": {
@@ -1135,6 +1268,13 @@
     "hybrid": false,
     "timeoutMinutes": 20,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.forwarding.set": {
@@ -1204,6 +1344,13 @@
     "hybrid": false,
     "timeoutMinutes": 10,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.inboxrules.list": {
@@ -1250,6 +1397,13 @@
     "hybrid": false,
     "timeoutMinutes": 60,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.list": {
@@ -1329,6 +1483,13 @@
     "hybrid": false,
     "timeoutMinutes": 45,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.permissions.add": {
@@ -1407,6 +1568,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.permissions.list": {
@@ -1453,6 +1621,13 @@
     "hybrid": false,
     "timeoutMinutes": 45,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.mailboxes.permissions.remove": {
@@ -1523,6 +1698,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "exo.messagetrace": {
@@ -1616,6 +1798,13 @@
     "hybrid": false,
     "timeoutMinutes": 15,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "intune.apps.list": {
@@ -1668,6 +1857,13 @@
     "hybrid": false,
     "timeoutMinutes": 20,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "intune.devices.action": {
@@ -1726,6 +1922,13 @@
     "hybrid": false,
     "timeoutMinutes": 20,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "intune.devices.list": {
@@ -1827,6 +2030,13 @@
     "hybrid": false,
     "timeoutMinutes": 30,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "intune.devices.retire": {
@@ -1893,6 +2103,13 @@
     "hybrid": false,
     "timeoutMinutes": 20,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "intune.packages.build": {
@@ -2076,6 +2293,13 @@
     "hybrid": false,
     "timeoutMinutes": 60,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "intune.packages.publish": {
@@ -2170,6 +2394,13 @@
     "hybrid": false,
     "timeoutMinutes": 60,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "workflow.compromised": {
@@ -2249,6 +2480,13 @@
     "hybrid": true,
     "timeoutMinutes": 30,
     "icon": "shield-alert",
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "workflow.offboarding": {
@@ -2411,6 +2649,13 @@
     "hybrid": true,
     "timeoutMinutes": 60,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "workflow.onboarding": {
@@ -2563,6 +2808,13 @@
     "hybrid": true,
     "timeoutMinutes": 45,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   },
   "workflow.onboarding.complete": {
@@ -2609,6 +2861,13 @@
     "hybrid": false,
     "timeoutMinutes": 45,
     "icon": null,
+    "manifestVersion": 1,
+    "target": [
+      "tenant"
+    ],
+    "kind": "action",
+    "network": null,
+    "elevation": "none",
     "Warnings": []
   }
 }

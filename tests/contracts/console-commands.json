@@ -477,5 +477,26 @@
     "Ticket": "System.String",
     "Title": "System.String",
     "User": "System.String"
+  },
+  "JorShell.Toolbox\\Invoke-JorHttpProbe": {
+    "JorContext": "System.Object (verplicht)",
+    "MaxRedirects": "System.Int32",
+    "Method": "System.String",
+    "TimeoutSeconds": "System.Int32",
+    "Url": "System.String (verplicht)"
+  },
+  "JorShell.Toolbox\\Resolve-JorDns": {
+    "JorContext": "System.Object (verplicht)",
+    "Name": "System.String (verplicht)",
+    "Resolver": "System.String",
+    "TimeoutSeconds": "System.Int32",
+    "Type": "System.String (verplicht)"
+  },
+  "JorShell.Toolbox\\Test-JorTcpPort": {
+    "Banner": "System.Management.Automation.SwitchParameter",
+    "HostName": "System.String (verplicht)",
+    "JorContext": "System.Object (verplicht)",
+    "Port": "System.Int32[] (verplicht)",
+    "TimeoutSeconds": "System.Int32"
   }
 }

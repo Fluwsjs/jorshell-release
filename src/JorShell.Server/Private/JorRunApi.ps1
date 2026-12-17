@@ -217,6 +217,7 @@ function Invoke-JorToolListHandler {
         $model['target'] = @($tool.target)
         $model['network'] = $tool.network
         $model['elevation'] = $tool.elevation
+        if ($tool.PSObject.Properties['references']) { $model['references'] = @($tool.references) }
         $tools.Add($model)
     }
     New-JorApiResult -Body ([ordered]@{ tools = $tools.ToArray(); errors = $errors.ToArray() })

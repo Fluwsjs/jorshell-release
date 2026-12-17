@@ -1,0 +1,69 @@
+{
+  "id": "tool.dns.lookup",
+  "name": "DNS lookup",
+  "description": "Vraagt DNS-records op (A, AAAA, CNAME, MX, TXT, NS, SOA, SRV, PTR, CAA) met hun TTL, bij de resolver van deze computer, een publieke resolver of de name server van het domein zelf. Kan de antwoorden van alle resolvers vergelijken.",
+  "product": "Toolbox",
+  "category": "DNS & domein",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "globe",
+  "timeoutMinutes": 2,
+  "parameters": [
+    {
+      "name": "Name",
+      "type": "host",
+      "label": "Domein of hostnaam",
+      "required": true,
+      "placeholder": "contoso.nl",
+      "help": "Een IP-adres geeft de PTR-record (omgekeerde lookup)."
+    },
+    {
+      "name": "RecordType",
+      "type": "choice",
+      "label": "Recordtype",
+      "default": "common",
+      "choices": [
+        { "value": "common", "label": "Gangbaar (A, AAAA, CNAME, MX, TXT, NS, SOA, CAA)" },
+        { "value": "A", "label": "A (IPv4-adres)" },
+        { "value": "AAAA", "label": "AAAA (IPv6-adres)" },
+        { "value": "CNAME", "label": "CNAME (alias)" },
+        { "value": "MX", "label": "MX (mailserver)" },
+        { "value": "TXT", "label": "TXT (tekst, zoals SPF)" },
+        { "value": "NS", "label": "NS (name servers)" },
+        { "value": "SOA", "label": "SOA (zone)" },
+        { "value": "SRV", "label": "SRV (dienst, zoals _sip._tls.contoso.nl)" },
+        { "value": "PTR", "label": "PTR (omgekeerd, bij een IP-adres)" },
+        { "value": "CAA", "label": "CAA (wie certificaten mag uitgeven)" }
+      ]
+    },
+    {
+      "name": "Resolver",
+      "type": "choice",
+      "label": "Resolver",
+      "default": "system",
+      "choices": [
+        { "value": "system", "label": "Deze computer" },
+        { "value": "1.1.1.1", "label": "Cloudflare (1.1.1.1)" },
+        { "value": "8.8.8.8", "label": "Google (8.8.8.8)" },
+        { "value": "9.9.9.9", "label": "Quad9 (9.9.9.9)" },
+        { "value": "authoritative", "label": "Name server van het domein (autoritatief)" }
+      ]
+    },
+    {
+      "name": "Compare",
+      "type": "bool",
+      "label": "Vergelijk alle resolvers",
+      "default": false,
+      "help": "Stelt dezelfde vraag aan alle vijf resolvers. Verschillen wijzen vaak op een wijziging die nog niet overal is doorgekomen (TTL)."
+    }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 1035: Domain Names, Implementation and Specification", "url": "https://www.rfc-editor.org/rfc/rfc1035" },
+    { "title": "RFC 2782: DNS SRV-records", "url": "https://www.rfc-editor.org/rfc/rfc2782" },
+    { "title": "RFC 8659: DNS Certification Authority Authorization (CAA)", "url": "https://www.rfc-editor.org/rfc/rfc8659" },
+    { "title": "Microsoft Learn: Resolve-DnsName", "url": "https://learn.microsoft.com/powershell/module/dnsclient/resolve-dnsname" }
+  ]
+}

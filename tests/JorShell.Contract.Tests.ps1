@@ -351,10 +351,11 @@ Describe 'Console commands' {
         Import-Module (Join-Path $repoRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
         Import-Module (Join-Path $repoRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1') -Force
         Import-Module (Join-Path $repoRoot 'src' 'JorShell.Cases' 'JorShell.Cases.psd1') -Force
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Toolbox' 'JorShell.Toolbox.psd1') -Force
         $commandFile = Join-Path $PSScriptRoot 'contracts' 'console-commands.json'
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
         $now = [ordered]@{}
-        foreach ($module in 'JorShell.Core', 'JorShell.Server', 'JorShell.Cases') {
+        foreach ($module in 'JorShell.Core', 'JorShell.Server', 'JorShell.Cases', 'JorShell.Toolbox') {
             foreach ($command in Get-Command -Module $module | Sort-Object Name) {
                 $parameters = [ordered]@{}
                 foreach ($parameter in $command.Parameters.Values | Where-Object Name -NotIn $common | Sort-Object Name) {

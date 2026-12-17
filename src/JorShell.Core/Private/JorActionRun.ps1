@@ -526,6 +526,10 @@ function Invoke-JorActionCore {
         Connect-JorTenant -Tenant $tenantProfile.id -Role $role -Service $services -OptionalService $optional -AccessToken $AccessToken -Account $Account
     }
     if ($isTool) {
+        # The Toolbox helpers only in the process of a tool run (runner or console), never in the server threads.
+        if (-not (Get-Module -Name JorShell.Toolbox)) {
+            Import-Module (Join-Path $script:JorModuleRoot '..' 'JorShell.Toolbox' 'JorShell.Toolbox.psd1') -Global -Verbose:$false
+        }
         # Where the tool may connect: its own destinations, or only the targets the user filled in.
         $targets = @($manifest.parameters | Where-Object { $_.type -in $script:JorTargetTypes -and $values.Contains($_.name) } | ForEach-Object { [string]$values[$_.name] })
         $context | Add-Member -NotePropertyName Kind -NotePropertyValue 'tool'

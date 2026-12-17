@@ -9,7 +9,9 @@ $script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-pic
 $script:JorActionServices = @('Graph', 'Exchange', 'Teams', 'AD')
 $script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon',
     # Manifest v2 (docs/adr/0004-manifest-v2.md): where a run works, what it is, where it may connect, admin rights.
-    'target', 'kind', 'network', 'elevation')
+    'target', 'kind', 'network', 'elevation',
+    # Official sources behind the explanation of a tool or check: [{ title, url }].
+    'references')
 $script:JorActionTargets = @('tenant', 'local', 'network', 'device')
 $script:JorActionKinds = @('action', 'tool', 'check')
 # Categories of the Toolbox workspace (product Toolbox).
@@ -731,6 +733,21 @@ function Read-JorActionManifest {
         }
     }
 
+    $references = $null
+    if ($raw.Contains('references')) {
+        $items = @($raw['references'])
+        $valid = $raw['references'] -isnot [string] -and $items.Count -ge 1 -and $items.Count -le 20 -and @($items | Where-Object {
+                -not ($_ -is [System.Collections.IDictionary] -and $_['title'] -is [string] -and $_['title'].Trim().Length -in 1..200 -and
+                    $_['url'] -is [string] -and $_['url'] -cmatch '^https://[^\s]{4,500}$')
+            }).Count -eq 0
+        if (-not $valid) {
+            $problems.Add("'references' moet een lijst van 1 tot 20 bronnen zijn met 'title' en een 'url' die begint met https://.")
+        }
+        else {
+            $references = @($items | ForEach-Object { [ordered]@{ title = $_['title'].Trim(); url = $_['url'] } })
+        }
+    }
+
     $v2 = ConvertTo-JorManifestV2 -Raw $raw -Services $services -GraphScopes $graphScopes -Risk $risk -Problems $problems
 
     if (-not (Test-Path -LiteralPath $scriptFile -PathType Leaf)) {
@@ -768,5 +785,7 @@ function Read-JorActionManifest {
         network        = $v2.network
         elevation      = $v2.elevation
     }
+    # Only when given: the manifests of 0.26 (and their golden files) stay as they were.
+    if ($references) { $manifest['references'] = $references }
     & $result $manifest
 }

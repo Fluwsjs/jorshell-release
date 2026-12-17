@@ -1,0 +1,30 @@
+{
+  "id": "tool.web.http",
+  "name": "HTTP-diagnose",
+  "description": "Volgt de doorverwijzingen van een webadres stap voor stap, meet de tijd voor DNS, verbinden, TLS en het eerste byte, en controleert de security-headers met advies.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "link",
+  "timeoutMinutes": 2,
+  "parameters": [
+    {
+      "name": "Url",
+      "type": "url",
+      "label": "Webadres",
+      "required": true,
+      "placeholder": "https://www.contoso.nl",
+      "help": "Doorverwijzingen binnen hetzelfde domein worden gevolgd; naar een ander domein stopt de keten."
+    }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 9110: HTTP Semantics (doorverwijzingen, 3xx)", "url": "https://www.rfc-editor.org/rfc/rfc9110#name-redirection-3xx" },
+    { "title": "RFC 6797: HTTP Strict Transport Security (HSTS)", "url": "https://www.rfc-editor.org/rfc/rfc6797" },
+    { "title": "OWASP Secure Headers Project", "url": "https://owasp.org/www-project-secure-headers/" },
+    { "title": "MDN: Content Security Policy", "url": "https://developer.mozilla.org/docs/Web/HTTP/CSP" }
+  ]
+}

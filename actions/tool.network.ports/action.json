@@ -1,0 +1,57 @@
+{
+  "id": "tool.network.ports",
+  "name": "TCP-poortdiagnose",
+  "description": "Controleert of TCP-poorten van een host open, dicht of gefilterd zijn, met voorinstellingen voor RDP, SMB, HTTPS, SMTP, SIP en VPN. Toont bij FTP, SSH en SMTP de eerste regel die de server stuurt. Maximaal 10 poorten per keer.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "plug",
+  "timeoutMinutes": 2,
+  "parameters": [
+    {
+      "name": "Target",
+      "type": "host",
+      "label": "Host",
+      "required": true,
+      "placeholder": "mail.contoso.nl"
+    },
+    {
+      "name": "Preset",
+      "type": "choice",
+      "label": "Voorinstelling",
+      "default": "https",
+      "choices": [
+        { "value": "none", "label": "Geen (alleen eigen poorten)" },
+        { "value": "rdp", "label": "RDP (3389)" },
+        { "value": "smb", "label": "SMB (445)" },
+        { "value": "https", "label": "HTTPS (443)" },
+        { "value": "smtp", "label": "SMTP (25, 465, 587)" },
+        { "value": "sip", "label": "SIP (5060, 5061)" },
+        { "value": "vpn", "label": "VPN (443, 1194, 1723, 10443)" }
+      ]
+    },
+    {
+      "name": "Ports",
+      "type": "string",
+      "label": "Eigen poorten",
+      "placeholder": "8080, 8443",
+      "help": "Optioneel, gescheiden door komma's. Samen met de voorinstelling maximaal 10 poorten."
+    },
+    {
+      "name": "Authorized",
+      "type": "bool",
+      "label": "Ik ben gemachtigd om dit doel te testen",
+      "default": false,
+      "help": "Verplicht: test alleen systemen waarvoor je toestemming hebt. Deze bevestiging komt in de audit."
+    }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 9293: Transmission Control Protocol (TCP)", "url": "https://www.rfc-editor.org/rfc/rfc9293" },
+    { "title": "IANA: Service Name and Transport Protocol Port Number Registry", "url": "https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml" },
+    { "title": "Microsoft Learn: poorten van Windows-diensten", "url": "https://learn.microsoft.com/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements" }
+  ]
+}
