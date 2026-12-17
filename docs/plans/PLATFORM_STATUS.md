@@ -12,7 +12,7 @@ Laatst bijgewerkt: 2026-12-17 (sessie 2).
 
 ## Huidige fase
 
-**Fase 1: Platform generaliseren, gebouwd (2026-12-17). We wachten op akkoord van Jordy.**
+**Fase 1: Platform generaliseren, goedgekeurd en gemerged** (2026-12-17, "Akkoord, merge"). `main` @ `4e4075f` staat op origin; geen versie verhoogd. Volgende: plan fase 2 (Toolbox) op `platform/fase-2-toolbox`.
 
 - **Branch:** `platform/fase-1-platform`, lokaal en niet gepusht. `main` (met fase 0) staat op
   origin; de CI daar is groen.
