@@ -8,11 +8,11 @@ Laatst bijgewerkt: 2026-12-17 (sessie 2).
 2. [STARTPROMPT_JorShell_Platform.md](STARTPROMPT_JorShell_Platform.md): hoe er gewerkt wordt. Gaat
    vóór de master prompt.
 3. [MASTER_PROMPT_JorShell_Platform.md](MASTER_PROMPT_JorShell_Platform.md): de opdracht.
-4. Het plan van de huidige fase: [FASE_1_PLAN.md](FASE_1_PLAN.md). Fase 0: [FASE_0_PLAN.md](FASE_0_PLAN.md).
+4. Het plan van de huidige fase: [FASE_2_PLAN.md](FASE_2_PLAN.md). Eerder: [FASE_1_PLAN.md](FASE_1_PLAN.md). Fase 0: [FASE_0_PLAN.md](FASE_0_PLAN.md).
 
 ## Huidige fase
 
-**Fase 1: Platform generaliseren, goedgekeurd en gemerged** (2026-12-17, "Akkoord, merge"). `main` @ `4e4075f` staat op origin; geen versie verhoogd. Volgende: plan fase 2 (Toolbox) op `platform/fase-2-toolbox`.
+**Fase 1: Platform generaliseren, goedgekeurd en gemerged** (2026-12-17, "Akkoord, merge"). `main` @ `4e4075f` staat op origin; geen versie verhoogd. **Fase 2: plan ingediend** ([FASE_2_PLAN.md](FASE_2_PLAN.md), 5 vragen), wacht op akkoord. Alle branches staan op origin.
 
 - **Branch:** `platform/fase-1-platform`, lokaal en niet gepusht. `main` (met fase 0) staat op
   origin; de CI daar is groen.
