@@ -66,7 +66,11 @@ Describe 'API contracts' -Tag 'Integration' {
         function Add-SseContract([string]$Scenario, [string]$Stream, [string]$Route = 'GET /api/tenants/:id/runs/:runId/events') {
             $route = $Route
             if (-not $actual.Contains($route)) { $actual[$route] = [ordered]@{} }
-            $actual[$route]["200 $Scenario"] = [ordered]@{ contentType = 'text/event-stream'; events = ConvertFrom-JorSseShape $Stream }
+            # pode.open and pode.close belong to Pode, not to the JorShell API, and pode.close only
+            # comes when the run was still busy when the stream opened: timing, so left out.
+            $events = ConvertFrom-JorSseShape $Stream
+            foreach ($name in @($events.Keys | Where-Object { $_ -like 'pode.*' })) { $events.Remove($name) }
+            $actual[$route]["200 $Scenario"] = [ordered]@{ contentType = 'text/event-stream'; events = $events }
         }
 
         # --- Sign-in link, health, session, the page --------------------------------------------

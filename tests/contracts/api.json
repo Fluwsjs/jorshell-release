@@ -933,12 +933,6 @@
           "message": "string",
           "seq": "number",
           "timestamp": "string"
-        },
-        "pode.close": "empty",
-        "pode.open": {
-          "clientId": "string",
-          "group": "string",
-          "name": "string"
         }
       }
     },
@@ -971,12 +965,6 @@
           "message": "string",
           "seq": "number",
           "timestamp": "string"
-        },
-        "pode.close": "empty",
-        "pode.open": {
-          "clientId": "string",
-          "group": "string",
-          "name": "string"
         }
       }
     },
@@ -1009,12 +997,6 @@
           "message": "string",
           "seq": "number",
           "timestamp": "string"
-        },
-        "pode.close": "empty",
-        "pode.open": {
-          "clientId": "string",
-          "group": "string",
-          "name": "string"
         }
       }
     },
@@ -1240,12 +1222,6 @@
           "message": "string",
           "seq": "number",
           "timestamp": "string"
-        },
-        "pode.close": "empty",
-        "pode.open": {
-          "clientId": "string",
-          "group": "string",
-          "name": "string"
         }
       }
     }
