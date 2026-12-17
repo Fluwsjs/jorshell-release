@@ -14,10 +14,24 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
   - Flag `toolbox`: bij releases blijft hij uit, totdat Jordy hem aanzet.
 - **Branch:** `platform/fase-2-toolbox`, vanaf `main`.
 
+## Levering 2.1: af (wacht op akkoord van Jordy)
+
+- **Module `JorShell.Toolbox`:** `Resolve-JorDns`, `Test-JorTcpPort` en `Invoke-JorHttpProbe`. Elk
+  controleert eerst het doel en heeft een tijdslimiet. Alleen geladen in het proces van een tool-run.
+  CAA kent `Resolve-DnsName` niet: daarvoor één eigen UDP-vraag (zoals het plan voorzag).
+- **Tools:** IP-calculator, DNS lookup, TCP-poortdiagnose (met "Ik ben gemachtigd") en HTTP-diagnose,
+  met `references` (nieuw, optioneel manifestveld) en tests met gemockt netwerk.
+- **Werkruimte Toolbox:** tegels, zoeken, favorieten, recente doelen (localStorage), checks met ruwe
+  gegevens, Kopieer voor ticket. Flag `toolbox` blijft standaard uit.
+- **Keuzes:** HTTP-doorverwijzingen worden gevolgd binnen hetzelfde domein (sub- of hoofddomein);
+  naar een ander domein stopt de keten met uitleg. De HTTP-probe gebruikt geen proxy.
+- **Opstarttijd** (3×, mediaan, server / UI met gegevens): koud 16,64 / 17,12 s, warm 16,48 / 16,92 s.
+  De Toolbox laadt niet bij het starten; warm-UI ligt 0,36 s boven 16,56 s, binnen de ruis van 3 runs.
+
 ## Volgende stap
 
-Levering **2.1** bouwen: module `JorShell.Toolbox`, de Toolbox-werkruimte en de tools IP-calculator,
-DNS lookup, TCP-poortdiagnose en HTTP-diagnose (plan, onderdelen A–C). Daarna stoppen voor akkoord.
+Na akkoord: levering **2.2** (ping, traceroute, MX lookup, SSL-certificaatcheck, lokale netwerk- en
+Wi-Fi-diagnose). Handmatig voor Jordy: elke tool van 2.1 één keer tegen een echt doel.
 
 ## Wat er al is (fase 0 en 1)
 
