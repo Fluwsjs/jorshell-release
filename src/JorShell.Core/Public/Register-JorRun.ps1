@@ -139,6 +139,6 @@ function Register-JorRun {
         UseSession      = $useSession
         TimeoutSeconds  = [int]$manifest.timeoutMinutes * 60
         # A tool with admin rights: the execution through UAC, the preview without (docs/adr/0005-elevation.md).
-        Elevated        = $manifest.elevation -eq 'required' -and $isExecution
+        Elevated        = [string](Get-JorMemberValue -InputObject $manifest -Name 'elevation') -eq 'required' -and $isExecution
     }
 }

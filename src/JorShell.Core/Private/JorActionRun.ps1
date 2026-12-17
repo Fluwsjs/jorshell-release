@@ -495,7 +495,10 @@ function Invoke-JorActionCore {
     $changes = $manifest.risk -ne 'read'
     $isPreview = $changes -and $Preview
     $role = if ($changes -and -not $isPreview) { 'Operator' } else { 'Reader' }
-    if ($manifest.elevation -eq 'required' -and -not $isPreview -and -not (Test-JorElevated)) {
+    # Manifest v2 fields read safely: a missing field means the behaviour of before (v1).
+    $isTool = [string](Get-JorMemberValue -InputObject $manifest -Name 'kind') -eq 'tool'
+    $checksOutput = [string](Get-JorMemberValue -InputObject $manifest.output -Name 'type') -eq 'checks'
+    if ([string](Get-JorMemberValue -InputObject $manifest -Name 'elevation') -eq 'required' -and -not $isPreview -and -not (Test-JorElevated)) {
         throw "'$($manifest.name)' heeft adminrechten nodig. Voer het uit vanuit JorShell (Windows vraagt dan toestemming) of vanuit PowerShell als administrator."
     }
 
@@ -522,7 +525,7 @@ function Invoke-JorActionCore {
         }
         Connect-JorTenant -Tenant $tenantProfile.id -Role $role -Service $services -OptionalService $optional -AccessToken $AccessToken -Account $Account
     }
-    if ($manifest.kind -eq 'tool') {
+    if ($isTool) {
         # Where the tool may connect: its own destinations, or only the targets the user filled in.
         $targets = @($manifest.parameters | Where-Object { $_.type -in $script:JorTargetTypes -and $values.Contains($_.name) } | ForEach-Object { [string]$values[$_.name] })
         $context | Add-Member -NotePropertyName Kind -NotePropertyValue 'tool'
@@ -561,7 +564,7 @@ function Invoke-JorActionCore {
     catch {
         # Keep what the action already returned (the steps of a workflow up to the failing one).
         if ($output.Count -gt 0) {
-            $_.Exception.Data['JorPartialResult'] = if ($manifest.output.type -eq 'checks') { ConvertTo-JorCheckTable -InputObject $output.ToArray() } else {
+            $_.Exception.Data['JorPartialResult'] = if ($checksOutput) { ConvertTo-JorCheckTable -InputObject $output.ToArray() } else {
                 ConvertTo-JorRunTable -InputObject $output.ToArray() -DefaultColumns @($manifest.output.defaultColumns)
             }
         }
@@ -583,7 +586,7 @@ function Invoke-JorActionCore {
         }
     }
 
-    $table = if ($manifest.output.type -eq 'checks') { ConvertTo-JorCheckTable -InputObject $output.ToArray() } else {
+    $table = if ($checksOutput) { ConvertTo-JorCheckTable -InputObject $output.ToArray() } else {
         ConvertTo-JorRunTable -InputObject $output.ToArray() -DefaultColumns @($manifest.output.defaultColumns)
     }
     if ($table.truncated) {
