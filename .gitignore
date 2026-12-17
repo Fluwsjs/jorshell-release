@@ -31,3 +31,5 @@ Thumbs.db
 
 # Local release builds (build/New-JorShellRelease.ps1)
 /out/
+frontend/test-results/
+frontend/playwright-report/

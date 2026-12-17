@@ -1,0 +1,210 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { environment, expectContract, expectEventContract, repoRoot, signIn } from './support';
+
+const tenantButton = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^Actieve tenant: ${name}`) });
+
+async function openAction(page: Page, name: string) {
+  await page.getByRole('navigation', { name: 'Navigatie' }).getByRole('button', { name: 'Alle acties' }).click();
+  await page.getByRole('region', { name: 'Acties' }).getByText(name, { exact: true }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
+
+test('tenant kiezen: wisselen, Start toont de tenant, de keuze blijft na herladen', async ({ page }) => {
+  await tenantButton(page, 'Contoso \\(test\\)').click();
+  await page
+    .getByRole('listbox', { name: 'Tenants' })
+    .getByRole('option', { name: /Fabrikam \(test\)/ })
+    .click();
+  await expect(tenantButton(page, 'Fabrikam \\(test\\)')).toBeVisible();
+  const start = page.getByRole('region', { name: 'Start' });
+  await expect(start.getByText('fabrikam.example')).toBeVisible();
+  await page.reload();
+  await expect(tenantButton(page, 'Fabrikam \\(test\\)')).toBeVisible();
+});
+
+test('leesactie en export: live log, tabel met 3 rijen, CSV met de juiste inhoud', async ({ page }) => {
+  await openAction(page, 'Test test.demo.rows');
+  await page.getByRole('button', { name: 'Uitvoeren', exact: true }).click();
+  const result = page.getByRole('region', { name: 'Resultaat en log' });
+  await expect(result.getByRole('cell', { name: 'Rij 3', exact: true })).toBeVisible();
+  await expect(result.getByRole('row')).toHaveCount(4);
+  await result.getByRole('tab', { name: /^Log/ }).click();
+  await expect(result.getByText('Test test.demo.rows voor Contoso (test) (contoso.example).', { exact: true })).toBeVisible();
+  await result.getByRole('tab', { name: /^Resultaat/ }).click();
+
+  const download = page.waitForEvent('download');
+  await result.getByRole('button', { name: 'CSV', exact: true }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.csv$/);
+  const csv = readFileSync(await file.path(), 'utf8').replace(/^\uFEFF/, '');
+  const lines = csv.trim().split(/\r?\n/);
+  expect(lines).toHaveLength(4);
+  expect(lines[0]).toMatch(/Name.*Number/);
+  expect(lines.slice(1).join('\n')).toContain('Rij 3');
+});
+
+test('wijzigende actie: preview, tenantnaam typen, uitvoeren, en het auditlog', async ({ page }) => {
+  const box = path.join(environment, 'box');
+  await openAction(page, 'Bestanden wissen');
+  await page.getByLabel('Namen').fill('e2e-a.txt,e2e-b.txt');
+  await page.getByLabel('Map').fill(box);
+  await page.getByRole('button', { name: 'Bekijk wat er verandert' }).click();
+  await expect(page.getByText(/Preview klaar: 2 wijzigingen gepland/)).toBeVisible();
+  expect(existsSync(path.join(box, 'e2e-a.txt'))).toBe(false);
+
+  const execute = page.getByRole('button', { name: 'Definitief uitvoeren (2 wijzigingen)' });
+  await expect(execute).toBeDisabled();
+  await page.getByLabel('Typ Contoso (test) om te bevestigen').fill('Contoso (test)');
+  await execute.click();
+  await expect.poll(() => existsSync(path.join(box, 'e2e-b.txt'))).toBe(true);
+  expect(existsSync(path.join(box, 'e2e-a.txt'))).toBe(true);
+
+  const audit = await page.request.get('/api/audit?tenant=contoso-test');
+  expect(audit.ok()).toBe(true);
+  const entries = ((await audit.json()) as { entries: { action: string; whatIf: boolean; result: string }[] }).entries.filter(
+    (entry) => entry.action === 'test.files.wipe',
+  );
+  expect(entries.filter((entry) => entry.whatIf)).toHaveLength(1);
+  expect(entries.filter((entry) => !entry.whatIf && entry.result === 'Success')).toHaveLength(1);
+});
+
+test('assessment openen: score, belangrijkste bevindingen, een bevinding openen', async ({ page }) => {
+  const assessment = JSON.parse(
+    readFileSync(
+      path.join(repoRoot, 'tests', 'fixtures', '0.26', 'data', 'contoso-test', 'assessments', '2026-12-13_154453', 'assessment.json'),
+      'utf8',
+    ).replace(/^\uFEFF/, ''),
+  ) as { summary: { score: number }; findings: { title: string; recommendation: string }[] };
+  await page.getByRole('navigation', { name: 'Navigatie' }).getByRole('button', { name: 'Assessments' }).click();
+  const view = page.getByRole('region', { name: 'Assessments' });
+  await expect(view.getByText('Totaalscore').locator('..')).toContainText(`${assessment.summary.score}%`);
+  const first = view.getByRole('heading', { name: "Top 10 risico's" }).locator('..').getByRole('button').first();
+  const title = await first.locator('span.truncate').first().innerText();
+  await first.click();
+  const finding = assessment.findings.find((item) => item.title === title);
+  expect(finding, `bevinding '${title}' staat in het assessment`).toBeDefined();
+  await expect(view.getByText(finding!.recommendation).first()).toBeVisible();
+});
+
+test('onboarding-preview: formulier invullen, preview starten, de geplande stappen zien', async ({ page }) => {
+  const now = new Date().toISOString();
+  const runId = '20261213-120000-0nb0a1';
+  const runPath = `/api/tenants/contoso-test/runs/${runId}`;
+  const parameters = { FirstName: 'Jan', LastName: 'de Vries', RoleTemplate: 'verkoop', SignInMethod: 'password' };
+  const record = (status: 'running' | 'success') => ({
+    runId,
+    tenant: 'contoso-test',
+    tenantName: 'Contoso (test)',
+    tenantDomain: 'contoso.example',
+    tenantGuid: '11111111-2222-3333-4444-555555555555',
+    action: 'workflow.onboarding',
+    actionName: 'Onboarding nieuwe medewerker',
+    product: 'Workflows',
+    category: 'On- en offboarding',
+    risk: 'change',
+    parameters,
+    parametersHash: 'a'.repeat(64),
+    whatIf: true,
+    previewRunId: null,
+    changes: status === 'success' ? { planned: 2, done: 0, skipped: 0, failed: 0, declined: 0 } : null,
+    source: 'web',
+    authMode: 'delegated',
+    account: 'anna@contoso.example',
+    user: 'PC01\\beheerder',
+    computer: 'PC01',
+    status,
+    startedAt: now,
+    finishedAt: status === 'success' ? now : null,
+    durationMs: status === 'success' ? 1200 : null,
+    rowCount: status === 'success' ? 2 : null,
+    truncated: false,
+    columns: status === 'success' ? ['Stap', 'Onderdeel', 'Status', 'Details'] : [],
+    defaultColumns: [],
+    files: [],
+    error: null,
+    active: status === 'running',
+    secrets: 0,
+  });
+  const log = (seq: number, target: string, operation: string) => ({
+    seq,
+    timestamp: now,
+    level: 'Info',
+    message: `Gepland: ${operation} ${target}`,
+    change: { target, operation, status: 'planned', error: null },
+  });
+  // Reading a run back gives it without parametersHash, as the real API does.
+  const { parametersHash: _hash, ...finished } = record('success');
+  const events = [log(1, 'jan.devries@contoso.example', 'Account maken'), log(2, 'Verkoop', 'Lid maken van groep')];
+  const end = { runId, status: 'success', whatIf: true, durationMs: 1200, rowCount: 2, error: null, changes: record('success').changes };
+  const result = {
+    columns: ['Stap', 'Onderdeel', 'Status', 'Details'],
+    rows: [
+      { Stap: 1, Onderdeel: 'Account', Status: 'Gepland', Details: 'jan.devries@contoso.example' },
+      { Stap: 2, Onderdeel: 'Groepen', Status: 'Gepland', Details: 'Verkoop' },
+    ],
+  };
+
+  // Every mock first matches what the real API gave in the contract tests.
+  expectContract('POST /api/tenants/:id/runs', '202 preview', { run: record('running') });
+  events.forEach((event) => expectEventContract('GET /api/tenants/:id/runs/:runId/events', '200 preview', 'log', event));
+  expectEventContract('GET /api/tenants/:id/runs/:runId/events', '200 preview', 'end', end);
+  expectContract('GET /api/tenants/:id/runs/:runId', '200 preview klaar', { run: finished, events });
+  expectContract('GET /api/tenants/:id/runs/:runId/result', '200 tabel', result);
+
+  // Signed in to the tenant: the real tenant list with a session, as after a sign-in.
+  await page.route('**/api/tenants', async (route: Route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const body = (await response.json()) as { tenants: Record<string, unknown>[] };
+    for (const tenant of body.tenants) {
+      tenant.session = {
+        tenant: tenant.id,
+        state: 'signed-in',
+        account: 'anna@contoso.example',
+        access: 'read',
+        services: ['graph', 'exchange'],
+        signedInAt: now,
+        startedAt: now,
+        expiresOn: new Date(Date.now() + 3_600_000).toISOString(),
+      };
+    }
+    await route.fulfill({ response, json: body });
+  });
+  let started: unknown = null;
+  await page.route('**/api/tenants/contoso-test/runs', async (route: Route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    started = route.request().postDataJSON();
+    await route.fulfill({ status: 202, json: { run: record('running') } });
+  });
+  await page.route(`**${runPath}/events`, (route: Route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body: [
+        ...events.map((event) => `event: log\ndata: ${JSON.stringify(event)}\n\n`),
+        `event: end\ndata: ${JSON.stringify(end)}\n\n`,
+      ].join(''),
+    }),
+  );
+  await page.route(`**${runPath}`, (route: Route) => route.fulfill({ json: { run: finished, events } }));
+  await page.route(`**${runPath}/result`, (route: Route) => route.fulfill({ json: result }));
+  await page.reload();
+
+  await openAction(page, 'Onboarding nieuwe medewerker');
+  await page.getByLabel('Voornaam').fill('Jan');
+  await page.getByLabel('Achternaam').fill('de Vries');
+  await page.getByLabel('Functieprofiel').selectOption({ label: 'Verkoop' });
+  await page.getByRole('button', { name: 'Bekijk wat er verandert' }).click();
+
+  await expect(page.getByRole('list', { name: 'Stappen' }).getByText('Groepen')).toBeVisible();
+  await expect(page.getByText(/Preview klaar: 2 wijzigingen gepland/)).toBeVisible();
+  expect(started).toMatchObject({
+    action: 'workflow.onboarding',
+    preview: true,
+    parameters: { FirstName: 'Jan', LastName: 'de Vries', RoleTemplate: 'verkoop' },
+  });
+});
