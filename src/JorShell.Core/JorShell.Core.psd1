@@ -13,6 +13,7 @@
         'Test-JorFeature'
         'New-JorCheckResult'
         'Assert-JorToolDestination'
+        'Test-JorAuditChain'
         'Get-JorIdentity'
         'Write-JorLog'
         'Register-JorLogHandler'

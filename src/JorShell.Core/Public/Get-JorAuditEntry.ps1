@@ -117,6 +117,9 @@ function Get-JorAuditEntry {
                 $haystack = @($record.action, $record.user, $record.computer, $record.tenant, $record.runId, (Get-JorMemberValue -InputObject $record -Name 'detail'), $parameterText) -join "`n"
                 if ($haystack.IndexOf($needle, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
             }
+            # The hash chain is for Test-JorAuditChain, not for the people reading the log.
+            $record.PSObject.Properties.Remove('prevHash')
+            $record.PSObject.Properties.Remove('hash')
             $record | Add-Member -NotePropertyName 'kind' -NotePropertyValue $recordKind -Force -PassThru
         }
     }

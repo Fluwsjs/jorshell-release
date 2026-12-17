@@ -114,7 +114,12 @@ function Write-JorAudit {
     }
 
     $file = Join-Path $config.AuditPath ('audit-{0}.jsonl' -f $now.ToString('yyyy-MM'))
-    Add-JorJsonLine -Path $file -Line ($record | ConvertTo-Json -Compress -Depth 10) -MutexName 'JorShell.Audit'
+    # Hash chain (docs/adr/0006-auditketen.md): the previous hash and the new line in one step, under the mutex.
+    Add-JorJsonLine -Path $file -MutexName 'JorShell.Audit' -LineFactory {
+        param($Path)
+        $record['prevHash'] = Get-JorAuditChainHead -File $Path
+        ConvertTo-JorChainedLine -Body ($record | ConvertTo-Json -Compress -Depth 10) -PreviousHash $record['prevHash']
+    }
 
     if ($PassThru) {
         [pscustomobject]$record

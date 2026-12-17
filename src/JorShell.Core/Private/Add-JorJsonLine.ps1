@@ -5,6 +5,8 @@ function Add-JorJsonLine {
     .DESCRIPTION
         Uses a named mutex so that parallel runs (separate processes) never interleave
         partial lines in the same file. The file is written as UTF-8 without BOM.
+        With -LineFactory the line is made while the mutex is held: the audit chain reads the
+        last hash and appends the next line in one step.
     #>
     [CmdletBinding()]
     param(
@@ -12,9 +14,12 @@ function Add-JorJsonLine {
         [string]
         $Path,
 
-        [Parameter(Mandatory)]
         [string]
         $Line,
+
+        # Called with the path under the mutex; returns the line to append.
+        [scriptblock]
+        $LineFactory,
 
         [Parameter(Mandatory)]
         [ValidatePattern('^[\w.-]+$')]
@@ -41,6 +46,8 @@ function Add-JorJsonLine {
         if (-not $acquired) {
             throw "Kon geen schrijftoegang krijgen tot '$Path' (time-out na 15 seconden)."
         }
+        if ($LineFactory) { $Line = & $LineFactory $Path }
+        if (-not $Line) { throw 'Add-JorJsonLine: geen regel om toe te voegen.' }
         [System.IO.File]::AppendAllText($Path, $Line + "`n", [System.Text.UTF8Encoding]::new($false))
     }
     finally {

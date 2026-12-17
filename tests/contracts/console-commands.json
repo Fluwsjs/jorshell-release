@@ -179,6 +179,7 @@
   },
   "JorShell.Core\\Invoke-JorChildProcess": {
     "CancellationToken": "System.Threading.CancellationToken",
+    "Elevated": "System.Management.Automation.SwitchParameter",
     "OnFile": "System.Management.Automation.ScriptBlock",
     "OnLog": "System.Management.Automation.ScriptBlock",
     "OnSecret": "System.Management.Automation.ScriptBlock",
@@ -351,6 +352,7 @@
     "JorContext": "System.Object (verplicht)",
     "Server": "System.String (verplicht)"
   },
+  "JorShell.Core\\Test-JorAuditChain": {},
   "JorShell.Core\\Test-JorFeature": {
     "Name": "System.String (verplicht)"
   },
