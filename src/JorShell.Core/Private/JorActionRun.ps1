@@ -130,6 +130,15 @@ function ConvertTo-JorActionParameterSet {
                 elseif ($text -ne '' -and $parameter.type -eq 'installer' -and -not [IO.Path]::IsPathFullyQualified($text.Trim('"'))) {
                     $problems.Add([ordered]@{ field = $name; message = "Kies het bestand met Bladeren, of geef het volledige pad voor $label." })
                 }
+                elseif ($text -ne '' -and $parameter.type -in $script:JorTargetTypes) {
+                    $target = ConvertTo-JorTargetValue -Type $parameter.type -Value $text
+                    if ($target.Problem) {
+                        $problems.Add([ordered]@{ field = $name; message = "$label $($target.Problem)" })
+                    }
+                    else {
+                        $values[$name] = $target.Value
+                    }
+                }
                 elseif ($text -ne '') {
                     $values[$name] = $text
                 }

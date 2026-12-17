@@ -3,7 +3,9 @@
 # is reported clearly instead of failing halfway through a run.
 
 $script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Assessment', 'Workflows', 'Toolbox')
-$script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package', 'installer')
+$script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package', 'installer',
+    # Targets of tools, checked by ConvertTo-JorTargetValue.
+    'host', 'ip', 'cidr', 'url', 'port')
 $script:JorActionServices = @('Graph', 'Exchange', 'Teams', 'AD')
 $script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon',
     # Manifest v2 (docs/adr/0004-manifest-v2.md): where a run works, what it is, where it may connect, admin rights.
@@ -237,6 +239,7 @@ function ConvertTo-JorActionParameterDefinition {
             'bool' { $default -is [bool] }
             'choice' { $default -is [string] -and @($definition['choices'] | Where-Object { $_.value -eq $default }).Count -eq 1 }
             'date' { $default -is [string] -and (Test-JorDateValue -Value $default) }
+            { $_ -in 'host', 'ip', 'cidr', 'url', 'port' } { -not (ConvertTo-JorTargetValue -Type $type -Value ([string]$default)).Problem }
             default { $default -is [string] }
         }
         if (-not $valid) {
