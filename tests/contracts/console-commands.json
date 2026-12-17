@@ -232,6 +232,14 @@
     "Risk": "System.String",
     "Services": "System.String[]"
   },
+  "JorShell.Core\\New-JorCheckResult": {
+    "Check": "System.String (verplicht)",
+    "DurationMs": "System.Int32",
+    "Evidence": "System.Object",
+    "Status": "System.String (verplicht)",
+    "Summary": "System.String (verplicht)",
+    "Target": "System.String (verplicht)"
+  },
   "JorShell.Core\\New-JorDossier": {
     "Values": "System.Collections.IDictionary (verplicht)"
   },

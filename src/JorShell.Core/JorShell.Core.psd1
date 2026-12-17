@@ -11,6 +11,7 @@
     FunctionsToExport    = @(
         'Get-JorConfig'
         'Test-JorFeature'
+        'New-JorCheckResult'
         'Get-JorIdentity'
         'Write-JorLog'
         'Register-JorLogHandler'

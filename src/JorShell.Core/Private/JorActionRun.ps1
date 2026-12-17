@@ -289,6 +289,49 @@ function ConvertTo-JorRunTable {
     [ordered]@{ columns = $columns.ToArray(); rows = $rows.ToArray(); rowCount = $rows.Count; truncated = $truncated }
 }
 
+function ConvertTo-JorCheckTable {
+    <#
+    .SYNOPSIS
+        The result of a tool or check with output.type 'checks': the check results, and the same
+        as rows so the result table, exports and run history work unchanged.
+    .DESCRIPTION
+        Only JorShell.CheckResult objects (New-JorCheckResult) count; other output is skipped
+        with a warning in the log.
+    .OUTPUTS
+        Ordered dictionary with columns, rows, rowCount, truncated and checks.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [AllowNull()]
+        [AllowEmptyCollection()]
+        [object[]]
+        $InputObject = @()
+    )
+
+    $checks = [System.Collections.Generic.List[object]]::new()
+    $other = 0
+    foreach ($item in @($InputObject)) {
+        if ($null -eq $item) { continue }
+        if ($item.PSObject.TypeNames -contains 'JorShell.CheckResult') {
+            $checks.Add([ordered]@{
+                    check = $item.check; target = $item.target; status = $item.status; summary = $item.summary
+                    evidence = $item.evidence; durationMs = $item.durationMs
+                })
+        }
+        else {
+            $other++
+        }
+    }
+    if ($other -gt 0) {
+        Write-JorLog -Level Warn -Message "$other uitvoerregel(s) zijn geen diagnoseresultaat en zijn overgeslagen."
+    }
+    $rows = @($checks | ForEach-Object { [ordered]@{ Status = $_.status; Check = $_.check; Samenvatting = $_.summary; Doel = $_.target } })
+    $table = ConvertTo-JorRunTable -InputObject $rows -DefaultColumns @('Status', 'Check', 'Samenvatting', 'Doel')
+    $table['checks'] = $checks.ToArray()
+    $table
+}
+
 function New-JorRunError {
     <#
     .SYNOPSIS
