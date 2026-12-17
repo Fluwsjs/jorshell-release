@@ -4,6 +4,11 @@ param()
 # Elevated runs of tools (docs/adr/0005-elevation.md). UAC itself cannot run in a test, so these
 # tests use JORSHELL_ELEVATION_TEST=1: the same relay (JorShell.Elevated.ps1) and named pipe, only
 # started without UAC. UAC is in the manual test list.
+# -Skip is evaluated at discovery, before BeforeAll: an elevated runner (CI) skips the console test.
+BeforeDiscovery {
+    $isAdmin = [System.Security.Principal.WindowsPrincipal]::new([System.Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
 BeforeAll {
     . (Join-Path $PSScriptRoot 'support' 'JorTestServer.ps1')
     $environment = Initialize-JorTestEnvironment -Path (Join-Path $TestDrive 'env') -Seed -Features @{ toolbox = $true }
@@ -33,7 +38,6 @@ Write-JorLog -Message 'Met adminrechten'
     }
     Add-AdminTool 'tool.demo.admin' 0
     Add-AdminTool 'tool.demo.slow' 8
-    $isAdmin = [System.Security.Principal.WindowsPrincipal]::new([System.Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
 AfterAll {
