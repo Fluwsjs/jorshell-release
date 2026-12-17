@@ -13,6 +13,9 @@ function Get-JorAction {
         when it does not exist or is invalid.
     .PARAMETER IncludeInvalid
         Also return invalid actions, with their problems.
+    .PARAMETER Kind
+        action (default): the actions of the M365 workspace, as before manifest v2. tool or
+        check: tools and checks (docs/adr/0004-manifest-v2.md). all: everything.
     .OUTPUTS
         JorShell.Action
     .EXAMPLE
@@ -29,7 +32,11 @@ function Get-JorAction {
         $Id,
 
         [switch]
-        $IncludeInvalid
+        $IncludeInvalid,
+
+        [ValidateSet('action', 'tool', 'check', 'all')]
+        [string]
+        $Kind = 'action'
     )
 
     $root = (Get-JorConfig).ActionsPath
@@ -57,6 +64,9 @@ function Get-JorAction {
             else {
                 Write-Warning ("Actie '{0}' overgeslagen: {1}" -f $load.Id, ($load.Problems -join ' '))
             }
+            continue
+        }
+        if ($Kind -ne 'all' -and $load.Manifest.kind -ne $Kind) {
             continue
         }
         $found = $true

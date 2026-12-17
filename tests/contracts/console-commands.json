@@ -54,7 +54,8 @@
   },
   "JorShell.Core\\Get-JorAction": {
     "Id": "System.String",
-    "IncludeInvalid": "System.Management.Automation.SwitchParameter"
+    "IncludeInvalid": "System.Management.Automation.SwitchParameter",
+    "Kind": "System.String"
   },
   "JorShell.Core\\Get-JorAdParameter": {
     "JorContext": "System.Object (verplicht)"

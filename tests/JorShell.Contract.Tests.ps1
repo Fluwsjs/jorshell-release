@@ -396,4 +396,13 @@ Describe 'Action manifests' {
         $problems | Should -BeNullOrEmpty
         $was.Count | Should -Be 37
     }
+
+    It 'keeps the shipped actions on manifest v1 with the defaults of before' {
+        foreach ($id in $nowJson.Keys) {
+            $nowJson[$id]['manifestVersion'] | Should -Be 1 -Because $id
+            $nowJson[$id]['kind'] | Should -Be 'action' -Because $id
+            @($nowJson[$id]['target']) | Should -Be @('tenant') -Because $id
+            $nowJson[$id]['elevation'] | Should -Be 'none' -Because $id
+        }
+    }
 }

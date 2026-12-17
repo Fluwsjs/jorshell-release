@@ -2,10 +2,17 @@
 # The loader validates every manifest and the script's parameter block, so a broken action
 # is reported clearly instead of failing halfway through a run.
 
-$script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Assessment', 'Workflows')
+$script:JorActionProducts = @('Entra ID', 'Exchange', 'Teams', 'SharePoint', 'Intune', 'AD', 'Assessment', 'Workflows', 'Toolbox')
 $script:JorActionParameterTypes = @('string', 'int', 'bool', 'choice', 'user-picker', 'group-picker', 'multiline', 'user-list', 'date', 'role-template', 'package', 'installer')
 $script:JorActionServices = @('Graph', 'Exchange', 'Teams', 'AD')
-$script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon')
+$script:JorActionKeys = @('id', 'name', 'description', 'product', 'category', 'risk', 'supportsWhatIf', 'services', 'optionalServices', 'graphScopes', 'parameters', 'output', 'assessment', 'hybrid', 'timeoutMinutes', 'icon',
+    # Manifest v2 (docs/adr/0004-manifest-v2.md): where a run works, what it is, where it may connect, admin rights.
+    'target', 'kind', 'network', 'elevation')
+$script:JorActionTargets = @('tenant', 'local', 'network', 'device')
+$script:JorActionKinds = @('action', 'tool', 'check')
+# Categories of the Toolbox workspace (product Toolbox).
+$script:JorToolCategories = @('Netwerk', 'DNS & domein', 'Mail', 'Certificaten', 'VoIP', 'Hulpmiddelen')
+$script:JorHostNamePattern = '^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$'
 $script:JorActionParameterKeys = @('name', 'type', 'label', 'required', 'default', 'choices', 'help', 'placeholder', 'min', 'max', 'filter', 'advanced')
 # 'advanced': the form folds the parameter under 'Meer opties'. 'installer' is the full path of a local installer, chosen with Bladeren.
 # 'filter' of a group-picker: members-editable greys out groups whose members JorShell cannot change.
@@ -319,6 +326,123 @@ function Test-JorActionScriptContract {
     [pscustomobject]@{ Problems = $problems.ToArray(); Warnings = $warnings.ToArray() }
 }
 
+function ConvertTo-JorManifestV2 {
+    <#
+    .SYNOPSIS
+        Reads the manifest v2 fields (target, kind, network, elevation) with their defaults and rules.
+    .DESCRIPTION
+        Without any of them a manifest is v1 and gets the behaviour of before: target tenant, kind
+        action, no own network destinations, no elevation (docs/adr/0004-manifest-v2.md).
+    .OUTPUTS
+        Ordered dictionary with manifestVersion, target, kind, network and elevation.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]
+        $Raw,
+
+        [AllowEmptyCollection()]
+        [object[]]
+        $Services = @(),
+
+        [AllowEmptyCollection()]
+        [object[]]
+        $GraphScopes = @(),
+
+        [AllowNull()]
+        $Risk,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [System.Collections.Generic.List[string]]
+        $Problems
+    )
+
+    $isV2 = @('target', 'kind', 'network', 'elevation' | Where-Object { $Raw.Contains($_) }).Count -gt 0
+    $target = @('tenant')
+    if ($Raw.Contains('target')) {
+        $target = @($Raw['target'])
+        if ($target.Count -eq 0 -or @($target | Where-Object { $_ -isnot [string] -or $_ -cnotin $script:JorActionTargets }).Count -gt 0) {
+            $Problems.Add("'target' moet een lijst zijn met: $($script:JorActionTargets -join ', ').")
+            $target = @('tenant')
+        }
+        $target = @($target | Select-Object -Unique)
+    }
+    $kind = 'action'
+    if ($Raw.Contains('kind')) {
+        if ($Raw['kind'] -isnot [string] -or $Raw['kind'] -cnotin $script:JorActionKinds) {
+            $Problems.Add("'kind' moet een van deze zijn: $($script:JorActionKinds -join ', ').")
+        }
+        else {
+            $kind = $Raw['kind']
+        }
+    }
+    $elevation = 'none'
+    if ($Raw.Contains('elevation')) {
+        if ($Raw['elevation'] -isnot [string] -or $Raw['elevation'] -cnotin 'none', 'required') {
+            $Problems.Add("'elevation' moet 'none' of 'required' zijn.")
+        }
+        else {
+            $elevation = $Raw['elevation']
+        }
+    }
+    $network = $null
+    if ($Raw.Contains('network')) {
+        $destinations = if ($Raw['network'] -is [System.Collections.IDictionary]) { $Raw['network']['destinations'] } else { $null }
+        if ($destinations -is [string] -and $destinations -ceq 'target') {
+            $network = [ordered]@{ destinations = 'target' }
+        }
+        elseif ($null -ne $destinations -and $destinations -isnot [string] -and @($destinations).Count -gt 0 -and
+            @($destinations | Where-Object { $_ -isnot [string] -or $_ -cnotmatch $script:JorHostNamePattern }).Count -eq 0) {
+            $network = [ordered]@{ destinations = @($destinations | Select-Object -Unique) }
+        }
+        else {
+            $Problems.Add("'network.destinations' moet ""target"" zijn of een lijst hostnamen in kleine letters, bijvoorbeeld [""outlook.office365.com""].")
+        }
+    }
+
+    # Rules between the fields.
+    $withTenant = $target -contains 'tenant'
+    if ($kind -eq 'tool' -and $withTenant) {
+        $Problems.Add("Een tool werkt zonder tenant: 'target' mag geen 'tenant' bevatten.")
+    }
+    if (-not $withTenant) {
+        if (@($Services).Count -gt 0 -or @($GraphScopes).Count -gt 0) {
+            $Problems.Add("Zonder 'tenant' in 'target' horen 'services' en 'graphScopes' leeg te zijn.")
+        }
+        if ($Raw['product'] -cne 'Toolbox') {
+            $Problems.Add("Zonder 'tenant' in 'target' is 'product' Toolbox.")
+        }
+        elseif ($Raw['category'] -cnotin $script:JorToolCategories) {
+            $Problems.Add("'category' van een tool moet een van deze zijn: $($script:JorToolCategories -join ', ').")
+        }
+    }
+    elseif ($Raw['product'] -ceq 'Toolbox') {
+        $Problems.Add("Product Toolbox is voor tools zonder tenant: haal 'tenant' uit 'target'.")
+    }
+    if ($target -contains 'network' -and -not $network) {
+        $Problems.Add("Met 'network' in 'target' is 'network.destinations' verplicht.")
+    }
+    if ($elevation -eq 'required') {
+        if ($kind -ne 'tool' -or ($target.Count -ne 1 -or $target[0] -ne 'local')) {
+            $Problems.Add("'elevation': 'required' kan alleen bij een tool met als enige target 'local'.")
+        }
+        if ($Risk -ne 'change') {
+            $Problems.Add("Een tool met adminrechten wijzigt de computer: 'risk' is dan 'change'.")
+        }
+    }
+
+    [ordered]@{
+        manifestVersion = if ($isV2) { 2 } else { 1 }
+        target          = $target
+        kind            = $kind
+        network         = $network
+        elevation       = $elevation
+    }
+}
+
 function Read-JorActionManifest {
     <#
     .SYNOPSIS
@@ -495,8 +619,13 @@ function Read-JorActionManifest {
             $problems.Add("'output' moet een object zijn.")
         }
         else {
-            if ($rawOutput.Contains('type') -and $rawOutput['type'] -cne 'table') {
-                $problems.Add("'output.type' ondersteunt alleen 'table'.")
+            if ($rawOutput.Contains('type')) {
+                if ($rawOutput['type'] -cnotin 'table', 'checks') {
+                    $problems.Add("'output.type' moet 'table' of 'checks' zijn.")
+                }
+                else {
+                    $output.type = $rawOutput['type']
+                }
             }
             if ($rawOutput.Contains('defaultColumns')) {
                 $columns = @($rawOutput['defaultColumns'])
@@ -553,6 +682,8 @@ function Read-JorActionManifest {
         }
     }
 
+    $v2 = ConvertTo-JorManifestV2 -Raw $raw -Services $services -GraphScopes $graphScopes -Risk $risk -Problems $problems
+
     if (-not (Test-Path -LiteralPath $scriptFile -PathType Leaf)) {
         $problems.Add('action.ps1 ontbreekt.')
     }
@@ -579,6 +710,11 @@ function Read-JorActionManifest {
         hybrid         = $hybrid
         timeoutMinutes = $timeoutMinutes
         icon           = $icon
+        manifestVersion = $v2.manifestVersion
+        target         = $v2.target
+        kind           = $v2.kind
+        network        = $v2.network
+        elevation      = $v2.elevation
     }
     & $result $manifest
 }

@@ -234,6 +234,89 @@ Describe 'Action manifests' {
     }
 }
 
+# Manifest v2 (docs/adr/0004-manifest-v2.md): target, kind, network and elevation.
+Describe 'Manifest v2' {
+    BeforeAll {
+        $v2Root = Join-Path $TestDrive 'actions-v2'
+        $tool = @{ product = 'Toolbox'; category = 'Netwerk'; kind = 'tool' }
+        $toolWith = { param([hashtable]$Extra) $merged = $tool.Clone(); foreach ($key in $Extra.Keys) { $merged[$key] = $Extra[$key] }; $merged }
+        $changing = "[CmdletBinding(SupportsShouldProcess)]`nparam([Parameter(Mandatory)]`$JorContext)"
+        Add-TestAction -Root $v2Root -Id 'v1.plain.read'
+        Add-TestAction -Root $v2Root -Id 'tool.dns.lookup' -Manifest (& $toolWith @{ target = @('network'); network = @{ destinations = 'target' }; output = @{ type = 'checks' } })
+        Add-TestAction -Root $v2Root -Id 'tool.ip.calc' -Manifest (& $toolWith @{ category = 'Hulpmiddelen'; target = @('local') })
+        Add-TestAction -Root $v2Root -Id 'tool.m365.reach' -Manifest (& $toolWith @{ target = @('local', 'network'); network = @{ destinations = @('outlook.office365.com', 'login.microsoftonline.com') } })
+        Add-TestAction -Root $v2Root -Id 'tool.net.reset' -Manifest (& $toolWith @{ target = @('local'); elevation = 'required'; risk = 'change'; supportsWhatIf = $true }) -Script $changing
+        Add-TestAction -Root $v2Root -Id 'check.mailbox.size' -Manifest @{ kind = 'check'; services = @('Exchange') }
+        Add-TestAction -Root $v2Root -Id 'bad.tool.tenant' -Manifest (& $toolWith @{ target = @('tenant', 'local') })
+        Add-TestAction -Root $v2Root -Id 'bad.tool.services' -Manifest (& $toolWith @{ target = @('local'); services = @('Graph') })
+        Add-TestAction -Root $v2Root -Id 'bad.tool.product' -Manifest @{ kind = 'tool'; target = @('local') }
+        Add-TestAction -Root $v2Root -Id 'bad.tool.category' -Manifest (& $toolWith @{ category = 'Overig'; target = @('local') })
+        Add-TestAction -Root $v2Root -Id 'bad.action.toolbox' -Manifest @{ product = 'Toolbox'; category = 'Netwerk' }
+        Add-TestAction -Root $v2Root -Id 'bad.tool.nodest' -Manifest (& $toolWith @{ target = @('network') })
+        Add-TestAction -Root $v2Root -Id 'bad.tool.dest' -Manifest (& $toolWith @{ target = @('network'); network = @{ destinations = @('Evil.example; calc') } })
+        Add-TestAction -Root $v2Root -Id 'bad.target.value' -Manifest @{ target = @('cloud') }
+        Add-TestAction -Root $v2Root -Id 'bad.kind.value' -Manifest @{ kind = 'plugin' }
+        Add-TestAction -Root $v2Root -Id 'bad.elevation.network' -Manifest (& $toolWith @{ target = @('network'); network = @{ destinations = 'target' }; elevation = 'required'; risk = 'change'; supportsWhatIf = $true }) -Script $changing
+        Add-TestAction -Root $v2Root -Id 'bad.elevation.read' -Manifest (& $toolWith @{ target = @('local'); elevation = 'required' })
+        Add-TestAction -Root $v2Root -Id 'bad.output.type' -Manifest @{ output = @{ type = 'chart' } }
+        $savedPath = $env:JORSHELL_ACTIONS_PATH
+        $env:JORSHELL_ACTIONS_PATH = $v2Root
+        $all = @(Get-JorAction -Kind all -IncludeInvalid -WarningAction SilentlyContinue)
+        $byId = @{}
+        foreach ($item in $all) { $byId[$item.id] = $item }
+    }
+
+    AfterAll {
+        $env:JORSHELL_ACTIONS_PATH = $savedPath
+    }
+
+    It 'gives a manifest without v2 fields version 1 and the behaviour of before' {
+        $action = $byId['v1.plain.read']
+        $action.manifestVersion | Should -Be 1
+        $action.target | Should -Be @('tenant')
+        $action.kind | Should -Be 'action'
+        $action.network | Should -BeNullOrEmpty
+        $action.elevation | Should -Be 'none'
+    }
+
+    It 'loads tools for local and network targets, with their destinations' {
+        $byId['tool.dns.lookup'].manifestVersion | Should -Be 2
+        $byId['tool.dns.lookup'].network.destinations | Should -Be 'target'
+        $byId['tool.dns.lookup'].output.type | Should -Be 'checks'
+        $byId['tool.m365.reach'].network.destinations | Should -Be @('outlook.office365.com', 'login.microsoftonline.com')
+        $byId['tool.net.reset'].elevation | Should -Be 'required'
+        $byId['check.mailbox.size'].kind | Should -Be 'check'
+        foreach ($id in 'tool.dns.lookup', 'tool.ip.calc', 'tool.m365.reach', 'tool.net.reset', 'check.mailbox.size') {
+            $byId[$id].Valid | Should -BeTrue -Because ($byId[$id].Problems -join ' ')
+        }
+    }
+
+    It 'rejects <Id>' -ForEach @(
+        @{ Id = 'bad.tool.tenant'; Pattern = "Een tool werkt zonder tenant" }
+        @{ Id = 'bad.tool.services'; Pattern = "'services' en 'graphScopes' leeg" }
+        @{ Id = 'bad.tool.product'; Pattern = "'product' Toolbox" }
+        @{ Id = 'bad.tool.category'; Pattern = "'category' van een tool" }
+        @{ Id = 'bad.action.toolbox'; Pattern = 'Product Toolbox is voor tools' }
+        @{ Id = 'bad.tool.nodest'; Pattern = "'network.destinations' verplicht" }
+        @{ Id = 'bad.tool.dest'; Pattern = "'network.destinations' moet" }
+        @{ Id = 'bad.target.value'; Pattern = "'target' moet een lijst" }
+        @{ Id = 'bad.kind.value'; Pattern = "'kind' moet een van deze" }
+        @{ Id = 'bad.elevation.network'; Pattern = "als enige target 'local'" }
+        @{ Id = 'bad.elevation.read'; Pattern = "'risk' is dan 'change'" }
+        @{ Id = 'bad.output.type'; Pattern = "'output.type' moet 'table' of 'checks'" }
+    ) {
+        $byId[$Id].Valid | Should -BeFalse
+        $byId[$Id].Problems -join ' ' | Should -Match ([regex]::Escape($Pattern))
+    }
+
+    It 'lists only actions by default, and tools or checks on request' {
+        @(Get-JorAction -WarningAction SilentlyContinue).id | Should -Be @('v1.plain.read')
+        @(Get-JorAction -Kind tool -WarningAction SilentlyContinue).id | Sort-Object | Should -Be @('tool.dns.lookup', 'tool.ip.calc', 'tool.m365.reach', 'tool.net.reset')
+        @(Get-JorAction -Kind check -WarningAction SilentlyContinue).id | Should -Be @('check.mailbox.size')
+        { Get-JorAction -Id 'tool.ip.calc' } | Should -Throw '*bestaat niet*'
+    }
+}
+
 Describe 'Action parameters' {
     It 'applies defaults and converts text to the declared types' {
         InModuleScope JorShell.Core {
