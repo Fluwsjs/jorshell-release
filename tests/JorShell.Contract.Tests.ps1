@@ -145,6 +145,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'preview verplicht' POST "/api/tenants/$tenant/runs" $wipe
         $preview = Invoke-Contract 'POST /api/tenants/:id/runs' 'preview' POST "/api/tenants/$tenant/runs" ($wipe + @{ preview = $true })
         Add-SseContract 'preview' (Wait-Run $preview.Json.run.runId)
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs/:runId' 'preview klaar' GET "/api/tenants/$tenant/runs/$($preview.Json.run.runId)"
         $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'verkeerde bevestiging' POST "/api/tenants/$tenant/runs" ($wipe + @{ previewRunId = $preview.Json.run.runId; confirmation = 'contoso' })
         $execute = Invoke-Contract 'POST /api/tenants/:id/runs' 'uitvoeren' POST "/api/tenants/$tenant/runs" ($wipe + @{ previewRunId = $preview.Json.run.runId; confirmation = 'Contoso (test)' })
         Add-SseContract 'uitvoeren' (Wait-Run $execute.Json.run.runId)
@@ -163,10 +164,10 @@ Describe 'API contracts' -Tag 'Integration' {
 
         # --- Assessment, job profiles, dossiers -------------------------------------------------
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments' 'lijst' GET "/api/tenants/$tenant/assessments"
-        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId' 'een' GET "/api/tenants/$tenant/assessments/2026-12-10_101500"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId' 'een' GET "/api/tenants/$tenant/assessments/2026-12-13_154453"
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId' 'onbekend' GET "/api/tenants/$tenant/assessments/2026-12-10_999999"
-        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'html' GET "/api/tenants/$tenant/assessments/2026-12-10_101500/report?format=html"
-        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'ontbreekt' GET "/api/tenants/$tenant/assessments/2026-12-10_101500/report?format=xlsx"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'html' GET "/api/tenants/$tenant/assessments/2026-12-13_154453/report?format=html"
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'ontbreekt' GET "/api/tenants/$tenant/assessments/2026-12-13_154453/report?format=xlsx"
         $templates = Invoke-Contract 'GET /api/tenants/:id/roletemplates' 'lijst' GET "/api/tenants/$tenant/roletemplates"
         $save = @{ defaults = $templates.Json.defaults; profiles = @($templates.Json.profiles) }
         $null = Invoke-Contract 'PUT /api/tenants/:id/roletemplates' 'opgeslagen' PUT "/api/tenants/$tenant/roletemplates" $save

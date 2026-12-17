@@ -143,22 +143,11 @@ function Add-JorTestSeed {
             }
         } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $Environment.ConfigPath 'roletemplates.json')
 
-        $assessmentId = '2026-12-10_101500'
-        $folder = New-Item -ItemType Directory -Path (Join-Path $Environment.DataPath 'contoso-test' 'assessments' $assessmentId) -Force
-        $findings = @(
-            [ordered]@{ id = 'ID-02'; category = 'Identiteit'; title = 'Beheerders zonder MFA'; severity = 'Critical'; status = 'Fail'; detail = '1 van de 2 beheerders heeft geen MFA.'; recommendation = 'Registreer MFA voor elke beheerder.'; affectedObjects = @('Anna'); affectedCount = 1; reference = $null }
-            [ordered]@{ id = 'EX-01'; category = 'Exchange'; title = 'Extern doorsturen staat uit'; severity = 'Medium'; status = 'Pass'; detail = 'Geen mailboxen sturen extern door.'; recommendation = ''; affectedObjects = @(); affectedCount = 0; reference = $null }
-        )
-        $summary = [ordered]@{
-            score      = 50
-            counts     = [ordered]@{ Pass = 1; Fail = 1; Warning = 0; NotApplicable = 0; Error = 0 }
-            categories = @([ordered]@{ name = 'Identiteit'; score = 0; pass = 0; fail = 1 }, [ordered]@{ name = 'Exchange'; score = 100; pass = 1; fail = 0 })
-        }
-        [ordered]@{ id = $assessmentId; tenant = [ordered]@{ id = 'contoso-test' }; startedAt = '2026-12-10T09:15:00Z'; summary = $summary; comparison = $null; findings = $findings } |
-            ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $folder 'assessment.json')
-        [ordered]@{ id = $assessmentId; tenant = 'contoso-test'; startedAt = '2026-12-10T09:15:00Z'; summary = $summary; comparison = $null } |
-            ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $folder 'summary.json')
-        Set-Content -LiteralPath (Join-Path $folder 'rapport.html') -Value '<!DOCTYPE html><title>Assessment</title>'
+        # A real assessment as 0.26 writes it (tests/fixtures/0.26), with a stand-in report.
+        $assessments = Join-Path $Environment.DataPath 'contoso-test' 'assessments'
+        $null = New-Item -ItemType Directory -Path $assessments -Force
+        Copy-Item -LiteralPath (Join-Path $script:JorTestRepoRoot 'tests' 'fixtures' '0.26' 'data' 'contoso-test' 'assessments' '2026-12-13_154453') -Destination $assessments -Recurse
+        Set-Content -LiteralPath (Join-Path $assessments '2026-12-13_154453' 'rapport.html') -Value '<!DOCTYPE html><title>Assessment</title>'
 
         $null = New-JorDossier -Tenant 'contoso-test' -Kind onboarding -Values @{ FirstName = 'Jan'; LastName = 'Jansen'; StartDate = '2027-01-04'; RoleTemplate = 'verkoop'; Ticket = 'INC-7' } -Confirm:$false
     }

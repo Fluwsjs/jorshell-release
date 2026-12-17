@@ -219,7 +219,19 @@
   "GET /api/certificates": {
     "200 lijst": {
       "response": {
-        "certificates": "[]"
+        "certificates": {
+          "[]": {
+            "daysRemaining": "number",
+            "friendlyName": "string",
+            "hasPrivateKey": "boolean",
+            "isJorShell": "boolean",
+            "isValid": "boolean",
+            "notAfter": "string",
+            "notBefore": "string",
+            "subject": "string",
+            "thumbprint": "string"
+          }
+        }
       }
     }
   },
@@ -358,15 +370,26 @@
       "response": {
         "assessments": {
           "[]": {
+            "account": "string",
             "comparison": "null",
+            "durationMs": "number",
+            "finishedAt": "string",
             "id": "string",
+            "partial": "boolean",
+            "runId": "string",
             "startedAt": "string",
             "summary": {
               "categories": {
                 "[]": {
-                  "fail": "number",
+                  "counts": {
+                    "Error": "number",
+                    "Fail": "number",
+                    "NotApplicable": "number",
+                    "Pass": "number",
+                    "Warning": "number"
+                  },
+                  "key": "string",
                   "name": "string",
-                  "pass": "number",
                   "score": "number"
                 }
               },
@@ -379,7 +402,8 @@
               },
               "score": "number"
             },
-            "tenant": "string"
+            "tenant": "string",
+            "user": "string"
           }
         }
       }
@@ -388,7 +412,19 @@
   "GET /api/tenants/:id/assessments/:assessmentId": {
     "200 een": {
       "response": {
+        "account": "string",
+        "categories": {
+          "[]": "string"
+        },
         "comparison": "null",
+        "computer": "string",
+        "durationMs": "number",
+        "exchange": "boolean",
+        "features": {
+          "EntraP1": "boolean",
+          "EntraP2": "boolean",
+          "Intune": "boolean"
+        },
         "findings": {
           "[]": {
             "affectedCount": "number",
@@ -399,20 +435,50 @@
             "detail": "string",
             "id": "string",
             "recommendation": "string",
-            "reference": "null",
+            "reference": "string",
             "severity": "string",
             "status": "string",
             "title": "string"
           }
         },
+        "finishedAt": "string",
         "id": "string",
+        "partial": "boolean",
+        "runId": "null",
+        "schema": "number",
+        "settings": {
+          "breakGlassPattern": "string",
+          "complianceTarget": "number",
+          "credentialWarningDays": "number",
+          "deviceStaleDays": "number",
+          "globalAdminMax": "number",
+          "globalAdminMin": "number",
+          "guestInactiveDays": "number",
+          "highRiskPermissions": {
+            "[]": "string"
+          },
+          "inactiveDays": "number",
+          "maxAffectedObjects": "number",
+          "minAndroidVersion": "string",
+          "minIOSVersion": "string",
+          "minMacOSVersion": "string",
+          "minWindowsBuild": "number",
+          "secureScoreTarget": "number",
+          "syncMaxHours": "number"
+        },
         "startedAt": "string",
         "summary": {
           "categories": {
             "[]": {
-              "fail": "number",
+              "counts": {
+                "Error": "number",
+                "Fail": "number",
+                "NotApplicable": "number",
+                "Pass": "number",
+                "Warning": "number"
+              },
+              "key": "string",
               "name": "string",
-              "pass": "number",
               "score": "number"
             }
           },
@@ -426,8 +492,13 @@
           "score": "number"
         },
         "tenant": {
-          "id": "string"
-        }
+          "displayName": "string",
+          "id": "string",
+          "primaryDomain": "string",
+          "tenantId": "string"
+        },
+        "user": "string",
+        "version": "string"
       }
     },
     "404 onbekend": {
@@ -691,6 +762,68 @@
           },
           "finishedAt": "string",
           "parameters": {},
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "number",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "200 preview klaar": {
+      "response": {
+        "events": {
+          "[]": {
+            "change?": {
+              "error": "null",
+              "operation": "string",
+              "status": "string",
+              "target": "string"
+            },
+            "level": "string",
+            "message": "string",
+            "seq": "number",
+            "timestamp": "string"
+          }
+        },
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": {
+            "declined": "number",
+            "done": "number",
+            "failed": "number",
+            "planned": "number",
+            "skipped": "number"
+          },
+          "columns": {
+            "[]": "string"
+          },
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "number",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "string",
+          "parameters": {
+            "Box": "string",
+            "Names": "string"
+          },
           "previewRunId": "null",
           "product": "string",
           "risk": "string",
