@@ -8,24 +8,28 @@ Laatst bijgewerkt: 2026-12-17 (sessie 2).
 2. [STARTPROMPT_JorShell_Platform.md](STARTPROMPT_JorShell_Platform.md): hoe er gewerkt wordt. Gaat
    vóór de master prompt.
 3. [MASTER_PROMPT_JorShell_Platform.md](MASTER_PROMPT_JorShell_Platform.md): de opdracht.
-4. Het plan van de huidige fase: [FASE_0_PLAN.md](FASE_0_PLAN.md).
+4. Het plan van de huidige fase: [FASE_1_PLAN.md](FASE_1_PLAN.md). Fase 0: [FASE_0_PLAN.md](FASE_0_PLAN.md).
 
 ## Huidige fase
 
-**Fase 0: Vangnet, gebouwd. We wachten op akkoord van Jordy** om fase 0 te mergen en aan fase 1
-te beginnen. Akkoord op het plan: 2026-12-13 ("Akkoord, volg je advies").
+**Fase 1: Platform generaliseren. Het plan is ingediend; we wachten op akkoord van Jordy.**
+Er is voor fase 1 nog geen code geschreven.
 
-- **Branch `platform/fase-0-vangnet`**, lokaal, niet gepusht en niet gemerged. Hij staat op
-  `main` @ `4099084` (= `v0.26.0`) plus de commits van fase 0.
+- **Plan:** [FASE_1_PLAN.md](FASE_1_PLAN.md), met 5 vragen.
+- **Branch `platform/fase-1-platform`:** lokaal, vanaf `main` @ `e3c9cae`.
+
+**Fase 0: Vangnet, goedgekeurd** door Jordy op 2026-12-17 ("goedgekeurd").
+
+- **Lokaal naar `main` gemerged** (fast-forward naar `e3c9cae`). `main` is **nog niet gepusht**;
+  dat is vraag 5 van het plan van fase 1. Pushen maakt geen release, want 0.26.0 bestaat al.
 - **Branch `stable`** staat op origin, op `4099084` (`v0.26.0`). De workflow daar is die van 0.26:
   alleen tests, geen release. **De eerste hotfix op `stable` moet de ci-commit `8ba84f9`
   cherry-picken**, anders publiceert `stable` niets.
 - **Configuratie-back-up (werk in uitvoering)** staat op een eigen branch,
   `feature/config-backup` (`21c9712`, vanaf `main`). Hij hoort niet bij dit traject.
-- **Branch `ui-redesign`** is op 14-12 in deze map gemaakt, vanaf de fase-0-branch, met drie
-  docs-commits (`docs/ui-redesign/`). Dat is een apart traject. Deze sessie zette de map terug op
-  `platform/fase-0-vangnet`; `ui-redesign` is ongewijzigd. Let op: dat traject begon vóór de
-  laatste fase-0-commits.
+- **Branch `ui-redesign`** is op 14-12 in deze map gemaakt, vanaf `1be4790` (een tussenstand van
+  fase 0), met drie docs-commits (`docs/ui-redesign/`). Dat is een apart traject; de volgorde ten
+  opzichte van fase 1 is vraag 4.
 - **Geen versie verhoogd, niets uitgebracht.** De eerste bèta (0.27.0) brengt alleen Jordy uit,
   op zijn uitdrukkelijke opdracht. CHANGELOG heeft al een kopje `## 0.27.0`.
 
@@ -187,11 +191,12 @@ Goedgekeurd op 2026-12-13. D-001 t/m D-003 en D-006 staan als ADR in `docs/adr/`
 
 ## Volgende sessie: eerst doen
 
-- **Nog geen akkoord op fase 0:** de opmerkingen van Jordy verwerken op `platform/fase-0-vangnet`
-  en opnieuw opleveren.
-- **Akkoord op fase 0:**
-  1. `platform/fase-0-vangnet` naar `main` mergen. **Let op:** zonder versieverhoging maakt de
-     pipeline geen release (0.26.0 bestaat al). Verhoog `ModuleVersion` naar 0.27.0 alleen op
-     opdracht van Jordy; dat publiceert de eerste bèta.
-  2. Branch `platform/fase-1-platform` vanaf `main`, het plan van fase 1 schrijven (master prompt)
-     met de besluiten hierboven, en voorleggen.
+- **Controleer eerst de branch** (`git branch --show-current`). Het redesign-traject deelt deze
+  map.
+- **Nog geen akkoord op het plan van fase 1:** de antwoorden verwerken in `FASE_1_PLAN.md` en het
+  plan opnieuw voorleggen.
+- **Akkoord gegeven:**
+  1. Op `platform/fase-1-platform` beginnen met commit 1 uit het plan: de snapshot van de
+     manifests en de rollbacktest met 0.26.
+  2. Daarna de volgorde van commits in het plan aanhouden. Opstarttijd meten na B, E en aan het
+     eind.
