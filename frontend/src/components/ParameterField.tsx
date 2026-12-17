@@ -381,12 +381,14 @@ interface Props {
   values?: Record<string, ParameterValue>;
   /** Sets another field of the form (the installer field switches on SetupFileOnly). */
   onSetField?: (name: string, value: ParameterValue) => void;
+  /** Target fields of tools: earlier values to pick from (recent targets). */
+  suggestions?: string[];
 }
 
 export const inputClass =
   'w-full rounded-lg border border-line-input bg-canvas px-3 text-sm text-fg placeholder:text-subtle transition focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none aria-invalid:border-risk-destructive/70';
 
-export function ParameterField({ tenantId, parameter, value, error, onChange, values, onSetField }: Props) {
+export function ParameterField({ tenantId, parameter, value, error, onChange, values, onSetField, suggestions }: Props) {
   const id = `param-${parameter.name}`;
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
@@ -552,6 +554,40 @@ export function ParameterField({ tenantId, parameter, value, error, onChange, va
         />
       );
       break;
+    case 'host':
+    case 'ip':
+    case 'cidr':
+    case 'url':
+    case 'port': {
+      const listId = suggestions && suggestions.length > 0 ? `${id}-recent` : undefined;
+      control = (
+        <>
+          <input
+            {...common}
+            type="text"
+            inputMode={parameter.type === 'port' ? 'numeric' : parameter.type === 'url' ? 'url' : undefined}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            list={listId}
+            placeholder={parameter.placeholder}
+            value={value === undefined ? '' : String(value)}
+            onChange={(event) => onChange(event.target.value)}
+            className={cx(inputClass, 'h-9 font-mono')}
+          />
+          {listId && (
+            <datalist id={listId}>
+              {suggestions?.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </datalist>
+          )}
+        </>
+      );
+      break;
+    }
     default:
       control = (
         <input

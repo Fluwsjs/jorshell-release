@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError } from './api';
+import { api, ApiError, LOCAL_TENANT } from './api';
 
 function respond(status: number, body: unknown, contentType = 'application/json') {
   const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
@@ -51,5 +51,12 @@ describe('api requests', () => {
   it('says the server cannot be reached when fetch fails', async () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(api.health()).rejects.toMatchObject({ status: 0, message: 'De JorShell-server is niet bereikbaar.' });
+  });
+});
+
+describe('tool runs', () => {
+  it('uses /api/tools/runs for the pseudo tenant of this computer', () => {
+    expect(api.runEventsUrl(LOCAL_TENANT, 'r1')).toBe('/api/tools/runs/r1/events');
+    expect(api.runEventsUrl('contoso-test', 'r1')).toBe('/api/tenants/contoso-test/runs/r1/events');
   });
 });

@@ -14,7 +14,13 @@ export type ParameterType =
   | 'date'
   | 'role-template'
   | 'package'
-  | 'installer';
+  | 'installer'
+  // Targets of tools, checked like ConvertTo-JorTargetValue on the server (lib/targets.ts).
+  | 'host'
+  | 'ip'
+  | 'cidr'
+  | 'url'
+  | 'port';
 
 export type ParameterValue = string | number | boolean;
 
@@ -83,6 +89,8 @@ export interface ActionManifest {
   icon?: string | null;
   /** Non-blocking remarks of the loader, for example a Graph scope outside the Reader role. */
   warnings?: string[];
+  /** Tools: the official sources behind the explanation. */
+  references?: { title: string; url: string }[];
 }
 
 /** An action folder that could not be loaded. */
@@ -435,6 +443,20 @@ export interface AuditPage {
 export interface RunResult {
   columns: string[];
   rows: Row[];
+  /** Tools and checks (output.type 'checks'): the results themselves, as New-JorCheckResult made them. */
+  checks?: CheckResult[];
+}
+
+export type CheckResultStatus = 'Pass' | 'Warning' | 'Fail' | 'Error' | 'Info';
+
+/** One result of a tool: what was checked, the verdict in plain language and the raw data. */
+export interface CheckResult {
+  check: string;
+  target: string;
+  status: CheckResultStatus;
+  summary: string;
+  evidence: unknown;
+  durationMs: number;
 }
 
 /** Payload of the 'end' event of the live log. */

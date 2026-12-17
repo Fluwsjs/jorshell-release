@@ -148,8 +148,11 @@ export interface ActionCatalog {
   errors: ActionLoadError[];
 }
 
+/** The pseudo tenant of tool runs on this computer: its runs live under /api/tools/runs. */
+export const LOCAL_TENANT = '_local';
+
 const runPath = (tenantId: string, runId?: string) =>
-  `/api/tenants/${encodeURIComponent(tenantId)}/runs${runId ? `/${encodeURIComponent(runId)}` : ''}`;
+  `${tenantId === LOCAL_TENANT ? '/api/tools' : `/api/tenants/${encodeURIComponent(tenantId)}`}/runs${runId ? `/${encodeURIComponent(runId)}` : ''}`;
 
 export interface TenantList {
   tenants: Tenant[];
@@ -208,6 +211,8 @@ export const api = {
     (await request<{ result: ConnectionTestResult | null }>('GET', `/api/tenants/${encodeURIComponent(id)}/connection`)).result,
   certificates: async () => (await request<{ certificates: CertificateInfo[] }>('GET', '/api/certificates')).certificates,
   actions: () => request<ActionCatalog>('GET', '/api/actions'),
+  /** The tools of the Toolbox (feature flag toolbox); run them with tenant LOCAL_TENANT. */
+  tools: () => request<{ tools: ActionManifest[]; errors: ActionLoadError[] }>('GET', '/api/tools'),
   /**
    * Registers a run and starts it in the background; follow it with runEventsUrl. Actions that
    * change start as a WhatIf preview ({ preview: true }) and run with { previewRunId, confirmation }.
