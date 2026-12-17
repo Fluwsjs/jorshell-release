@@ -405,6 +405,7 @@
   "JorShell.Server\\Invoke-JorApiHandler": {
     "AssessmentId": "System.String",
     "Body": "System.Object",
+    "CaseId": "System.String",
     "DossierId": "System.String",
     "FileName": "System.String",
     "Format": "System.String",
@@ -446,5 +447,35 @@
   "JorShell.Server\\Test-JorSessionToken": {
     "Actual": "System.String",
     "Expected": "System.String (verplicht)"
+  },
+  "JorShell.Cases\\Add-JorCaseLink": {
+    "Id": "System.String (verplicht)",
+    "Kind": "System.String (verplicht)",
+    "TargetId": "System.String (verplicht)",
+    "Tenant": "System.String"
+  },
+  "JorShell.Cases\\Add-JorCaseNote": {
+    "Id": "System.String (verplicht)",
+    "Text": "System.String (verplicht)"
+  },
+  "JorShell.Cases\\Get-JorCase": {
+    "Id": "System.String",
+    "Status": "System.String"
+  },
+  "JorShell.Cases\\New-JorCase": {
+    "Device": "System.String",
+    "Tenant": "System.String",
+    "Ticket": "System.String",
+    "Title": "System.String (verplicht)",
+    "User": "System.String"
+  },
+  "JorShell.Cases\\Set-JorCase": {
+    "Device": "System.String",
+    "Id": "System.String (verplicht)",
+    "Status": "System.String",
+    "Tenant": "System.String",
+    "Ticket": "System.String",
+    "Title": "System.String",
+    "User": "System.String"
   }
 }

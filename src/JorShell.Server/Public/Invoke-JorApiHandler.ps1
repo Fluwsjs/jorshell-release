@@ -41,6 +41,7 @@ function Invoke-JorApiHandler {
             'ActionList', 'RunStart', 'RunList', 'RunningList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
             'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'PackagePick', 'PackageInspect', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'UpdateChannel', 'Restart',
             'ToolList', 'ToolRunStart', 'ToolRunList', 'ToolRunGet', 'ToolRunResult', 'ToolRunExport', 'ToolRunCancel',
+            'CaseList', 'CaseCreate', 'CaseGet', 'CaseUpdate', 'CaseNote', 'CaseLink',
             'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove')]
         [string]
         $Name,
@@ -67,6 +68,9 @@ function Invoke-JorApiHandler {
         $DossierId,
 
         [string]
+        $CaseId,
+
+        [string]
         $Format,
 
         [System.Collections.IDictionary]
@@ -75,6 +79,15 @@ function Invoke-JorApiHandler {
         $Body
     )
 
+    # Dossiers (/api/cases): only with its feature flag.
+    if ($Name -like 'Case*') {
+        if (-not (Test-JorFeature -Name cases)) {
+            return New-JorApiResult -StatusCode 404 -Body @{ error = 'De werkruimte Dossiers staat uit.'; code = 'feature-off' }
+        }
+        if ($Name -in 'CaseGet', 'CaseUpdate', 'CaseNote', 'CaseLink' -and $CaseId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
+            return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig dossier-id.' }
+        }
+    }
     # The Toolbox (/api/tools): only with its feature flag. Tool runs use the run handlers with the
     # pseudo tenant '_local', which no tenant route accepts (the id check below refuses '_').
     if ($Name -like 'Tool*') {
@@ -105,6 +118,7 @@ function Invoke-JorApiHandler {
         switch ($Name) {
             'TenantList' { Invoke-JorTenantListHandler }
             'ToolList' { Invoke-JorToolListHandler }
+            { $_ -like 'Case*' } { Invoke-JorCaseHandler -Name $Name -CaseId $CaseId -Query $Query -Body $Body }
             'TenantCreate' { Invoke-JorTenantSaveHandler -Body $Body }
             'TenantUpdate' { Invoke-JorTenantSaveHandler -Id $Id -Body $Body }
             'TenantRemove' { Invoke-JorTenantRemoveHandler -Id $Id -Body $Body }

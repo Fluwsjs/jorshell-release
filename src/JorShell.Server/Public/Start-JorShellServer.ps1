@@ -480,6 +480,32 @@ function Start-JorShellServer {
             }
             Add-PodeRoute -Method Get -Path '/api/tools/runs/:runId/events' -ScriptBlock $runEvents
 
+            # Dossiers (feature flag cases): one case per ticket.
+            Add-PodeRoute -Method Get -Path '/api/cases' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name CaseList -Query $WebEvent.Query
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Post -Path '/api/cases' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name CaseCreate -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Get -Path '/api/cases/:caseId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name CaseGet -CaseId ([string]$WebEvent.Parameters['caseId'])
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Patch -Path '/api/cases/:caseId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name CaseUpdate -CaseId ([string]$WebEvent.Parameters['caseId']) -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Post -Path '/api/cases/:caseId/notes' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name CaseNote -CaseId ([string]$WebEvent.Parameters['caseId']) -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Post -Path '/api/cases/:caseId/links' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name CaseLink -CaseId ([string]$WebEvent.Parameters['caseId']) -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+
             if ($hasFrontend) {
                 Add-PodeStaticRoute -Path '/' -Source $FrontendPath -Defaults @('index.html')
             }

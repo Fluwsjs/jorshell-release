@@ -27,7 +27,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $routeList = @([regex]::Matches((Get-Content -LiteralPath $serverFile -Raw), "Add-PodeRoute -Method (\w+) -Path '([^']+)'") |
                 ForEach-Object { '{0} {1}' -f $_.Groups[1].Value.ToUpperInvariant(), $_.Groups[2].Value } | Sort-Object -Unique)
         $frontend = Join-Path $repoRoot 'frontend' 'dist'
-        $environment = Initialize-JorTestEnvironment -Path $TestDrive -Seed -Features @{ toolbox = $true }
+        $environment = Initialize-JorTestEnvironment -Path $TestDrive -Seed -Features @{ toolbox = $true; cases = $true }
         $server = Open-JorTestServer -Environment $environment -PreferredPort 18865 -FrontendPath $(if (Test-Path -LiteralPath (Join-Path $frontend 'index.html')) { $frontend })
         $token = $server.Token
         $baseUrl = $server.BaseUrl
@@ -129,6 +129,19 @@ Describe 'API contracts' -Tag 'Integration' {
         $null = Invoke-Contract 'GET /api/tools/runs' 'lijst' GET '/api/tools/runs'
         $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'tool bij een tenant' POST "/api/tenants/$tenant/runs" @{ action = 'tool.demo.reach'; parameters = @{ Target = 'contoso.nl' } }
         $null = Invoke-Contract 'GET /api/tenants/:id/runs' 'pseudo-tenant' GET '/api/tenants/_local/runs'
+
+        # --- Dossiers (feature flag cases on in this environment) --------------------------------
+        $caseStart = Invoke-Contract 'POST /api/cases' 'aangemaakt' POST '/api/cases' @{ title = 'Outlook start niet'; ticket = 'INC-12345'; tenant = $tenant; user = 'anna@contoso.example'; device = 'LAPTOP-01' }
+        $caseId = $caseStart.Json.case.id
+        $null = Invoke-Contract 'POST /api/cases' 'ongeldig' POST '/api/cases' @{ title = '' }
+        $null = Invoke-Contract 'GET /api/cases' 'lijst' GET '/api/cases?status=open'
+        $null = Invoke-Contract 'GET /api/cases/:caseId' 'een' GET "/api/cases/$caseId"
+        $null = Invoke-Contract 'GET /api/cases/:caseId' 'onbekend' GET '/api/cases/20990101-000000-abcdef'
+        $null = Invoke-Contract 'PATCH /api/cases/:caseId' 'gesloten' PATCH "/api/cases/$caseId" @{ status = 'closed' }
+        $null = Invoke-Contract 'PATCH /api/cases/:caseId' 'ongeldige status' PATCH "/api/cases/$caseId" @{ status = 'weg' }
+        $null = Invoke-Contract 'POST /api/cases/:caseId/notes' 'toegevoegd' POST "/api/cases/$caseId/notes" @{ text = 'Gebruiker gebeld.' }
+        $null = Invoke-Contract 'POST /api/cases/:caseId/links' 'tool-run' POST "/api/cases/$caseId/links" @{ kind = 'toolRun'; id = $toolRunId }
+        $null = Invoke-Contract 'POST /api/cases/:caseId/links' 'onbekend item' POST "/api/cases/$caseId/links" @{ kind = 'run'; tenant = $tenant; id = '20990101-000000-abcdef' }
 
         # --- Actions and runs -------------------------------------------------------------------
         $null = Invoke-Contract 'GET /api/actions' 'lijst' GET '/api/actions'
@@ -241,7 +254,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $missing | Should -BeNullOrEmpty -Because 'elke route heeft minstens een scenario in deze test'
         $stale = @($expected.Keys | Where-Object { $_ -notin $routeList })
         $stale | Should -BeNullOrEmpty -Because 'api.json beschrijft geen routes die niet meer bestaan'
-        $routeList.Count | Should -Be 55
+        $routeList.Count | Should -Be 61
     }
 
     It 'keeps the contract of <_>' -ForEach $routes {
@@ -333,10 +346,11 @@ Describe 'Console commands' {
         $repoRoot = Split-Path -Parent $PSScriptRoot
         Import-Module (Join-Path $repoRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
         Import-Module (Join-Path $repoRoot 'src' 'JorShell.Server' 'JorShell.Server.psd1') -Force
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Cases' 'JorShell.Cases.psd1') -Force
         $commandFile = Join-Path $PSScriptRoot 'contracts' 'console-commands.json'
         $common = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
         $now = [ordered]@{}
-        foreach ($module in 'JorShell.Core', 'JorShell.Server') {
+        foreach ($module in 'JorShell.Core', 'JorShell.Server', 'JorShell.Cases') {
             foreach ($command in Get-Command -Module $module | Sort-Object Name) {
                 $parameters = [ordered]@{}
                 foreach ($parameter in $command.Parameters.Values | Where-Object Name -NotIn $common | Sort-Object Name) {

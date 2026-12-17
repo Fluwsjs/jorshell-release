@@ -174,12 +174,16 @@
               },
               "authMode?": "string",
               "Box?": "string",
+              "case?": "string",
               "Count?": "number",
               "date?": "string",
               "displayName?": "string",
               "dossier?": "string",
               "exchangeHybrid?": "boolean",
               "exchangeServer?": "null",
+              "fields?": {
+                "[]": "string"
+              },
               "file?": "string",
               "format?": "string",
               "id?": "string",
@@ -188,11 +192,14 @@
               "kind?": "string",
               "name?": "string",
               "Names?": "string",
+              "note?": "string",
               "notes?": "null",
               "primaryDomain?": "string",
               "runId?": "string",
               "signInAccount?": "null",
               "SleepSeconds?": "number",
+              "target?": "string",
+              "tenant?": "string",
               "tenantId?": "string",
               "ticket?": "string"
             },
@@ -211,6 +218,55 @@
       }
     },
     "400 ongeldig filter": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "GET /api/cases": {
+    "200 lijst": {
+      "response": {
+        "cases": {
+          "[]": {
+            "createdAt": "string",
+            "createdBy": "string",
+            "device": "string",
+            "id": "string",
+            "links": "[]",
+            "notes": "[]",
+            "schema": "number",
+            "status": "string",
+            "tenant": "string",
+            "ticket": "string",
+            "title": "string",
+            "updatedAt": "string",
+            "user": "string"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/cases/:caseId": {
+    "200 een": {
+      "response": {
+        "case": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "device": "string",
+          "id": "string",
+          "links": "[]",
+          "notes": "[]",
+          "schema": "number",
+          "status": "string",
+          "tenant": "string",
+          "ticket": "string",
+          "title": "string",
+          "updatedAt": "string",
+          "user": "string"
+        }
+      }
+    },
+    "404 onbekend": {
       "response": {
         "error": "string"
       }
@@ -1028,14 +1084,7 @@
   "GET /api/tools": {
     "200 lijst": {
       "response": {
-        "errors": {
-          "[]": {
-            "id": "string",
-            "problems": {
-              "[]": "string"
-            }
-          }
-        },
+        "errors": "[]",
         "tools": {
           "[]": {
             "assessment": "boolean",
@@ -1261,6 +1310,38 @@
       "contentType": "text/html"
     }
   },
+  "PATCH /api/cases/:caseId": {
+    "200 gesloten": {
+      "request": {
+        "status": "string"
+      },
+      "response": {
+        "case": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "device": "string",
+          "id": "string",
+          "links": "[]",
+          "notes": "[]",
+          "schema": "number",
+          "status": "string",
+          "tenant": "string",
+          "ticket": "string",
+          "title": "string",
+          "updatedAt": "string",
+          "user": "string"
+        }
+      }
+    },
+    "400 ongeldige status": {
+      "request": {
+        "status": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
   "PATCH /api/tenants/:id/dossiers/:dossierId": {
     "200 taak af": {
       "request": {
@@ -1339,6 +1420,122 @@
             "Ticket": "string",
             "User": "string"
           }
+        }
+      }
+    }
+  },
+  "POST /api/cases": {
+    "201 aangemaakt": {
+      "request": {
+        "device": "string",
+        "tenant": "string",
+        "ticket": "string",
+        "title": "string",
+        "user": "string"
+      },
+      "response": {
+        "case": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "device": "string",
+          "id": "string",
+          "links": "[]",
+          "notes": "[]",
+          "schema": "number",
+          "status": "string",
+          "tenant": "string",
+          "ticket": "string",
+          "title": "string",
+          "updatedAt": "string",
+          "user": "string"
+        }
+      }
+    },
+    "400 ongeldig": {
+      "request": {
+        "title": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/cases/:caseId/links": {
+    "201 tool-run": {
+      "request": {
+        "id": "string",
+        "kind": "string"
+      },
+      "response": {
+        "case": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "device": "string",
+          "id": "string",
+          "links": {
+            "[]": {
+              "addedAt": "string",
+              "id": "string",
+              "kind": "string",
+              "tenant": "string"
+            }
+          },
+          "notes": {
+            "[]": {
+              "at": "string",
+              "by": "string",
+              "id": "string",
+              "text": "string"
+            }
+          },
+          "schema": "number",
+          "status": "string",
+          "tenant": "string",
+          "ticket": "string",
+          "title": "string",
+          "updatedAt": "string",
+          "user": "string"
+        }
+      }
+    },
+    "404 onbekend item": {
+      "request": {
+        "id": "string",
+        "kind": "string",
+        "tenant": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/cases/:caseId/notes": {
+    "201 toegevoegd": {
+      "request": {
+        "text": "string"
+      },
+      "response": {
+        "case": {
+          "createdAt": "string",
+          "createdBy": "string",
+          "device": "string",
+          "id": "string",
+          "links": "[]",
+          "notes": {
+            "[]": {
+              "at": "string",
+              "by": "string",
+              "id": "string",
+              "text": "string"
+            }
+          },
+          "schema": "number",
+          "status": "string",
+          "tenant": "string",
+          "ticket": "string",
+          "title": "string",
+          "updatedAt": "string",
+          "user": "string"
         }
       }
     }
