@@ -79,7 +79,8 @@ function Invoke-JorRun {
             $status = 'cancelled'
         }
         else {
-            $child = Invoke-JorChildProcess -Operation 'Invoke-JorActionCore' -UseSession:$Run.UseSession -TimeoutSeconds ([Math]::Max(60, $Run.TimeoutSeconds)) `
+            $elevated = [bool](Get-JorMemberValue -InputObject $Run -Name 'Elevated')
+            $child = Invoke-JorChildProcess -Operation 'Invoke-JorActionCore' -UseSession:$Run.UseSession -Elevated:$elevated -TimeoutSeconds ([Math]::Max(60, $Run.TimeoutSeconds)) `
                 -Parameters $childParameters -CancellationToken $CancellationToken -OnStart $OnStart -OnSecret $OnSecret `
                 -OnFile { param($Item) $null = Add-JorRunFile -State $jorRunState -Path ([string]$Item.path) -Name ([string]$Item.name) } `
                 -OnLog { param($Entry) & $jorRunEmit ([string]$Entry.level) ([string]$Entry.message) ([string]$Entry.timestamp) (ConvertTo-JorRunChange -InputObject $Entry) (ConvertTo-JorRunStep -InputObject $Entry) }

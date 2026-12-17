@@ -28,6 +28,11 @@ function Invoke-JorChildProcess {
         Script block called with every file the run publishes ({path, name}, see Publish-JorRunFile).
     .PARAMETER CancellationToken
         Stops the process tree when cancelled; the result then has Cancelled = true.
+    .PARAMETER Elevated
+        Run with admin rights, through UAC, for this run only (docs/adr/0005-elevation.md). Windows
+        asks for permission; the lines come over a named pipe through JorShell.Elevated.ps1, because
+        an elevated process cannot use the redirected stdout of this one, and cancelling asks the
+        relay to stop the run. Never together with -UseSession: an elevated run gets no tokens.
     .PARAMETER OnStart
         Script block called with the process id once the process has started.
     .OUTPUTS
@@ -66,8 +71,15 @@ function Invoke-JorChildProcess {
         $CancellationToken = [System.Threading.CancellationToken]::None,
 
         [scriptblock]
-        $OnStart
+        $OnStart,
+
+        [switch]
+        $Elevated
     )
+
+    if ($Elevated -and $UseSession) {
+        throw 'Een verhoogde run krijgt geen aanmeldsessie.'
+    }
 
     $request = @{ operation = $Operation; parameters = $Parameters }
     if ($UseSession) {
@@ -102,18 +114,42 @@ function Invoke-JorChildProcess {
     $cancelled = $false
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
-    $process = [System.Diagnostics.Process]::Start($startInfo)
+    $pipe = $null
+    $pipeWriter = $null
+    $elevatedExit = $null
+    if ($Elevated) {
+        $elevatedRun = Open-JorElevatedRelay -Request $request -TimeoutSeconds $TimeoutSeconds
+        if ($elevatedRun.Error) {
+            return [pscustomobject]@{
+                Success = $false; Result = $null; Error = $elevatedRun.Error; ExitCode = -1; TimedOut = $false; Cancelled = $elevatedRun.Declined
+                DurationMs = [int]$stopwatch.ElapsedMilliseconds; Logs = @(); Output = @()
+            }
+        }
+        $process = $elevatedRun.Process
+        $pipe = $elevatedRun.Pipe
+        $pipeWriter = $elevatedRun.Writer
+        $lines = $elevatedRun.Reader
+    }
+    else {
+        $process = [System.Diagnostics.Process]::Start($startInfo)
+    }
     try {
         if ($OnStart) {
             try { & $OnStart $process.Id } catch { Write-Verbose "OnStart-handler faalde: $($_.Exception.Message)" }
         }
-        $stderrTask = $process.StandardError.ReadToEndAsync()
-        $process.StandardInput.WriteLine((ConvertTo-Json -InputObject $request -Depth 10 -Compress))
-        $process.StandardInput.Close()
+        if ($Elevated) {
+            $stderrTask = [System.Threading.Tasks.Task]::FromResult('')
+        }
+        else {
+            $stderrTask = $process.StandardError.ReadToEndAsync()
+            $process.StandardInput.WriteLine((ConvertTo-Json -InputObject $request -Depth 10 -Compress))
+            $process.StandardInput.Close()
+            $lines = $process.StandardOutput
+        }
         $request = $null
 
         $deadline = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
-        $pending = $process.StandardOutput.ReadLineAsync()
+        $pending = $lines.ReadLineAsync()
         while ($true) {
             $remaining = [int]($deadline - [datetime]::UtcNow).TotalMilliseconds
             if ($remaining -le 0) {
@@ -131,7 +167,10 @@ function Invoke-JorChildProcess {
             if ($null -eq $line) {
                 break
             }
-            if ($line -match '^##JOR:(LOG|RESULT|ERROR|SECRET|FILE) (.*)$') {
+            if ($Elevated -and $line -match '^##JOR:EXIT (-?\d+)$') {
+                $elevatedExit = [int]$Matches[1]
+            }
+            elseif ($line -match '^##JOR:(LOG|RESULT|ERROR|SECRET|FILE) (.*)$') {
                 $kind = $Matches[1]
                 $payload = $null
                 try {
@@ -169,27 +208,38 @@ function Invoke-JorChildProcess {
             elseif ($line.Trim().Length -gt 0) {
                 $output.Add($line)
             }
-            $pending = $process.StandardOutput.ReadLineAsync()
+            $pending = $lines.ReadLineAsync()
         }
 
+        $stop = {
+            # An elevated process cannot be stopped from here: the relay stops the run on CANCEL.
+            if ($Elevated) { try { $pipeWriter.WriteLine('CANCEL') } catch { Write-Verbose "CANCEL versturen mislukt: $($_.Exception.Message)" } }
+            else { try { $process.Kill($true) } catch { Write-Verbose "Proces stoppen mislukt: $($_.Exception.Message)" } }
+        }
         if ($cancelled) {
-            try { $process.Kill($true) } catch { Write-Verbose "Proces stoppen mislukt: $($_.Exception.Message)" }
+            & $stop
             $errorMessage = 'Gestopt.'
         }
         if ($timedOut) {
-            try { $process.Kill($true) } catch { Write-Verbose "Proces stoppen mislukt: $($_.Exception.Message)" }
+            & $stop
             $errorMessage = "Time-out: de bewerking duurde langer dan $TimeoutSeconds seconden en is gestopt."
         }
-        if (-not $process.WaitForExit(10000)) {
-            try { $process.Kill($true) } catch { Write-Verbose "Proces stoppen mislukt: $($_.Exception.Message)" }
+        if ($Elevated) {
+            $exitCode = if ($null -ne $elevatedExit) { $elevatedExit } else { -1 }
+        }
+        else {
+            if (-not $process.WaitForExit(10000)) {
+                try { $process.Kill($true) } catch { Write-Verbose "Proces stoppen mislukt: $($_.Exception.Message)" }
+            }
+            $exitCode = if ($process.HasExited) { $process.ExitCode } else { -1 }
         }
         $stderr = if ($stderrTask.Wait(2000)) { $stderrTask.Result } else { '' }
-        $exitCode = if ($process.HasExited) { $process.ExitCode } else { -1 }
         if (-not $errorMessage -and $exitCode -ne 0) {
             $errorMessage = if ($stderr.Trim()) { $stderr.Trim().Substring(0, [Math]::Min(2000, $stderr.Trim().Length)) } else { "Het proces stopte met code $exitCode." }
         }
     }
     finally {
+        if ($pipe) { $pipe.Dispose() }
         $process.Dispose()
     }
 

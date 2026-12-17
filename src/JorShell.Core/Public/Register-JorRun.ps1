@@ -138,5 +138,7 @@ function Register-JorRun {
         ApprovedChanges = if ($approval) { $approval.Approved } else { $null }
         UseSession      = $useSession
         TimeoutSeconds  = [int]$manifest.timeoutMinutes * 60
+        # A tool with admin rights: the execution through UAC, the preview without (docs/adr/0005-elevation.md).
+        Elevated        = $manifest.elevation -eq 'required' -and $isExecution
     }
 }

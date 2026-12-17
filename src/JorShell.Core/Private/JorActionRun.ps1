@@ -495,6 +495,9 @@ function Invoke-JorActionCore {
     $changes = $manifest.risk -ne 'read'
     $isPreview = $changes -and $Preview
     $role = if ($changes -and -not $isPreview) { 'Operator' } else { 'Reader' }
+    if ($manifest.elevation -eq 'required' -and -not $isPreview -and -not (Test-JorElevated)) {
+        throw "'$($manifest.name)' heeft adminrechten nodig. Voer het uit vanuit JorShell (Windows vraagt dan toestemming) of vanuit PowerShell als administrator."
+    }
 
     Write-JorLog -Message ('{0} voor {1} ({2}).' -f $manifest.name, $tenantProfile.displayName, $tenantProfile.primaryDomain)
     if ($values.Count -gt 0) {
