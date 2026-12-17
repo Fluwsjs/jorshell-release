@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Monitor, Moon, RefreshCw, Rocket, Search, ShieldCheck, Sun } from 'lucide-react';
+import { Check, ChevronDown, Monitor, Moon, RefreshCw, Search, Sun } from 'lucide-react';
 import { api } from '../api';
-import type { ConnectionTestRun, RunRecord, SessionInfo, Tenant, UpdateChannel } from '../types';
+import type { ConnectionTestRun, RunRecord, SessionInfo, Tenant } from '../types';
 import { usePopover } from '../lib/usePopover';
 import type { SignInControl } from '../lib/useSignIn';
 import { ConnectionPill } from './ConnectionPill';
@@ -116,11 +116,6 @@ const THEMES: { choice: ThemeChoice; label: string; icon: typeof Sun }[] = [
 ];
 
 /** The person working, with the theme and the version of JorShell. */
-const CHANNELS: { choice: UpdateChannel; label: string; hint: string; icon: typeof Sun }[] = [
-  { choice: 'stable', label: 'Stabiel', hint: 'Alleen uitgebrachte versies', icon: ShieldCheck },
-  { choice: 'beta', label: 'Bèta', hint: 'Nieuwe versies eerder, om te testen', icon: Rocket },
-];
-
 function UserMenu({ session }: { session: SessionInfo }) {
   const [theme, , setTheme] = useTheme();
   const { open, setOpen, ref } = usePopover();
@@ -129,7 +124,6 @@ function UserMenu({ session }: { session: SessionInfo }) {
   >({
     kind: 'idle',
   });
-  const [channel, setChannel] = useState(session.updateChannel);
 
   const checkForUpdates = () => {
     setUpdate({ kind: 'checking' });
@@ -148,20 +142,6 @@ function UserMenu({ session }: { session: SessionInfo }) {
       })
       .catch((error: unknown) =>
         setUpdate({ kind: 'done', text: error instanceof Error ? error.message : 'Controleren is mislukt.', tone: 'muted' }),
-      );
-  };
-  // Back to stable never downgrades: the check then simply finds no newer version.
-  const chooseChannel = (choice: UpdateChannel) => {
-    if (choice === channel) return;
-    setUpdate({ kind: 'checking' });
-    api
-      .setUpdateChannel(choice)
-      .then((changed) => {
-        setChannel(changed.channel);
-        checkForUpdates();
-      })
-      .catch((error: unknown) =>
-        setUpdate({ kind: 'done', text: error instanceof Error ? error.message : 'Het kanaal is niet gewijzigd.', tone: 'muted' }),
       );
   };
   // DESKTOP-123\jordy -> jordy: the computer is shown in the menu.
@@ -206,30 +186,6 @@ function UserMenu({ session }: { session: SessionInfo }) {
               {theme === choice && <Check className="size-4 text-accent" aria-hidden="true" />}
             </button>
           ))}
-          {channel && (
-            <>
-              <div className="my-1 border-t border-line" />
-              <p className="eyebrow px-2.5 pt-1.5 pb-1">Updatekanaal</p>
-              {CHANNELS.map(({ choice, label, hint, icon: Icon }) => (
-                <button
-                  key={choice}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={channel === choice}
-                  disabled={update.kind === 'checking'}
-                  onClick={() => chooseChannel(choice)}
-                  className={menuItemClass}
-                >
-                  <Icon className="size-4 text-muted" aria-hidden="true" />
-                  <span className="flex-1">
-                    {label}
-                    <span className="block text-xs text-muted">{hint}</span>
-                  </span>
-                  {channel === choice && <Check className="size-4 text-accent" aria-hidden="true" />}
-                </button>
-              ))}
-            </>
-          )}
           <div className="my-1 border-t border-line" />
           <button type="button" role="menuitem" onClick={checkForUpdates} disabled={update.kind === 'checking'} className={menuItemClass}>
             <RefreshCw className={cx('size-4 text-muted', update.kind === 'checking' && 'animate-spin')} aria-hidden="true" />
