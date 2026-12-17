@@ -351,3 +351,49 @@ Describe 'Console commands' {
         $was.Count | Should -BeGreaterThan 60
     }
 }
+
+# The 37 actions that ship with JorShell, as the loader normalizes them. Manifest v2 (phase 1) may
+# add fields with a default, but no existing field may change: every field in actions.json must
+# keep its value. A deliberate change is recorded as for api.json.
+Describe 'Action manifests' {
+    BeforeAll {
+        $repoRoot = Split-Path -Parent $PSScriptRoot
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1') -Force
+        $savedActions = $env:JORSHELL_ACTIONS_PATH
+        $env:JORSHELL_ACTIONS_PATH = Join-Path $repoRoot 'actions'
+        $manifestFile = Join-Path $PSScriptRoot 'contracts' 'actions.json'
+        $now = [ordered]@{}
+        foreach ($action in Get-JorAction) {
+            $entry = [ordered]@{}
+            foreach ($property in $action.PSObject.Properties | Where-Object Name -NotIn 'Path', 'ScriptPath', 'Valid', 'Problems') {
+                $entry[$property.Name] = $property.Value
+            }
+            $now[$action.id] = $entry
+        }
+        $nowJson = [ordered]@{}
+        foreach ($id in $now.Keys) { $nowJson[$id] = ConvertTo-Json -InputObject $now[$id] -Depth 20 | ConvertFrom-Json -AsHashtable }
+        if ($env:JORSHELL_UPDATE_CONTRACTS -eq '1') {
+            ConvertTo-Json -InputObject $now -Depth 20 | Set-Content -LiteralPath $manifestFile -Encoding utf8
+        }
+        $was = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json -AsHashtable
+    }
+
+    AfterAll {
+        $env:JORSHELL_ACTIONS_PATH = $savedActions
+    }
+
+    It 'loads every action that ships with JorShell, with every recorded field unchanged' {
+        $problems = foreach ($id in @($was.Keys | Sort-Object)) {
+            if (-not $nowJson.Contains($id)) { "$id laadt niet meer"; continue }
+            foreach ($field in @($was[$id].Keys | Sort-Object)) {
+                $before = ConvertTo-Json -InputObject $was[$id][$field] -Depth 20 -Compress
+                $after = ConvertTo-Json -InputObject $nowJson[$id][$field] -Depth 20 -Compress
+                if (-not $nowJson[$id].ContainsKey($field)) { "${id}: veld '$field' ontbreekt" }
+                elseif ($before -cne $after) { "${id}.${field}: was $before, is nu $after" }
+            }
+        }
+        $problems += @($nowJson.Keys | Where-Object { -not $was.ContainsKey($_) } | ForEach-Object { "nieuwe actie $_ (werk actions.json bij)" })
+        $problems | Should -BeNullOrEmpty
+        $was.Count | Should -Be 37
+    }
+}

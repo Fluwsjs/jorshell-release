@@ -1,0 +1,2614 @@
+{
+  "assessment.tenant.run": {
+    "id": "assessment.tenant.run",
+    "name": "Tenant-assessment",
+    "description": "Controleert identiteit, Conditional Access, apps, licenties, Exchange, Intune, SharePoint en Secure Score. Maakt een rapport in HTML, Excel en JSON en vergelijkt met het vorige assessment. Leest alleen.",
+    "product": "Assessment",
+    "category": "Assessment",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [
+      "Exchange"
+    ],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Category",
+        "type": "choice",
+        "label": "Onderdeel",
+        "required": false,
+        "help": "Een gedeeltelijk assessment wordt ook bewaard, maar telt alleen de gekozen categorie. Exchange Online wordt meegenomen als je aanmelding Exchange omvat.",
+        "choices": [
+          {
+            "value": "all",
+            "label": "Alles"
+          },
+          {
+            "value": "identity",
+            "label": "Identiteit"
+          },
+          {
+            "value": "conditional-access",
+            "label": "Conditional Access"
+          },
+          {
+            "value": "apps",
+            "label": "Apps"
+          },
+          {
+            "value": "licenses",
+            "label": "Licenties"
+          },
+          {
+            "value": "exchange",
+            "label": "Exchange"
+          },
+          {
+            "value": "intune",
+            "label": "Intune"
+          },
+          {
+            "value": "sharepoint",
+            "label": "SharePoint"
+          },
+          {
+            "value": "other",
+            "label": "Overig (Secure Score, Entra Connect)"
+          }
+        ],
+        "default": "all"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Id",
+        "Category",
+        "Severity",
+        "Status",
+        "Title",
+        "Detail",
+        "Affected"
+      ]
+    },
+    "assessment": true,
+    "hybrid": false,
+    "timeoutMinutes": 60,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.groups.list": {
+    "id": "entra.groups.list",
+    "name": "Groepen",
+    "description": "Alle groepen met soort, lidmaatschap (statisch of dynamisch), Teams-koppeling en desgewenst het aantal leden.",
+    "product": "Entra ID",
+    "category": "Inventarisatie",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "Group.Read.All",
+      "GroupMember.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Search",
+        "type": "string",
+        "label": "Naam begint met",
+        "required": false,
+        "help": "Leeg laten voor alle groepen.",
+        "placeholder": "bijv. sec-"
+      },
+      {
+        "name": "GroupType",
+        "type": "choice",
+        "label": "Soort groep",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle"
+          },
+          {
+            "value": "Microsoft365",
+            "label": "Microsoft 365"
+          },
+          {
+            "value": "Security",
+            "label": "Beveiliging"
+          },
+          {
+            "value": "MailSecurity",
+            "label": "Beveiliging met e-mail"
+          },
+          {
+            "value": "Distribution",
+            "label": "Distributielijst"
+          }
+        ],
+        "default": "All"
+      },
+      {
+        "name": "IncludeMemberCount",
+        "type": "bool",
+        "label": "Aantal leden tellen",
+        "required": false,
+        "help": "Een extra Graph-verzoek per 20 groepen; duurt langer bij veel groepen.",
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "DisplayName",
+        "Type",
+        "Membership",
+        "Mail",
+        "IsTeam",
+        "Members",
+        "OnPremisesSync",
+        "Created"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.groups.members.add": {
+    "id": "entra.groups.members.add",
+    "name": "Leden toevoegen aan groep",
+    "description": "Voegt gebruikers toe aan een groep met vaste leden (beveiliging of Microsoft 365). Wie al lid is, wordt overgeslagen.",
+    "product": "Entra ID",
+    "category": "Groepen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "GroupMember.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Group",
+        "type": "group-picker",
+        "label": "Groep",
+        "required": true,
+        "help": "Geen dynamische groep, geen groep uit on-prem AD en geen distributielijst.",
+        "placeholder": "Zoek op naam of e-mailadres",
+        "filter": "members-editable"
+      },
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Zoek en kies gebruikers, of typ of plak UPN's of object-ID's: één per regel (of gescheiden door komma's), maximaal 500.",
+        "placeholder": "jan@contoso.nl\npiet@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Group",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.groups.members.list": {
+    "id": "entra.groups.members.list",
+    "name": "Groepsleden",
+    "description": "De leden en eigenaren van een groep; desgewenst ook de leden van geneste groepen.",
+    "product": "Entra ID",
+    "category": "Groepen",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "GroupMember.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Group",
+        "type": "group-picker",
+        "label": "Groep",
+        "required": true,
+        "placeholder": "Zoek op naam of e-mailadres"
+      },
+      {
+        "name": "Transitive",
+        "type": "bool",
+        "label": "Ook leden van geneste groepen",
+        "required": false,
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "DisplayName",
+        "UserPrincipalName",
+        "Type",
+        "Role",
+        "AccountEnabled"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 15,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.groups.members.remove": {
+    "id": "entra.groups.members.remove",
+    "name": "Leden verwijderen uit groep",
+    "description": "Haalt gebruikers uit een groep met vaste leden (beveiliging of Microsoft 365). Wie geen lid is, wordt overgeslagen.",
+    "product": "Entra ID",
+    "category": "Groepen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "GroupMember.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Group",
+        "type": "group-picker",
+        "label": "Groep",
+        "required": true,
+        "help": "Geen dynamische groep, geen groep uit on-prem AD en geen distributielijst.",
+        "placeholder": "Zoek op naam of e-mailadres",
+        "filter": "members-editable"
+      },
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 500.",
+        "placeholder": "jan@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Group",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.licenses.summary": {
+    "id": "entra.licenses.summary",
+    "name": "Licenties",
+    "description": "Alle abonnementen met totaal, toegewezen en beschikbaar aantal licenties.",
+    "product": "Entra ID",
+    "category": "Licenties",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "Organization.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "IncludeFree",
+        "type": "bool",
+        "label": "Gratis en proeflicenties tonen",
+        "required": false,
+        "help": "Zoals Power Automate Free, Power BI (gratis) en Teams Exploratory.",
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "License",
+        "SkuPartNumber",
+        "Total",
+        "Assigned",
+        "Available",
+        "Warning",
+        "Suspended",
+        "Status"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.authmethods.list": {
+    "id": "entra.users.authmethods.list",
+    "name": "MFA-methodes",
+    "description": "De geregistreerde aanmeldmethodes van gebruikers: Authenticator, passkey, telefoon, Windows Hello en meer.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "UserAuthenticationMethod.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 200. Voor een overzicht van de hele tenant: het assessment (ID-01).",
+        "placeholder": "jan@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Methods",
+        "HasMfa",
+        "PhishingResistant"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 20,
+    "icon": "shield-check",
+    "Warnings": []
+  },
+  "entra.users.authmethods.reset": {
+    "id": "entra.users.authmethods.reset",
+    "name": "MFA-methodes verwijderen",
+    "description": "Verwijdert alle aanmeldmethodes behalve het wachtwoord, zodat de gebruiker MFA opnieuw registreert. Voor een nieuwe telefoon of een gehackt account.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "destructive",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "UserAuthenticationMethod.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 50. Je eigen account wordt overgeslagen.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "RevokeSessions",
+        "type": "bool",
+        "label": "Ook sessies intrekken",
+        "required": false,
+        "help": "Zonder intrekken blijven bestaande aanmeldingen werken.",
+        "default": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "Method",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 20,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.delete": {
+    "id": "entra.users.delete",
+    "name": "Gebruikers verwijderen",
+    "description": "Verwijdert gebruikersaccounts; ze zijn 30 dagen terug te zetten via Verwijderde gebruikers. Beheerders, accounts uit on-prem AD en je eigen account worden overgeslagen.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "destructive",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Zoek en kies gebruikers, of typ of plak UPN's of object-ID's: één per regel (of gescheiden door komma's), maximaal 100.",
+        "placeholder": "oud-account@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "AccountEnabled",
+        "Licenses",
+        "Created",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.deleted.list": {
+    "id": "entra.users.deleted.list",
+    "name": "Verwijderde gebruikers",
+    "description": "Gebruikers in de prullenbak van Entra ID, met het aantal dagen dat ze nog terug te zetten zijn.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Search",
+        "type": "string",
+        "label": "Naam of UPN bevat",
+        "required": false,
+        "help": "Leeg = alles."
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "DisplayName",
+        "UserPrincipalName",
+        "Deleted",
+        "DaysLeft"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 10,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.licenses.set": {
+    "id": "entra.users.licenses.set",
+    "name": "Licentie toewijzen of verwijderen",
+    "description": "Wijst een licentie direct toe aan gebruikers of haalt hem weg. Controleert vooraf of er genoeg licenties vrij zijn en of de gebruikslocatie is ingevuld.",
+    "product": "Entra ID",
+    "category": "Licenties",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "LicenseAssignment.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 200.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "License",
+        "type": "string",
+        "label": "Licentie",
+        "required": true,
+        "help": "De SkuPartNumber of het SkuId, zoals in de actie Licenties.",
+        "placeholder": "SPE_E5"
+      },
+      {
+        "name": "Mode",
+        "type": "choice",
+        "label": "Wat",
+        "required": false,
+        "choices": [
+          {
+            "value": "Add",
+            "label": "Toewijzen"
+          },
+          {
+            "value": "Remove",
+            "label": "Verwijderen"
+          }
+        ],
+        "default": "Add"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "License",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.list": {
+    "id": "entra.users.list",
+    "name": "Gebruikers",
+    "description": "Alle gebruikers met afdeling, functie, status, licenties en laatste aanmelding.",
+    "product": "Entra ID",
+    "category": "Inventarisatie",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.Read.All",
+      "AuditLog.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Search",
+        "type": "string",
+        "label": "Naam of UPN begint met",
+        "required": false,
+        "help": "Leeg laten voor alle gebruikers.",
+        "placeholder": "bijv. jan of jan@"
+      },
+      {
+        "name": "UserType",
+        "type": "choice",
+        "label": "Soort account",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle"
+          },
+          {
+            "value": "Member",
+            "label": "Alleen leden"
+          },
+          {
+            "value": "Guest",
+            "label": "Alleen gasten"
+          }
+        ],
+        "default": "All"
+      },
+      {
+        "name": "IncludeDisabled",
+        "type": "bool",
+        "label": "Uitgeschakelde accounts tonen",
+        "required": false,
+        "default": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "DisplayName",
+        "UserPrincipalName",
+        "Department",
+        "JobTitle",
+        "AccountEnabled",
+        "UserType",
+        "Licenses",
+        "LastSignIn"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": "users",
+    "Warnings": []
+  },
+  "entra.users.password.reset": {
+    "id": "entra.users.password.reset",
+    "name": "Wachtwoord resetten",
+    "description": "Geeft gebruikers een nieuw, willekeurig tijdelijk wachtwoord. Je ziet elk wachtwoord één keer na de run; het wordt nergens bewaard.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User-PasswordProfile.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 50. Je eigen account en accounts uit on-prem AD worden overgeslagen.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "ForceChange",
+        "type": "bool",
+        "label": "Bij aanmelden een nieuw wachtwoord laten kiezen",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "Length",
+        "type": "int",
+        "label": "Lengte",
+        "required": false,
+        "min": 12,
+        "max": 64,
+        "default": 16
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "MustChange",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 15,
+    "icon": "key-round",
+    "Warnings": []
+  },
+  "entra.users.restore": {
+    "id": "entra.users.restore",
+    "name": "Verwijderde gebruikers terugzetten",
+    "description": "Zet verwijderde gebruikers terug uit de prullenbak van Entra ID, met hun groepen en licenties. Kan tot 30 dagen na verwijderen.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "multiline",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "De oorspronkelijke UPN of het object-ID, één per regel, maximaal 100. Zie de actie Verwijderde gebruikers.",
+        "placeholder": "jan@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Deleted",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 15,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.sessions.revoke": {
+    "id": "entra.users.sessions.revoke",
+    "name": "Sessies intrekken",
+    "description": "Meldt gebruikers overal af: vernieuwingstokens en browsersessies worden ongeldig. Handig bij een verloren telefoon of een verdacht account.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.RevokeSessions.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 200.",
+        "placeholder": "jan@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "entra.users.signin.set": {
+    "id": "entra.users.signin.set",
+    "name": "Aanmelden blokkeren of toestaan",
+    "description": "Blokkeert of deblokkeert het aanmelden van gebruikers; bij blokkeren worden de sessies desgewenst ook ingetrokken.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.EnableDisableAccount.All",
+      "User.RevokeSessions.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 200. Je eigen account en accounts uit on-prem AD worden overgeslagen.",
+        "placeholder": "jan@contoso.nl\npiet@contoso.nl"
+      },
+      {
+        "name": "Mode",
+        "type": "choice",
+        "label": "Wat",
+        "required": false,
+        "choices": [
+          {
+            "value": "Block",
+            "label": "Aanmelden blokkeren"
+          },
+          {
+            "value": "Allow",
+            "label": "Aanmelden toestaan"
+          }
+        ],
+        "default": "Block"
+      },
+      {
+        "name": "RevokeSessions",
+        "type": "bool",
+        "label": "Bij blokkeren ook sessies intrekken",
+        "required": false,
+        "help": "Meldt de gebruiker overal af. Zonder intrekken blijft een lopende sessie tot een uur werken.",
+        "default": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "AccountEnabled",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": "lock",
+    "Warnings": []
+  },
+  "entra.users.update": {
+    "id": "entra.users.update",
+    "name": "Gebruikersgegevens wijzigen",
+    "description": "Zet afdeling, functie, bedrijf, kantoor, manager of gebruikslocatie voor een of meer gebruikers. Lege velden blijven ongewijzigd.",
+    "product": "Entra ID",
+    "category": "Gebruikers",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of object-ID per regel, maximaal 200.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "Department",
+        "type": "string",
+        "label": "Afdeling",
+        "required": false
+      },
+      {
+        "name": "JobTitle",
+        "type": "string",
+        "label": "Functie",
+        "required": false
+      },
+      {
+        "name": "CompanyName",
+        "type": "string",
+        "label": "Bedrijf",
+        "required": false
+      },
+      {
+        "name": "OfficeLocation",
+        "type": "string",
+        "label": "Kantoor",
+        "required": false
+      },
+      {
+        "name": "Manager",
+        "type": "user-picker",
+        "label": "Manager",
+        "required": false,
+        "placeholder": "Zoek op naam of e-mailadres"
+      },
+      {
+        "name": "UsageLocation",
+        "type": "string",
+        "label": "Gebruikslocatie",
+        "required": false,
+        "help": "Landcode van twee letters; nodig voor licenties.",
+        "placeholder": "NL"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "UserPrincipalName",
+        "DisplayName",
+        "Changes",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.autoreply.set": {
+    "id": "exo.mailboxes.autoreply.set",
+    "name": "Automatisch antwoord",
+    "description": "Zet het automatische antwoord (afwezigheidsbericht) van een mailbox aan, gepland of uit.",
+    "product": "Exchange",
+    "category": "Mailboxen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": true,
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "Mode",
+        "type": "choice",
+        "label": "Wat",
+        "required": false,
+        "choices": [
+          {
+            "value": "Enabled",
+            "label": "Aan"
+          },
+          {
+            "value": "Scheduled",
+            "label": "Gepland (van/tot)"
+          },
+          {
+            "value": "Disabled",
+            "label": "Uit"
+          }
+        ],
+        "default": "Enabled"
+      },
+      {
+        "name": "StartDate",
+        "type": "date",
+        "label": "Van",
+        "required": false,
+        "help": "Alleen bij Gepland; vanaf 00:00."
+      },
+      {
+        "name": "EndDate",
+        "type": "date",
+        "label": "Tot en met",
+        "required": false,
+        "help": "Alleen bij Gepland; tot 23:59."
+      },
+      {
+        "name": "InternalMessage",
+        "type": "multiline",
+        "label": "Bericht voor collega's",
+        "required": false,
+        "placeholder": "Ik ben afwezig tot en met ..."
+      },
+      {
+        "name": "ExternalMessage",
+        "type": "multiline",
+        "label": "Bericht voor externen",
+        "required": false,
+        "help": "Leeg = hetzelfde als voor collega's."
+      },
+      {
+        "name": "ExternalAudience",
+        "type": "choice",
+        "label": "Externen",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Iedereen buiten de organisatie"
+          },
+          {
+            "value": "Known",
+            "label": "Alleen contactpersonen"
+          },
+          {
+            "value": "None",
+            "label": "Geen antwoord aan externen"
+          }
+        ],
+        "default": "All"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Mailbox",
+        "Before",
+        "After",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 10,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.check": {
+    "id": "exo.mailboxes.check",
+    "name": "Mailbox nakijken",
+    "description": "Eén mailbox in één overzicht: doorsturen, inboxregels (verdachte apart), gemachtigden, automatisch antwoord en de grootte. Gebruiker 360° toont dit als blok Mailbox.",
+    "product": "Exchange",
+    "category": "Beveiliging",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": true,
+        "placeholder": "jan@contoso.nl"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Item",
+        "Value",
+        "Attention"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 10,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.convert": {
+    "id": "exo.mailboxes.convert",
+    "name": "Mailbox omzetten",
+    "description": "Zet gebruikersmailboxen om naar gedeelde mailboxen, of andersom. Toont de grootte: boven 50 GB heeft een gedeelde mailbox een licentie nodig.",
+    "product": "Exchange",
+    "category": "Mailboxen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailboxes",
+        "type": "user-list",
+        "label": "Mailboxen",
+        "required": true,
+        "help": "Eén adres per regel, maximaal 50.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "To",
+        "type": "choice",
+        "label": "Omzetten naar",
+        "required": false,
+        "choices": [
+          {
+            "value": "Shared",
+            "label": "Gedeelde mailbox"
+          },
+          {
+            "value": "Regular",
+            "label": "Gebruikersmailbox"
+          }
+        ],
+        "default": "Shared"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Mailbox",
+        "Before",
+        "SizeGB",
+        "Result",
+        "Note"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 20,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.forwarding.set": {
+    "id": "exo.mailboxes.forwarding.set",
+    "name": "Doorsturen instellen",
+    "description": "Stuurt de mail van een mailbox door naar een collega of een extern adres, of zet doorsturen uit.",
+    "product": "Exchange",
+    "category": "Mailboxen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": true,
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "Mode",
+        "type": "choice",
+        "label": "Wat",
+        "required": false,
+        "choices": [
+          {
+            "value": "Set",
+            "label": "Doorsturen instellen"
+          },
+          {
+            "value": "Remove",
+            "label": "Doorsturen uitzetten"
+          }
+        ],
+        "default": "Set"
+      },
+      {
+        "name": "ForwardTo",
+        "type": "user-picker",
+        "label": "Doorsturen naar",
+        "required": false,
+        "help": "Een extern adres werkt alleen als het uitgaande spambeleid extern doorsturen toestaat (zie assessment EXO-03).",
+        "placeholder": "Collega, of typ een extern adres"
+      },
+      {
+        "name": "KeepCopy",
+        "type": "bool",
+        "label": "Kopie in de mailbox houden",
+        "required": false,
+        "default": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Mailbox",
+        "Before",
+        "After",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 10,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.inboxrules.list": {
+    "id": "exo.mailboxes.inboxrules.list",
+    "name": "Inboxregels",
+    "description": "De inboxregels van een mailbox of van alle gebruikersmailboxen, met regels die extern doorsturen of mail verbergen gemarkeerd: typische tekens van een gehackt account.",
+    "product": "Exchange",
+    "category": "Beveiliging",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": false,
+        "help": "Leeg laten voor alle gebruikersmailboxen; dat duurt bij veel mailboxen enkele minuten.",
+        "placeholder": "Leeg = alle gebruikersmailboxen"
+      },
+      {
+        "name": "SuspiciousOnly",
+        "type": "bool",
+        "label": "Alleen verdachte regels",
+        "required": false,
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Mailbox",
+        "Rule",
+        "Enabled",
+        "Actions",
+        "Suspicious"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 60,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.list": {
+    "id": "exo.mailboxes.list",
+    "name": "Mailboxen",
+    "description": "Alle mailboxen met soort, archief, bewaring en doorsturen; desgewenst met grootte.",
+    "product": "Exchange",
+    "category": "Inventarisatie",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Search",
+        "type": "string",
+        "label": "Naam of adres bevat",
+        "required": false,
+        "help": "Zoekt in naam, alias en e-mailadres. Leeg laten voor alle mailboxen.",
+        "placeholder": "bijv. info"
+      },
+      {
+        "name": "MailboxType",
+        "type": "choice",
+        "label": "Soort mailbox",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle"
+          },
+          {
+            "value": "UserMailbox",
+            "label": "Gebruiker"
+          },
+          {
+            "value": "SharedMailbox",
+            "label": "Gedeeld"
+          },
+          {
+            "value": "RoomMailbox",
+            "label": "Ruimte"
+          },
+          {
+            "value": "EquipmentMailbox",
+            "label": "Apparatuur"
+          }
+        ],
+        "default": "All"
+      },
+      {
+        "name": "IncludeSize",
+        "type": "bool",
+        "label": "Grootte en aantal items ophalen",
+        "required": false,
+        "help": "Een extra opvraging per mailbox; duurt bij veel mailboxen enkele minuten.",
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "DisplayName",
+        "PrimarySmtpAddress",
+        "Type",
+        "SizeGB",
+        "Archive",
+        "LitigationHold",
+        "ForwardingTo",
+        "HiddenFromGal"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 45,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.permissions.add": {
+    "id": "exo.mailboxes.permissions.add",
+    "name": "Mailboxrechten toevoegen",
+    "description": "Geeft gebruikers Volledige toegang, Verzenden als of Verzenden namens op een mailbox. Bestaande rechten worden overgeslagen.",
+    "product": "Exchange",
+    "category": "Mailboxen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": true,
+        "placeholder": "info@contoso.nl"
+      },
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of e-mailadres per regel, maximaal 100.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "Rights",
+        "type": "choice",
+        "label": "Rechten",
+        "required": false,
+        "choices": [
+          {
+            "value": "FullAccess",
+            "label": "Volledige toegang"
+          },
+          {
+            "value": "SendAs",
+            "label": "Verzenden als"
+          },
+          {
+            "value": "Both",
+            "label": "Volledige toegang en Verzenden als"
+          },
+          {
+            "value": "SendOnBehalf",
+            "label": "Verzenden namens"
+          }
+        ],
+        "default": "FullAccess"
+      },
+      {
+        "name": "AutoMapping",
+        "type": "bool",
+        "label": "Automatisch tonen in Outlook",
+        "required": false,
+        "help": "Alleen bij Volledige toegang.",
+        "default": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "User",
+        "Mailbox",
+        "Right",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.permissions.list": {
+    "id": "exo.mailboxes.permissions.list",
+    "name": "Mailboxrechten",
+    "description": "Wie heeft Volledige toegang, Verzenden als of Verzenden namens op een mailbox, of op alle gedeelde mailboxen.",
+    "product": "Exchange",
+    "category": "Mailboxen",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": false,
+        "help": "Leeg laten voor alle gedeelde mailboxen.",
+        "placeholder": "Leeg = alle gedeelde mailboxen"
+      },
+      {
+        "name": "User",
+        "type": "user-picker",
+        "label": "Alleen rechten van",
+        "required": false,
+        "help": "Toont alleen de rechten van deze gebruiker.",
+        "placeholder": "Zoek een gebruiker"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Mailbox",
+        "MailboxType",
+        "User",
+        "Right"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 45,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.mailboxes.permissions.remove": {
+    "id": "exo.mailboxes.permissions.remove",
+    "name": "Mailboxrechten verwijderen",
+    "description": "Haalt Volledige toegang, Verzenden als en/of Verzenden namens van gebruikers op een mailbox weg.",
+    "product": "Exchange",
+    "category": "Mailboxen",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "Mailbox",
+        "type": "user-picker",
+        "label": "Mailbox",
+        "required": true,
+        "placeholder": "info@contoso.nl"
+      },
+      {
+        "name": "Users",
+        "type": "user-list",
+        "label": "Gebruikers",
+        "required": true,
+        "help": "Eén UPN of e-mailadres per regel, maximaal 100.",
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "Rights",
+        "type": "choice",
+        "label": "Rechten",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle rechten"
+          },
+          {
+            "value": "FullAccess",
+            "label": "Volledige toegang"
+          },
+          {
+            "value": "SendAs",
+            "label": "Verzenden als"
+          },
+          {
+            "value": "SendOnBehalf",
+            "label": "Verzenden namens"
+          }
+        ],
+        "default": "All"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "User",
+        "Mailbox",
+        "Right",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "exo.messagetrace": {
+    "id": "exo.messagetrace",
+    "name": "Message trace",
+    "description": "Zoekt verzonden en ontvangen mail van de afgelopen 10 dagen op afzender, ontvanger, onderwerp en status.",
+    "product": "Exchange",
+    "category": "Mailverkeer",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "SenderAddress",
+        "type": "string",
+        "label": "Afzender",
+        "required": false,
+        "placeholder": "jan@contoso.nl"
+      },
+      {
+        "name": "RecipientAddress",
+        "type": "string",
+        "label": "Ontvanger",
+        "required": false,
+        "placeholder": "klant@voorbeeld.nl"
+      },
+      {
+        "name": "Subject",
+        "type": "string",
+        "label": "Onderwerp bevat",
+        "required": false
+      },
+      {
+        "name": "Days",
+        "type": "int",
+        "label": "Aantal dagen terug",
+        "required": false,
+        "min": 1,
+        "max": 10,
+        "default": 2
+      },
+      {
+        "name": "Status",
+        "type": "choice",
+        "label": "Status",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle"
+          },
+          {
+            "value": "Delivered",
+            "label": "Afgeleverd"
+          },
+          {
+            "value": "Failed",
+            "label": "Mislukt"
+          },
+          {
+            "value": "Pending",
+            "label": "In behandeling"
+          },
+          {
+            "value": "Quarantined",
+            "label": "In quarantaine"
+          },
+          {
+            "value": "FilteredAsSpam",
+            "label": "Als spam gefilterd"
+          }
+        ],
+        "default": "All"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Received",
+        "Sender",
+        "Recipient",
+        "Subject",
+        "Status"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 15,
+    "icon": null,
+    "Warnings": []
+  },
+  "intune.apps.list": {
+    "id": "intune.apps.list",
+    "name": "Apps",
+    "description": "Apps in Intune met soort, versie, uitgever en toewijzingen. Standaard alleen Win32-apps.",
+    "product": "Intune",
+    "category": "Apps",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "DeviceManagementApps.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Kind",
+        "type": "choice",
+        "label": "Soort",
+        "required": false,
+        "choices": [
+          {
+            "value": "win32",
+            "label": "Win32-apps"
+          },
+          {
+            "value": "all",
+            "label": "Alle apps"
+          }
+        ],
+        "default": "win32"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Name",
+        "Version",
+        "Publisher",
+        "Type",
+        "Assignments",
+        "Created",
+        "Modified"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 20,
+    "icon": null,
+    "Warnings": []
+  },
+  "intune.devices.action": {
+    "id": "intune.devices.action",
+    "name": "Apparaat synchroniseren of herstarten",
+    "description": "Laat Intune-apparaten nu synchroniseren of op afstand herstarten.",
+    "product": "Intune",
+    "category": "Apparaten",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "DeviceManagementManagedDevices.PrivilegedOperations.All"
+    ],
+    "parameters": [
+      {
+        "name": "Devices",
+        "type": "multiline",
+        "label": "Apparaten",
+        "required": true,
+        "help": "Apparaatnaam, Intune-ID of Entra-apparaat-ID: één per regel, maximaal 100.",
+        "placeholder": "LAPTOP-0123\nDESKTOP-0456"
+      },
+      {
+        "name": "Action",
+        "type": "choice",
+        "label": "Wat",
+        "required": false,
+        "choices": [
+          {
+            "value": "Sync",
+            "label": "Synchroniseren"
+          },
+          {
+            "value": "Reboot",
+            "label": "Nu herstarten"
+          }
+        ],
+        "default": "Sync"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Device",
+        "User",
+        "OperatingSystem",
+        "LastSync",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 20,
+    "icon": null,
+    "Warnings": []
+  },
+  "intune.devices.list": {
+    "id": "intune.devices.list",
+    "name": "Apparaten",
+    "description": "Alle Intune-apparaten met besturingssysteem, compliance, eigenaar en laatste synchronisatie.",
+    "product": "Intune",
+    "category": "Inventarisatie",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "DeviceManagementManagedDevices.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "OperatingSystem",
+        "type": "choice",
+        "label": "Besturingssysteem",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle"
+          },
+          {
+            "value": "Windows",
+            "label": "Windows"
+          },
+          {
+            "value": "iOS",
+            "label": "iOS / iPadOS"
+          },
+          {
+            "value": "Android",
+            "label": "Android"
+          },
+          {
+            "value": "macOS",
+            "label": "macOS"
+          }
+        ],
+        "default": "All"
+      },
+      {
+        "name": "Compliance",
+        "type": "choice",
+        "label": "Compliance",
+        "required": false,
+        "choices": [
+          {
+            "value": "All",
+            "label": "Alle"
+          },
+          {
+            "value": "compliant",
+            "label": "Compliant"
+          },
+          {
+            "value": "noncompliant",
+            "label": "Niet compliant"
+          },
+          {
+            "value": "other",
+            "label": "Overig (onbekend, in respijt, fout)"
+          }
+        ],
+        "default": "All"
+      },
+      {
+        "name": "NotSyncedDays",
+        "type": "int",
+        "label": "Niet gesynchroniseerd in (dagen)",
+        "required": false,
+        "help": "0 = alle apparaten. Bijvoorbeeld 30 voor apparaten die al een maand niet gezien zijn.",
+        "min": 0,
+        "max": 3650,
+        "default": 0
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "DeviceName",
+        "User",
+        "OperatingSystem",
+        "OsVersion",
+        "Compliance",
+        "LastSync",
+        "DaysSinceSync",
+        "Ownership",
+        "Encrypted"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 30,
+    "icon": null,
+    "Warnings": []
+  },
+  "intune.devices.retire": {
+    "id": "intune.devices.retire",
+    "name": "Apparaat buiten gebruik stellen of wissen",
+    "description": "Haalt bedrijfsgegevens van een apparaat (buiten gebruik stellen) of zet het terug naar fabrieksinstellingen (wissen). Wissen is niet terug te draaien.",
+    "product": "Intune",
+    "category": "Apparaten",
+    "risk": "destructive",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "DeviceManagementManagedDevices.PrivilegedOperations.All"
+    ],
+    "parameters": [
+      {
+        "name": "Devices",
+        "type": "multiline",
+        "label": "Apparaten",
+        "required": true,
+        "help": "Apparaatnaam, Intune-ID of Entra-apparaat-ID: één per regel, maximaal 25.",
+        "placeholder": "LAPTOP-0123"
+      },
+      {
+        "name": "Action",
+        "type": "choice",
+        "label": "Wat",
+        "required": false,
+        "choices": [
+          {
+            "value": "Retire",
+            "label": "Buiten gebruik stellen (alleen bedrijfsgegevens weg)"
+          },
+          {
+            "value": "Wipe",
+            "label": "Wissen (fabrieksinstellingen)"
+          }
+        ],
+        "default": "Retire"
+      },
+      {
+        "name": "KeepEnrollmentData",
+        "type": "bool",
+        "label": "Bij wissen: Autopilot- en inschrijvingsgegevens behouden",
+        "required": false,
+        "help": "Alleen Windows. Het apparaat schrijft zich na het wissen weer in.",
+        "default": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Device",
+        "User",
+        "Ownership",
+        "OperatingSystem",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 20,
+    "icon": null,
+    "Warnings": []
+  },
+  "intune.packages.build": {
+    "id": "intune.packages.build",
+    "name": "Win32-pakket bouwen",
+    "description": "Maakt van een installer een .intunewin-pakket en zet het in de pakketbibliotheek. Bij een MSI en bij EXE's van Inno Setup, NSIS, WiX, Advanced Installer en InstallShield vult JorShell naam, versie, uitgever, stil installeren, verwijderen en detectie zelf in. Wijzigt niets in de tenant.",
+    "product": "Intune",
+    "category": "Apps",
+    "risk": "read",
+    "supportsWhatIf": false,
+    "services": [],
+    "optionalServices": [],
+    "graphScopes": [],
+    "parameters": [
+      {
+        "name": "SetupFile",
+        "type": "installer",
+        "label": "Installatiebestand",
+        "required": true,
+        "help": "Een MSI, EXE of script. De map waarin het staat gaat mee in het pakket (maximaal 30 GB).",
+        "placeholder": "D:\\Installers\\7-Zip\\7z2301-x64.msi"
+      },
+      {
+        "name": "SetupFileOnly",
+        "type": "bool",
+        "label": "Alleen het installatiebestand inpakken",
+        "required": false,
+        "help": "Laat de rest van de map weg. Handig voor een losse MSI of EXE, bijvoorbeeld uit Downloads.",
+        "default": false
+      },
+      {
+        "name": "DisplayName",
+        "type": "string",
+        "label": "Naam",
+        "required": false,
+        "help": "Naam in Intune en de Bedrijfsportal.",
+        "placeholder": "Automatisch uit het installatiebestand"
+      },
+      {
+        "name": "Version",
+        "type": "string",
+        "label": "Versie",
+        "required": false,
+        "placeholder": "Automatisch uit het installatiebestand"
+      },
+      {
+        "name": "Publisher",
+        "type": "string",
+        "label": "Uitgever",
+        "required": false,
+        "placeholder": "Automatisch uit het installatiebestand"
+      },
+      {
+        "name": "Description",
+        "type": "multiline",
+        "label": "Omschrijving",
+        "required": false,
+        "help": "Zichtbaar in de Bedrijfsportal. Leeg: de naam.",
+        "advanced": true
+      },
+      {
+        "name": "InstallCommand",
+        "type": "string",
+        "label": "Installatieopdracht",
+        "required": false,
+        "help": "Stil installeren, zonder vragen. Automatisch bij een MSI en bij EXE's van Inno Setup, NSIS, WiX, Advanced Installer en InstallShield.",
+        "placeholder": "Automatisch uit het installatiebestand"
+      },
+      {
+        "name": "UninstallCommand",
+        "type": "string",
+        "label": "Verwijderopdracht",
+        "required": false,
+        "help": "Automatisch bij een MSI (msiexec /x) en bij een herkende EXE: JorShell zoekt de app dan in de lijst met apps van Windows en verwijdert hem stil.",
+        "placeholder": "Automatisch uit het installatiebestand"
+      },
+      {
+        "name": "DetectionType",
+        "type": "choice",
+        "label": "Detectie",
+        "required": false,
+        "help": "Hoe Intune ziet dat de app geïnstalleerd is.",
+        "choices": [
+          {
+            "value": "auto",
+            "label": "Automatisch (productcode bij een MSI, lijst met apps bij een EXE)"
+          },
+          {
+            "value": "app",
+            "label": "App staat in de lijst met apps van Windows (naam en versie)"
+          },
+          {
+            "value": "file",
+            "label": "Bestand of map bestaat"
+          },
+          {
+            "value": "registry",
+            "label": "Registersleutel of -waarde bestaat"
+          }
+        ],
+        "default": "auto"
+      },
+      {
+        "name": "DetectionPath",
+        "type": "string",
+        "label": "Detectie: map of sleutel",
+        "required": false,
+        "help": "Bij bestand: de map. Bij register: de sleutel, bijvoorbeeld HKEY_LOCAL_MACHINE\\SOFTWARE\\7-Zip.",
+        "placeholder": "C:\\Program Files\\7-Zip"
+      },
+      {
+        "name": "DetectionName",
+        "type": "string",
+        "label": "Detectie: bestand of waarde",
+        "required": false,
+        "help": "Bij bestand: de bestands- of mapnaam. Bij register: de waardenaam (leeg: alleen de sleutel).",
+        "placeholder": "7z.exe"
+      },
+      {
+        "name": "Architecture",
+        "type": "choice",
+        "label": "Architectuur",
+        "required": false,
+        "advanced": true,
+        "choices": [
+          {
+            "value": "x64",
+            "label": "64-bit"
+          },
+          {
+            "value": "x86",
+            "label": "32-bit"
+          },
+          {
+            "value": "both",
+            "label": "32- en 64-bit"
+          }
+        ],
+        "default": "x64"
+      },
+      {
+        "name": "RunAs",
+        "type": "choice",
+        "label": "Installeren als",
+        "required": false,
+        "advanced": true,
+        "choices": [
+          {
+            "value": "system",
+            "label": "Systeem (voor alle gebruikers)"
+          },
+          {
+            "value": "user",
+            "label": "Gebruiker"
+          }
+        ],
+        "default": "system"
+      },
+      {
+        "name": "Replace",
+        "type": "bool",
+        "label": "Bestaand pakket met dezelfde naam en versie vervangen",
+        "required": false,
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Package",
+        "Name",
+        "Version",
+        "Publisher",
+        "Detection",
+        "SizeMB",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 60,
+    "icon": null,
+    "Warnings": []
+  },
+  "intune.packages.publish": {
+    "id": "intune.packages.publish",
+    "name": "Win32-app publiceren",
+    "description": "Zet een pakket uit de pakketbibliotheek als Win32-app in Intune, met detectieregel, en wijst het toe aan een groep, alle gebruikers of alle apparaten. Bestaat de app met deze versie al, dan wordt alleen de toewijzing gedaan.",
+    "product": "Intune",
+    "category": "Apps",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "DeviceManagementApps.ReadWrite.All",
+      "Group.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "Package",
+        "type": "package",
+        "label": "Pakket",
+        "required": true,
+        "help": "Maak een pakket met de actie Win32-pakket bouwen."
+      },
+      {
+        "name": "Intent",
+        "type": "choice",
+        "label": "Toewijzing",
+        "required": false,
+        "choices": [
+          {
+            "value": "none",
+            "label": "Niet toewijzen"
+          },
+          {
+            "value": "required",
+            "label": "Vereist: automatisch installeren"
+          },
+          {
+            "value": "available",
+            "label": "Beschikbaar in de Bedrijfsportal"
+          },
+          {
+            "value": "uninstall",
+            "label": "Verwijderen"
+          }
+        ],
+        "default": "required"
+      },
+      {
+        "name": "Target",
+        "type": "choice",
+        "label": "Voor",
+        "required": false,
+        "choices": [
+          {
+            "value": "group",
+            "label": "Een groep"
+          },
+          {
+            "value": "allUsers",
+            "label": "Alle gebruikers"
+          },
+          {
+            "value": "allDevices",
+            "label": "Alle apparaten"
+          }
+        ],
+        "default": "group"
+      },
+      {
+        "name": "Group",
+        "type": "group-picker",
+        "label": "Groep",
+        "required": false,
+        "help": "Alleen bij 'Een groep'. Gebruikers- of apparatengroep.",
+        "placeholder": "Zoek op naam of e-mailadres"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "App",
+        "Version",
+        "Step",
+        "Result"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 60,
+    "icon": null,
+    "Warnings": []
+  },
+  "workflow.compromised": {
+    "id": "workflow.compromised",
+    "name": "Gehackt account herstellen",
+    "description": "Legt eerst het bewijs vast (inboxregels, doorsturen, MFA-methodes, gemachtigden, apps, aanmeldingen) en zet het account dan veilig: blokkeren, wachtwoord resetten, sessies intrekken, MFA weg, extern doorsturen en verdachte regels uit, verzendblokkade eraf. Met incidentrapport.",
+    "product": "Entra ID",
+    "category": "Beveiligingsincident",
+    "risk": "destructive",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph",
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.ReadWrite.All",
+      "User.EnableDisableAccount.All",
+      "User.RevokeSessions.All",
+      "User-PasswordProfile.ReadWrite.All",
+      "UserAuthenticationMethod.ReadWrite.All",
+      "AuditLog.Read.All",
+      "Directory.Read.All",
+      "Application.Read.All"
+    ],
+    "parameters": [
+      {
+        "name": "User",
+        "type": "user-picker",
+        "label": "Gehackt account",
+        "required": true,
+        "placeholder": "Zoek op naam of e-mailadres"
+      },
+      {
+        "name": "Ticket",
+        "type": "string",
+        "label": "Ticketnummer",
+        "required": false,
+        "help": "Komt in de run, het auditlog en het incidentrapport.",
+        "placeholder": "Bijvoorbeeld INC-12345"
+      },
+      {
+        "name": "BlockSignIn",
+        "type": "bool",
+        "label": "Aanmelden blokkeren",
+        "required": false,
+        "help": "Houdt ook de medewerker buiten. Sta aanmelden weer toe zodra de medewerker het nieuwe wachtwoord heeft.",
+        "default": true
+      },
+      {
+        "name": "RemoveMfa",
+        "type": "bool",
+        "label": "MFA-methodes verwijderen",
+        "required": false,
+        "help": "Een aanvaller registreert vaak een eigen authenticator. De medewerker registreert opnieuw bij de volgende aanmelding.",
+        "default": true
+      },
+      {
+        "name": "DisableAllRules",
+        "type": "bool",
+        "label": "Alle inboxregels uitzetten",
+        "required": false,
+        "help": "Uit: alleen verdachte regels (extern doorsturen, mail verwijderen of verstoppen, een naam zonder letters). Uitgezette regels kun je later weer aanzetten.",
+        "default": false
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Stap",
+        "Onderdeel",
+        "Status",
+        "Details"
+      ]
+    },
+    "assessment": false,
+    "hybrid": true,
+    "timeoutMinutes": 30,
+    "icon": "shield-alert",
+    "Warnings": []
+  },
+  "workflow.offboarding": {
+    "id": "workflow.offboarding",
+    "name": "Offboarding medewerker",
+    "description": "Snapshot, aanmelden blokkeren, sessies intrekken, wachtwoord resetten, mailbox naar gedeeld voor de overnemer, extern doorsturen uit, OneDrive delen, overnemer eigenaar van groepen zonder eigenaar, uit groepen, licenties weg, apparaten, rapport. Hybride tenants: in on-prem AD.",
+    "product": "Workflows",
+    "category": "On- en offboarding",
+    "risk": "destructive",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph",
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.ReadWrite.All",
+      "User.EnableDisableAccount.All",
+      "User.RevokeSessions.All",
+      "User-PasswordProfile.ReadWrite.All",
+      "UserAuthenticationMethod.ReadWrite.All",
+      "Group.ReadWrite.All",
+      "GroupMember.ReadWrite.All",
+      "LicenseAssignment.ReadWrite.All",
+      "DeviceManagementManagedDevices.ReadWrite.All",
+      "DeviceManagementManagedDevices.PrivilegedOperations.All",
+      "Files.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "User",
+        "type": "user-picker",
+        "label": "Medewerker",
+        "required": true,
+        "placeholder": "Zoek op naam of e-mailadres"
+      },
+      {
+        "name": "Successor",
+        "type": "user-picker",
+        "label": "Overnemer",
+        "required": false,
+        "help": "Krijgt toegang tot de mailbox en de OneDrive, en eventueel de doorgestuurde mail.",
+        "placeholder": "Leeg = de manager van de medewerker"
+      },
+      {
+        "name": "Ticket",
+        "type": "string",
+        "label": "Ticketnummer",
+        "required": false,
+        "help": "Komt in de run, het auditlog en het rapport.",
+        "placeholder": "Bijvoorbeeld INC-12345"
+      },
+      {
+        "name": "RequestedBy",
+        "type": "string",
+        "label": "Aanvrager",
+        "required": false,
+        "placeholder": "Bijvoorbeeld HR of de manager"
+      },
+      {
+        "name": "LastWorkingDay",
+        "type": "date",
+        "label": "Laatste werkdag",
+        "required": false,
+        "help": "Voor het dossier en het rapport. Nodig om de offboarding in te plannen."
+      },
+      {
+        "name": "ConvertMailbox",
+        "type": "bool",
+        "label": "Mailbox omzetten naar gedeeld",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "HideFromAddressList",
+        "type": "bool",
+        "label": "Verbergen in de adreslijst",
+        "required": false,
+        "help": "Mail aan dit adres komt nog wel aan.",
+        "default": false
+      },
+      {
+        "name": "RemoveMfa",
+        "type": "bool",
+        "label": "MFA-methodes verwijderen",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "AutoReply",
+        "type": "multiline",
+        "label": "Automatisch antwoord",
+        "required": false,
+        "help": "Voor interne en externe afzenders.",
+        "placeholder": "Leeg = geen automatisch antwoord"
+      },
+      {
+        "name": "ForwardMail",
+        "type": "bool",
+        "label": "Mail doorsturen naar overnemer",
+        "required": false,
+        "default": false
+      },
+      {
+        "name": "CancelMeetings",
+        "type": "bool",
+        "label": "Vergaderingen annuleren",
+        "required": false,
+        "help": "Annuleert de vergaderingen die de medewerker organiseert; de deelnemers krijgen een annulering.",
+        "default": false
+      },
+      {
+        "name": "ShareOneDrive",
+        "type": "bool",
+        "label": "OneDrive delen met overnemer",
+        "required": false,
+        "default": true
+      },
+      {
+        "name": "TransferOwnership",
+        "type": "bool",
+        "label": "Overnemer eigenaar maken van groepen en Teams",
+        "required": false,
+        "help": "Alleen waar de medewerker de enige eigenaar is.",
+        "default": true
+      },
+      {
+        "name": "DeviceAction",
+        "type": "choice",
+        "label": "Intune-apparaten",
+        "required": false,
+        "help": "Wissen zet een bedrijfsapparaat terug naar de fabrieksinstellingen en is niet terug te draaien. Privé-apparaten worden nooit gewist, alleen buiten gebruik gesteld.",
+        "choices": [
+          {
+            "value": "none",
+            "label": "Niets doen"
+          },
+          {
+            "value": "retire",
+            "label": "Buiten gebruik stellen (bedrijfsgegevens verwijderen)"
+          },
+          {
+            "value": "wipe",
+            "label": "Wissen (fabrieksinstellingen, alleen bedrijfsapparaten)"
+          }
+        ],
+        "default": "none"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Stap",
+        "Onderdeel",
+        "Status",
+        "Details"
+      ]
+    },
+    "assessment": false,
+    "hybrid": true,
+    "timeoutMinutes": 60,
+    "icon": null,
+    "Warnings": []
+  },
+  "workflow.onboarding": {
+    "id": "workflow.onboarding",
+    "name": "Onboarding nieuwe medewerker",
+    "description": "Maakt een account met tijdelijk wachtwoord of toegangspas vanaf de startdatum, zet attributen en manager, licenties, groepen, Teams, distributielijsten en gedeelde mailboxen volgens het functieprofiel, en een welkomstbrief. Hybride tenants: in on-prem AD.",
+    "product": "Workflows",
+    "category": "On- en offboarding",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph",
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "User.ReadWrite.All",
+      "GroupMember.ReadWrite.All",
+      "Domain.Read.All",
+      "LicenseAssignment.ReadWrite.All",
+      "UserAuthenticationMethod.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "FirstName",
+        "type": "string",
+        "label": "Voornaam",
+        "required": true
+      },
+      {
+        "name": "LastName",
+        "type": "string",
+        "label": "Achternaam",
+        "required": true,
+        "help": "Met tussenvoegsel, bijvoorbeeld 'de Vries'."
+      },
+      {
+        "name": "RoleTemplate",
+        "type": "role-template",
+        "label": "Functieprofiel",
+        "required": true,
+        "help": "Uit config/roletemplates.json: bepaalt groepen (en licenties via groepen), Teams, distributielijsten en gedeelde mailboxen."
+      },
+      {
+        "name": "Domain",
+        "type": "string",
+        "label": "Domein",
+        "required": false,
+        "placeholder": "Leeg = het primaire domein van de tenant"
+      },
+      {
+        "name": "Department",
+        "type": "string",
+        "label": "Afdeling",
+        "required": false,
+        "placeholder": "Leeg = de afdeling uit het functieprofiel"
+      },
+      {
+        "name": "JobTitle",
+        "type": "string",
+        "label": "Functie",
+        "required": false,
+        "placeholder": "Leeg = de functie uit het functieprofiel"
+      },
+      {
+        "name": "Manager",
+        "type": "user-picker",
+        "label": "Manager",
+        "required": false,
+        "placeholder": "Zoek op naam of e-mailadres"
+      },
+      {
+        "name": "StartDate",
+        "type": "date",
+        "label": "Startdatum",
+        "required": false
+      },
+      {
+        "name": "SignInMethod",
+        "type": "choice",
+        "label": "Eerste aanmelding",
+        "required": false,
+        "help": "Met een toegangspas kent niemand een wachtwoord en stelt de medewerker op dag 1 MFA in. Voor aanmelden op een domein-pc (hybride) is toch een wachtwoord nodig.",
+        "choices": [
+          {
+            "value": "password",
+            "label": "Tijdelijk wachtwoord"
+          },
+          {
+            "value": "tap",
+            "label": "Tijdelijke toegangspas (vanaf 07:00 op de startdatum)"
+          }
+        ],
+        "default": "password"
+      },
+      {
+        "name": "Ticket",
+        "type": "string",
+        "label": "Ticketnummer",
+        "required": false,
+        "help": "Komt in de run en het auditlog.",
+        "placeholder": "Bijvoorbeeld INC-12345"
+      },
+      {
+        "name": "RequestedBy",
+        "type": "string",
+        "label": "Aanvrager",
+        "required": false,
+        "placeholder": "Bijvoorbeeld HR of de manager"
+      },
+      {
+        "name": "MobilePhone",
+        "type": "string",
+        "label": "Mobiel nummer",
+        "required": false,
+        "placeholder": "+31 6 12345678"
+      },
+      {
+        "name": "OfficeLocation",
+        "type": "string",
+        "label": "Kantoorlocatie",
+        "required": false,
+        "placeholder": "Bijvoorbeeld Utrecht"
+      },
+      {
+        "name": "EmployeeId",
+        "type": "string",
+        "label": "Personeelsnummer",
+        "required": false
+      },
+      {
+        "name": "UserPrincipalName",
+        "type": "string",
+        "label": "Eigen UPN",
+        "required": false,
+        "help": "Alleen als de automatische UPN niet past. Bestaat het adres al, dan stopt de workflow.",
+        "placeholder": "Leeg = automatisch (voornaam.achternaam@domein)"
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Stap",
+        "Onderdeel",
+        "Status",
+        "Details"
+      ]
+    },
+    "assessment": false,
+    "hybrid": true,
+    "timeoutMinutes": 45,
+    "icon": null,
+    "Warnings": []
+  },
+  "workflow.onboarding.complete": {
+    "id": "workflow.onboarding.complete",
+    "name": "Onboarding afronden",
+    "description": "Voor een onboarding waarvan de mailbox nog niet klaar was: voegt de medewerker alsnog toe aan de groepen, Teams, distributielijsten en gedeelde mailboxen van het functieprofiel. Wat al in orde is, wordt overgeslagen.",
+    "product": "Workflows",
+    "category": "On- en offboarding",
+    "risk": "change",
+    "supportsWhatIf": true,
+    "services": [
+      "Graph",
+      "Exchange"
+    ],
+    "optionalServices": [],
+    "graphScopes": [
+      "GroupMember.ReadWrite.All"
+    ],
+    "parameters": [
+      {
+        "name": "User",
+        "type": "user-picker",
+        "label": "Medewerker",
+        "required": true,
+        "placeholder": "Zoek op naam of e-mailadres"
+      },
+      {
+        "name": "RoleTemplate",
+        "type": "role-template",
+        "label": "Functieprofiel",
+        "required": true
+      }
+    ],
+    "output": {
+      "type": "table",
+      "defaultColumns": [
+        "Stap",
+        "Onderdeel",
+        "Status",
+        "Details"
+      ]
+    },
+    "assessment": false,
+    "hybrid": false,
+    "timeoutMinutes": 45,
+    "icon": null,
+    "Warnings": []
+  }
+}
