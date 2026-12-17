@@ -104,3 +104,48 @@ Vanuit de repository, met PowerShell 7.4+ en Node.js 20.19+ of 22.12+:
 ```
 
 Het script controleert de modules, bouwt de frontend en opent JorShell op `http://127.0.0.1:8765`.
+
+### Tests
+
+```powershell
+.\tests\Invoke-JorQualityCheck.ps1
+```
+
+PSScriptAnalyzer en alle Pester-tests. Daar horen ook de vangnettests bij:
+
+- de API-contracten van alle routes (`tests/contracts/api.json`);
+- de consolecommando's (`tests/contracts/console-commands.json`);
+- het protocol met het runproces (`tests/contracts/runner.json`);
+- de bestanden van 0.26 (`tests/fixtures/0.26`).
+
+Verandert een contract bewust, zet dan `$env:JORSHELL_UPDATE_CONTRACTS = '1'`, draai de test
+opnieuw en bekijk de diff.
+
+In `frontend/`:
+
+```powershell
+npm run lint; npm run format:check; npm run typecheck; npm test
+npm run build; npm run e2e
+```
+
+`npm run e2e` draait de kernflows in Edge tegen de echte server, op een verse testomgeving in
+`tests/out/e2e`. Het gebruikt de gebouwde `dist`, dus bouw eerst.
+
+De opstarttijd meet je met `.\tests\Measure-JorStartup.ps1`.
+
+### Kanalen en releasen
+
+Zie [docs/adr/0001-releasekanalen.md](docs/adr/0001-releasekanalen.md).
+
+- **Let op:** een push naar `main` met een nieuwe `ModuleVersion` (in
+  `src/JorShell.Core/JorShell.Core.psd1`) maakt een **bètaversie** (GitHub-prerelease). Alleen
+  installaties op het kanaal Bèta krijgen die.
+- Een nieuwe versie op `stable` wordt een stabiele release. Dat is voor hotfixes; pas ze daarna
+  ook toe op `main` (cherry-pick).
+- Promoveren van bèta naar stabiel bouwt niets opnieuw:
+  `gh release edit v<versie> --prerelease=false --latest`.
+- Versies zijn uniek over beide kanalen. De bètalijn loopt een minor voor, bijvoorbeeld stabiel
+  0.26.x en bèta 0.27.x.
+- Feature flags (nieuwe werkruimtes) volgen het kanaal: een ontwikkelcheckout telt als bèta. Per
+  flag kun je dat overschrijven in `config/jorshell.json`, bijvoorbeeld
+  `{ "features": { "naam": true } }`. Zie [docs/adr/0003-feature-flags.md](docs/adr/0003-feature-flags.md).

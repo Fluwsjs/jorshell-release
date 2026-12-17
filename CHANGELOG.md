@@ -3,6 +3,15 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.27.0
+
+- Updatekanaal: in het gebruikersmenu rechtsboven kies je **Stabiel** of **Bèta**. Met Bèta krijg
+  je nieuwe versies eerder, om te testen. Ga je terug naar Stabiel, dan blijf je op je versie tot
+  er een hogere stabiele versie is; JorShell zet niets terug.
+- Achter de schermen: veel meer automatische tests, zodat een update niets stukmaakt. Ze
+  controleren alle API-routes, de bestanden van 0.26 en de belangrijkste schermen in Edge.
+  Bestaande instellingen en gegevens werken zonder iets te doen.
+
 ## 0.26.0
 
 - Nieuw opstartscherm: het blauwe JorShell-logo in het midden, de stap waar het starten is

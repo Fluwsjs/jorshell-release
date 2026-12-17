@@ -1,6 +1,6 @@
 # JorShell Platform: status
 
-Laatst bijgewerkt: 2026-12-13 (sessie 1).
+Laatst bijgewerkt: 2026-12-17 (sessie 2).
 
 ## Begin hier (elke nieuwe sessie)
 
@@ -12,16 +12,64 @@ Laatst bijgewerkt: 2026-12-13 (sessie 1).
 
 ## Huidige fase
 
-**Fase 0: Vangnet.** Het plan is ingediend; **we wachten op akkoord van Jordy**.
+**Fase 0: Vangnet, gebouwd. We wachten op akkoord van Jordy** om fase 0 te mergen en aan fase 1
+te beginnen. Akkoord op het plan: 2026-12-13 ("Akkoord, volg je advies").
 
-- Branch: `platform/fase-0-vangnet`, lokaal aangemaakt van `main` @ `4099084` (= tag `v0.26.0`).
-  Nog niet gepusht.
-- Er is nog geen code gewijzigd. Alleen `docs/plans/` is nieuw, en de master prompt is van de root
-  naar `docs/plans/` verplaatst. Er is nog niets gecommit.
-- In de werkmap staat werk dat nog niet af is en niet bij dit traject hoort: de
-  Configuratie-back-up. Dat zijn `actions/config.backup.run/`, `actions/_config/`,
-  `tests/JorShell.ConfigBackup.Tests.ps1` en wijzigingen in `README.md`, `products.ts` en
-  `JorActionManifest.ps1`. Wat ermee moet gebeuren is vraag 1.
+- **Branch `platform/fase-0-vangnet`**, lokaal, niet gepusht en niet gemerged. Hij staat op
+  `main` @ `4099084` (= `v0.26.0`) plus de commits van fase 0.
+- **Branch `stable`** staat op origin, op `4099084` (`v0.26.0`). De workflow daar is die van 0.26:
+  alleen tests, geen release. **De eerste hotfix op `stable` moet de ci-commit `8ba84f9`
+  cherry-picken**, anders publiceert `stable` niets.
+- **Configuratie-back-up (werk in uitvoering)** staat op een eigen branch,
+  `feature/config-backup` (`21c9712`, vanaf `main`). Hij hoort niet bij dit traject.
+- **Branch `ui-redesign`** is op 14-12 in deze map gemaakt, vanaf de fase-0-branch, met drie
+  docs-commits (`docs/ui-redesign/`). Dat is een apart traject. Deze sessie zette de map terug op
+  `platform/fase-0-vangnet`; `ui-redesign` is ongewijzigd. Let op: dat traject begon vóór de
+  laatste fase-0-commits.
+- **Geen versie verhoogd, niets uitgebracht.** De eerste bèta (0.27.0) brengt alleen Jordy uit,
+  op zijn uitdrukkelijke opdracht. CHANGELOG heeft al een kopje `## 0.27.0`.
+
+### Wat fase 0 opleverde
+
+| Onderdeel | Waar |
+|---|---|
+| Testserver als gedeelde helper | `tests/support/JorTestServer.ps1` |
+| API-contract van alle 47 routes, plus geheimen-zoektest | `tests/JorShell.Contract.Tests.ps1`, `tests/contracts/api.json` |
+| Contract van alle consolecommando's | `tests/contracts/console-commands.json` |
+| Protocol met het runproces | `tests/JorShell.Runner.Tests.ps1`, `tests/contracts/runner.json` |
+| Gouden bestanden van 0.26 en een leestest | `tests/fixtures/0.26`, `tests/JorShell.Formats.Tests.ps1` |
+| Extra test previewbinding (andere tenant) | `tests/JorShell.Actions.Tests.ps1` |
+| Oxlint, Prettier, Vitest (15 tests) | `frontend/.oxlintrc.json`, `.prettierrc.json`, `src/**/*.test.ts` |
+| Playwright, 5 kernflows in Edge | `frontend/e2e`, `tests/support/Start-JorE2EServer.ps1` |
+| Feature flags (ADR 0003) | `Private/JorFeature.ps1`, `Test-JorFeature`, `/api/session` → `features`, `useFeature` |
+| Bètakanaal (ADR 0001) | `Get-JorLatestRelease -Channel`, `Set-JorUpdateChannel`, `PUT /api/update/channel`, gebruikersmenu |
+| CI: kanalen per branch, gepinde actions, frontend- en e2e-stappen | `.github/workflows/release.yml` |
+
+**Bestaand gedrag dat veranderde** (vooraf gemeld in het plan):
+
+- `/api/session` en `GET /api/update` hebben nieuwe velden. Dat is additief.
+- Een push naar `main` met een nieuwe versie wordt een bèta (prerelease), geen stabiele release
+  meer. Dit staat in de README.
+- `jorshell.json` mag `updates.channel` en `features` bevatten. Een ongeldige waarde geeft bij het
+  starten een duidelijke fout; een config van 0.26 werkt ongewijzigd (getest).
+- De testseed gebruikt nu de echte assessment van 0.26. Zo legt `api.json` de volledige
+  assessmentvorm vast.
+
+### Wat Jordy zelf moet testen
+
+Dit kan ik niet zelf testen, want het vraagt een echte tenant of een geïnstalleerde release:
+
+1. **Echte tenant aanmelden:** in JorShell vanuit de repository een eigen tenant kiezen en
+   aanmelden met je beheerdersaccount. De pil rechtsboven wordt *Verbonden*.
+2. **Leesactie en export:** *Alle acties* → *Gebruikers* (`entra.users.list`) → Uitvoeren. Daarna
+   de export als CSV en als Excel. Beide bestanden openen.
+3. **Wijzigende actie op een testtenant:** bijvoorbeeld *Groepsleden toevoegen* met een testgroep.
+   Preview, controleren, uitvoeren. Daarna in het *Auditlog* één preview- en één uitvoerregel.
+4. **Assessment openen** van een echte tenant: score, top 10, een bevinding openen.
+5. **Onboarding-preview** met een functieprofiel: de geplande stappen kloppen met het profiel.
+6. **Na de eerste bèta (0.27.0)**, op de geïnstalleerde 0.25/0.26: die moet **geen** update zien.
+   Zet je in 0.27 het kanaal op Bèta, dan staat `updates.channel` in
+   `%LOCALAPPDATA%\JorShell\config\jorshell.json`, met een `.bak` ernaast.
 
 ## Uitgangssituatie (gecontroleerd 2026-12-13)
 
@@ -56,8 +104,7 @@ Wat verder opviel en meetelt voor het plan:
 
 ## Opstarttijden
 
-**Methode:** het script in `tests/Measure-JorStartup.ps1` (komt in de eerste commit van fase 0; nu
-nog in de scratchpad van sessie 1). Het meet het volgende:
+**Methode:** `.\tests\Measure-JorStartup.ps1 -Runs 3`. Het meet het volgende:
 
 - Het start `pwsh -NoProfile -File Start-JorShell.ps1 -NoBrowser -SkipBuild` op een **kopie** van
   `config/` en `data/` (zonder `data/browser`), via `JORSHELL_CONFIG_PATH` en `JORSHELL_DATA_PATH`.
@@ -71,6 +118,9 @@ nog in de scratchpad van sessie 1). Het meet het volgende:
 | Fase | Datum | Koud server / UI-data (mediaan) | Warm server / UI-data (mediaan) | Opmerking |
 |---|---|---|---|---|
 | Nulmeting (0.26.0 + werkmap) | 2026-12-13 | **18,99 s / 19,83 s** | **18,49 s / 19,19 s** | 3× elk; ruw: koud 19,66/18,99/18,65 s, warm 18,49/18,62/18,45 s (server) |
+| Na fase 0 | 2026-12-17 | **18,07 s / 18,49 s** | **18,44 s / 18,85 s** | 3× elk; ruw: koud 18,00/18,07/18,38 s, warm 18,44/18,16/18,51 s (server). Geen toename. |
+
+De JS-bundel is na fase 0 572,6 kB (was 571 kB), door de keuze van het updatekanaal.
 
 **Waar de tijd zit** (losse meting, zelfde machine):
 
@@ -86,53 +136,62 @@ nog in de scratchpad van sessie 1). Het meet het volgende:
 
 ## Besluiten
 
-Voorgesteld in het plan van fase 0; **nog niet goedgekeurd**. Na akkoord worden het ADR's in
-`docs/adr/`.
+Goedgekeurd op 2026-12-13. D-001 t/m D-003 en D-006 staan als ADR in `docs/adr/`.
 
-| # | Besluit (voorstel) | Waarom | Rol |
+| # | Besluit | Waar | Rol |
 |---|---|---|---|
-| D-001 | `main` → bèta (GitHub pre-release), `stable` → hotfixes. Promoveren = de vlag pre-release eraf halen, dezelfde build. | Bestaande installaties zien geen pre-releases. Stabiel krijgt exact wat getest is. Geen kanaalveld in het ondertekende manifest nodig. | Release-engineer |
-| D-002 | Updatekanaal in `jorshell.json` → `updates.channel`. Het stabiele codepad blijft ongewijzigd. Geen downgrade bij terug naar stabiel. | Minimaal risico voor stabiele gebruikers. | Release-engineer, security |
-| D-003 | Feature flags volgen het *gekozen kanaal* (standaard per flag), met override in `jorshell.json` → `features`. | Promoveren met de vlag betekent dezelfde bytes in beide kanalen, dus de build kan het kanaal niet bepalen. | Architect |
-| D-004 | Karakterisering met de **echte server en fixture-data**. Alleen tenant-afhankelijke responses worden gemockt, en die mocks worden met de contract-snapshots vergeleken. | Test het echte contract; mocks kunnen niet ongemerkt afwijken. | QA |
-| D-005 | Playwright op de geïnstalleerde **Edge** (`channel: 'msedge'`). | Dezelfde engine als het JorShell-venster; er hoeft geen browser gedownload te worden. | QA, security |
-| D-006 | Migratie liefst additief. Breekt een formaat, dan formaatversie, back-up vooraf, weigeren bij een onbekend nieuwer formaat, en terugzetten bij rollback via de launcher. Mechanisme pas bij de eerste echte migratie. | Geen raamwerk zonder echte migratie. De launcher met de rollback-code komt met die release mee. | Architect, release |
+| D-001 | `main` → bèta (GitHub-prerelease), `stable` → stabiel en hotfixes. Promoveren = de vlag prerelease eraf halen, dezelfde build. | [ADR 0001](../adr/0001-releasekanalen.md) | Release-engineer |
+| D-002 | Updatekanaal in `jorshell.json` → `updates.channel`, standaard stable. Het stabiele codepad blijft ongewijzigd. Geen downgrade bij terug naar stabiel. | [ADR 0001](../adr/0001-releasekanalen.md) | Release-engineer, security |
+| D-003 | Feature flags volgen het gekozen kanaal (een ontwikkelcheckout telt als bèta), met een override in `jorshell.json` → `features`. | [ADR 0003](../adr/0003-feature-flags.md) | Architect |
+| D-004 | Karakterisering met de echte server en fixture-data. Alleen tenant-afhankelijke responses worden gemockt, en elke mock wordt met `api.json` vergeleken. | `frontend/e2e/support.ts` | QA |
+| D-005 | Playwright op de geïnstalleerde Edge (`channel: 'msedge'`). | `frontend/playwright.config.ts` | QA, security |
+| D-006 | Migratie liefst additief. Het mechanisme komt pas met de eerste echte migratie. | [ADR 0002](../adr/0002-migratiebeleid.md) | Architect, release |
+| D-007 | **Oxlint** in plaats van ESLint: `typescript-eslint` 8.75 ondersteunt TypeScript 7 niet (peer `<6.1.0`). Regels: correctness, React-hooks, jsx-a11y. | `frontend/.oxlintrc.json` | Frontend-engineer |
+| D-008 | Actions in CI gepind op de SHA van hun nieuwste **v4**-release, geen sprong naar v7/v8. Een majorupdate is een losse wijziging. | `.github/workflows/release.yml` | Release-engineer, security |
 
 ## Openstaand en vragen aan Jordy
 
-**Vragen fase 0** (zie ook het antwoord in de chat):
+**Uit fase 0:**
 
-1. Wat moet er gebeuren met het niet-gecommitte werk aan de Configuratie-back-up?
-2. Akkoord met het releasemodel D-001 (main = bèta)?
-3. Mag de branch `stable` naar origin, en wie publiceert de eerste bèta-release?
-4. Het migratiemechanisme nu bouwen, of bij de eerste echte migratie (D-006)?
-5. Als `typescript-eslint` niet met TypeScript 7 werkt: Oxlint, of ESLint met een losse
-   TypeScript 5.9 alleen voor lint?
+- **Lintwaarschuwingen die gedrag raken (31):** React-compilerregels (`set-state-in-effect` e.d.)
+  en 4× `exhaustive-deps`. Ze staan bewust als waarschuwing, zoals in het plan. Nu de e2e-tests
+  staan, kunnen ze per soort opgelost worden; daarna gaan ze naar `error` en krijgt
+  `npm run lint` de optie `--deny-warnings`.
+- **Splitter niet met het toetsenbord te bedienen** (WCAG 2.5.7, slepen). Staat als uitzondering
+  met reden in `Splitter.tsx`. Hoort bij de UI-fase.
+- **Workflowstappen in het contract:** de `step`-gegevens van workflow-events staan nog niet in
+  `api.json`, want geen fixture-actie stuurt ze. De onboarding-mock gebruikt daarom de stappen uit
+  de resultaatrijen. Een fixture-workflow met stappen erbij is een kleine aanvulling.
+- **Eén keer een wisselvallige Pester-test gezien:** 1 van 4 volledige runs had 1 mislukte test.
+  Hij kwam niet terug en ik weet niet welke het was. Komt hij terug, dan de naam noteren en
+  oplossen.
+- **Twee trajecten op één map:** `ui-redesign` en het platformtraject delen `C:\web\shell`. Eén
+  worktree per traject voorkomt dat het ene het andere van branch wisselt.
 
-**Voor latere fases**, om vóór fase 1 te beslissen:
+**Voor fase 1**, vóór de start te beslissen:
 
 - **Naamconflict "dossiers":** on/offboarding gebruikt het woord al. Voorstel: de ticketdossiers
   heten in de UI anders (bijvoorbeeld *Meldingen* of *Tickets*), of on/offboarding wordt
   hernoemd. API blijft `/api/cases/…`.
 - **Elevation per run:** een proces dat via UAC (`-Verb RunAs`) start, kan zijn stdout niet aan een
-  niet-verhoogde ouder doorgeven. Het runner-protocol heeft daarvoor een named pipe of een
-  bestandskanaal nodig. Dat is een ontwerppunt voor fase 1.
+  niet-verhoogde ouder doorgeven. Het runner-protocol (nu vastgelegd in `runner.json`) heeft
+  daarvoor een named pipe of een bestandskanaal nodig.
 - **SQLite:** PowerShell heeft geen ingebouwde SQLite. Het vraagt `Microsoft.Data.Sqlite` met een
-  native DLL (supply chain, ondertekening, grootte). Voor de advies-stap in fase 1 meeweg ik ook
-  JSONL met een index als alternatief.
-- **Wi-Fi via `netsh wlan`:** de uitvoer is per taal anders (Nederlandse Windows). Beter is de
-  Native Wifi API (`wlanapi.dll`). Te beslissen in fase 2.
-- **LICENSE:** de repo is openbaar zonder licentie (dus "alle rechten voorbehouden"). Dat is jouw
-  keuze; het valt buiten dit traject.
+  native DLL (supply chain, ondertekening, grootte). JSONL met een index is het alternatief.
+- **Routes van een uitgezette werkruimte:** niet registreren of 404 geven (ADR 0003).
+- **Wi-Fi via `netsh wlan`:** de uitvoer is per taal anders. Beter is de Native Wifi API
+  (`wlanapi.dll`). Te beslissen in fase 2.
+- **LICENSE:** de repo is openbaar zonder licentie. Dat is jouw keuze; het valt buiten dit traject.
 - **Startsnelheid:** de winst zit in minder runspaces of minder modulecode per runspace. Dat kan als
   losse verbetering.
 
 ## Volgende sessie: eerst doen
 
-- **Nog geen akkoord:** de antwoorden op de vragen hierboven verwerken in `FASE_0_PLAN.md` en
-  opnieuw voorleggen.
-- **Akkoord gegeven:**
-  1. Op `platform/fase-0-vangnet` beginnen met commit 1 uit het plan: docs, ADR's en het meetscript
-     `tests/Measure-JorStartup.ps1`. Het script staat in de scratchpad van sessie 1; als het weg is,
-     opnieuw schrijven volgens de methode hierboven.
-  2. Daarna de volgorde van commits in het plan aanhouden. Eerst de tests, dan de wijzigingen.
+- **Nog geen akkoord op fase 0:** de opmerkingen van Jordy verwerken op `platform/fase-0-vangnet`
+  en opnieuw opleveren.
+- **Akkoord op fase 0:**
+  1. `platform/fase-0-vangnet` naar `main` mergen. **Let op:** zonder versieverhoging maakt de
+     pipeline geen release (0.26.0 bestaat al). Verhoog `ModuleVersion` naar 0.27.0 alleen op
+     opdracht van Jordy; dat publiceert de eerste bèta.
+  2. Branch `platform/fase-1-platform` vanaf `main`, het plan van fase 1 schrijven (master prompt)
+     met de besluiten hierboven, en voorleggen.
