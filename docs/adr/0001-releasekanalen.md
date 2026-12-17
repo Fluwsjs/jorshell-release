@@ -1,6 +1,7 @@
 # 0001 — Releasekanalen: bèta en stabiel
 
-- Status: aangenomen (2026-12-13)
+- Status: **vervangen** (2026-12-17). Jordy wil geen bèta en geen promotiestap: elke nieuwe versie op `main` wordt meteen een release voor iedereen (`--latest`), zoals vóór fase 0. Het menu Updatekanaal is uit de app gehaald. De code voor `updates.channel` blijft, maar doet niets zolang niemand `beta` instelt. De branch `stable` is niet meer nodig.
+- Oorspronkelijke status: aangenomen (2026-12-13)
 - Rollen: release-engineer, security engineer
 
 ## Context

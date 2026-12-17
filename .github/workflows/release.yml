@@ -1,8 +1,6 @@
 # Tests every push. A version (ModuleVersion of JorShell.Core) that has no release yet is built,
 # signed and published as GitHub release v<version> (docs/adr/0001-releasekanalen.md):
-#   main   -> a prerelease: only installations on the beta channel offer it.
-#   stable -> a release marked latest: every installation offers it.
-# Promoting a beta to stable: gh release edit v<version> --prerelease=false --latest
+# on main, marked latest, so every installation offers it right away.
 # Actions are pinned to a commit; the comment names the release.
 name: Test en release
 
@@ -80,7 +78,7 @@ jobs:
 
   release:
     needs: test
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stable')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -115,9 +113,6 @@ jobs:
           $result = ./build/New-JorShellRelease.ps1 -OutputPath out -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA
           $notes = (Get-Content out/release-manifest.json -Raw | ConvertFrom-Json).notes
           $install = "## Installeren`n`nDownload **JorShell-Setup.cmd** hieronder en dubbelklik erop. Het regelt PowerShell 7 en installeert JorShell voor jouw account, zonder beheerdersrechten. Bestaande installaties werken zichzelf bij via de melding rechtsboven in JorShell."
-          if ($env:GITHUB_REF -eq 'refs/heads/main') {
-            $install = "## Betaversie`n`nAlleen installaties met het updatekanaal Beta (gebruikersmenu rechtsboven) krijgen deze versie. Nieuwe installaties krijgen altijd de nieuwste stabiele versie."
-          }
           "$install`n`n## Nieuw in deze versie`n`n$notes" | Set-Content out-notes.md
           $result | Format-List
 
@@ -128,8 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = '${{ steps.version.outputs.version }}'
-          # main: a prerelease, which /releases/latest never returns; stable: the latest release.
-          $kind = if ($env:GITHUB_REF -eq 'refs/heads/main') { @('--prerelease') } else { @('--latest') }
-          $title = if ($env:GITHUB_REF -eq 'refs/heads/main') { "JorShell $version (beta)" } else { "JorShell $version" }
+          $kind = @('--latest')
+          $title = "JorShell $version"
           gh release create "v$version" (Get-ChildItem out -File).FullName --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $title --notes-file out-notes.md @kind
           if ($LASTEXITCODE -ne 0) { throw 'gh release create is mislukt.' }
