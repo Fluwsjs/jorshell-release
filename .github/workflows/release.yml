@@ -1,5 +1,9 @@
-# Tests every push. On main, a version (ModuleVersion of JorShell.Core) that has no release yet
-# is built, signed and published as GitHub release v<version>; installed copies then offer it.
+# Tests every push. A version (ModuleVersion of JorShell.Core) that has no release yet is built,
+# signed and published as GitHub release v<version> (docs/adr/0001-releasekanalen.md):
+#   main   -> a prerelease: only installations on the beta channel offer it.
+#   stable -> a release marked latest: every installation offers it.
+# Promoting a beta to stable: gh release edit v<version> --prerelease=false --latest
+# Actions are pinned to a commit; the comment names the release.
 name: Test en release
 
 on:
@@ -15,9 +19,9 @@ jobs:
   test:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -28,6 +32,14 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
+
+      - name: Frontend controleren (lint, opmaak, types, unittests)
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test
 
       - name: Modules installeren
         shell: pwsh
@@ -43,7 +55,21 @@ jobs:
         shell: pwsh
         run: ./tests/Invoke-JorQualityCheck.ps1
 
-      - uses: actions/upload-artifact@v4
+      # The core flows in the installed Edge, against the real server (frontend/playwright.config.ts).
+      - name: End-to-end-tests
+        working-directory: frontend
+        run: npm run e2e
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: frontend-dist
           path: frontend/dist
@@ -51,14 +77,14 @@ jobs:
 
   release:
     needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/stable')
     runs-on: windows-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: frontend-dist
           path: frontend/dist
@@ -86,6 +112,9 @@ jobs:
           $result = ./build/New-JorShellRelease.ps1 -OutputPath out -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA
           $notes = (Get-Content out/release-manifest.json -Raw | ConvertFrom-Json).notes
           $install = "## Installeren`n`nDownload **JorShell-Setup.cmd** hieronder en dubbelklik erop. Het regelt PowerShell 7 en installeert JorShell voor jouw account, zonder beheerdersrechten. Bestaande installaties werken zichzelf bij via de melding rechtsboven in JorShell."
+          if ($env:GITHUB_REF -eq 'refs/heads/main') {
+            $install = "## Betaversie`n`nAlleen installaties met het updatekanaal Beta (gebruikersmenu rechtsboven) krijgen deze versie. Nieuwe installaties krijgen altijd de nieuwste stabiele versie."
+          }
           "$install`n`n## Nieuw in deze versie`n`n$notes" | Set-Content out-notes.md
           $result | Format-List
 
@@ -96,5 +125,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = '${{ steps.version.outputs.version }}'
-          gh release create "v$version" (Get-ChildItem out -File).FullName --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "JorShell $version" --notes-file out-notes.md
+          # main: a prerelease, which /releases/latest never returns; stable: the latest release.
+          $kind = if ($env:GITHUB_REF -eq 'refs/heads/main') { @('--prerelease') } else { @('--latest') }
+          $title = if ($env:GITHUB_REF -eq 'refs/heads/main') { "JorShell $version (beta)" } else { "JorShell $version" }
+          gh release create "v$version" (Get-ChildItem out -File).FullName --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $title --notes-file out-notes.md @kind
           if ($LASTEXITCODE -ne 0) { throw 'gh release create is mislukt.' }
