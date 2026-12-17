@@ -40,6 +40,7 @@ function Invoke-JorApiHandler {
         [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
             'ActionList', 'RunStart', 'RunList', 'RunningList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
             'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'PackagePick', 'PackageInspect', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'UpdateChannel', 'Restart',
+            'ToolList', 'ToolRunStart', 'ToolRunList', 'ToolRunGet', 'ToolRunResult', 'ToolRunExport', 'ToolRunCancel',
             'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove')]
         [string]
         $Name,
@@ -74,7 +75,18 @@ function Invoke-JorApiHandler {
         $Body
     )
 
-    if ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
+    # The Toolbox (/api/tools): only with its feature flag. Tool runs use the run handlers with the
+    # pseudo tenant '_local', which no tenant route accepts (the id check below refuses '_').
+    if ($Name -like 'Tool*') {
+        if (-not (Test-JorFeature -Name toolbox)) {
+            return New-JorApiResult -StatusCode 404 -Body @{ error = 'De Toolbox staat uit.'; code = 'feature-off' }
+        }
+        if ($Name -ne 'ToolList') {
+            $Id = '_local'
+            $Name = $Name -replace '^ToolRun', 'Run'
+        }
+    }
+    elseif ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
         'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview', 'ExpiringList',
         'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove' -and
         $Id -notmatch '^[a-zA-Z0-9-]{1,40}$') {
@@ -92,6 +104,7 @@ function Invoke-JorApiHandler {
     try {
         switch ($Name) {
             'TenantList' { Invoke-JorTenantListHandler }
+            'ToolList' { Invoke-JorToolListHandler }
             'TenantCreate' { Invoke-JorTenantSaveHandler -Body $Body }
             'TenantUpdate' { Invoke-JorTenantSaveHandler -Id $Id -Body $Body }
             'TenantRemove' { Invoke-JorTenantRemoveHandler -Id $Id -Body $Body }

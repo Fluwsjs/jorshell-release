@@ -25,7 +25,7 @@ function Get-JorRun {
     [OutputType('JorShell.RunRecord')]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$')]
+        [ValidatePattern('^(?:_local|[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9]))$')]
         [string]
         $Tenant,
 

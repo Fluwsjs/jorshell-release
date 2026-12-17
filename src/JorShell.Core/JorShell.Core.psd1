@@ -12,6 +12,7 @@
         'Get-JorConfig'
         'Test-JorFeature'
         'New-JorCheckResult'
+        'Assert-JorToolDestination'
         'Get-JorIdentity'
         'Write-JorLog'
         'Register-JorLogHandler'

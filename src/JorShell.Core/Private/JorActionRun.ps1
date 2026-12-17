@@ -396,21 +396,35 @@ function Resolve-JorActionRequest {
         $Parameters
     )
 
-    try {
-        $tenantProfile = Get-JorTenant -Id $Tenant -WarningAction SilentlyContinue
+    $local = $Tenant -ceq $script:JorLocalTenantId
+    if ($local) {
+        # Tools run on this computer, without a tenant; only with the Toolbox workspace switched on.
+        if (-not (Test-JorFeature -Name toolbox)) {
+            throw (New-JorRunError -Kind NotFound -Message 'De Toolbox staat uit (feature flag toolbox).')
+        }
+        $tenantProfile = Get-JorLocalProfile
     }
-    catch {
-        throw (New-JorRunError -Kind NotFound -Message $_.Exception.Message)
+    else {
+        try {
+            $tenantProfile = Get-JorTenant -Id $Tenant -WarningAction SilentlyContinue
+        }
+        catch {
+            throw (New-JorRunError -Kind NotFound -Message $_.Exception.Message)
+        }
     }
     if ($Action -notmatch '^[a-z0-9]+(\.[a-z0-9-]+){1,4}$') {
         throw (New-JorRunError -Kind Invalid -Message "Ongeldig actie-id '$Action'.")
     }
-    $manifest = Get-JorAction -Id $Action -IncludeInvalid -WarningAction SilentlyContinue | Select-Object -First 1
+    # A tenant runs actions, this computer runs tools: Get-JorAction finds only the right kind.
+    $manifest = Get-JorAction -Id $Action -IncludeInvalid -Kind $(if ($local) { 'tool' } else { 'action' }) -WarningAction SilentlyContinue | Select-Object -First 1
     if (-not $manifest) {
         throw (New-JorRunError -Kind NotFound -Message "Actie '$Action' bestaat niet.")
     }
     if (-not $manifest.Valid) {
         throw (New-JorRunError -Kind Conflict -Message "Actie '$Action' is ongeldig: $($manifest.Problems -join ' ')")
+    }
+    if ($local -and @($manifest.target | Where-Object { $_ -in 'local', 'network' }).Count -eq 0) {
+        throw (New-JorRunError -Kind Conflict -Message "'$($manifest.name)' werkt op een ander apparaat; dat komt in een latere versie.")
     }
     if ($manifest.product -eq 'AD' -and -not $tenantProfile.isHybrid) {
         throw (New-JorRunError -Kind Conflict -Message "$($tenantProfile.displayName) is geen hybride tenant: on-premises AD-acties zijn hier niet beschikbaar.")
@@ -505,6 +519,13 @@ function Invoke-JorActionCore {
         }
         Connect-JorTenant -Tenant $tenantProfile.id -Role $role -Service $services -OptionalService $optional -AccessToken $AccessToken -Account $Account
     }
+    if ($manifest.kind -eq 'tool') {
+        # Where the tool may connect: its own destinations, or only the targets the user filled in.
+        $targets = @($manifest.parameters | Where-Object { $_.type -in $script:JorTargetTypes -and $values.Contains($_.name) } | ForEach-Object { [string]$values[$_.name] })
+        $context | Add-Member -NotePropertyName Kind -NotePropertyValue 'tool'
+        $context | Add-Member -NotePropertyName Destinations -NotePropertyValue $(if ($manifest.network) { $manifest.network.destinations } else { @() })
+        $context | Add-Member -NotePropertyName Targets -NotePropertyValue $targets
+    }
     if ($changes) {
         $context.WhatIf = [bool]$isPreview
         $context.ChangeGuard = $true
@@ -537,7 +558,9 @@ function Invoke-JorActionCore {
     catch {
         # Keep what the action already returned (the steps of a workflow up to the failing one).
         if ($output.Count -gt 0) {
-            $_.Exception.Data['JorPartialResult'] = ConvertTo-JorRunTable -InputObject $output.ToArray() -DefaultColumns @($manifest.output.defaultColumns)
+            $_.Exception.Data['JorPartialResult'] = if ($manifest.output.type -eq 'checks') { ConvertTo-JorCheckTable -InputObject $output.ToArray() } else {
+                ConvertTo-JorRunTable -InputObject $output.ToArray() -DefaultColumns @($manifest.output.defaultColumns)
+            }
         }
         throw
     }
@@ -557,7 +580,9 @@ function Invoke-JorActionCore {
         }
     }
 
-    $table = ConvertTo-JorRunTable -InputObject $output.ToArray() -DefaultColumns @($manifest.output.defaultColumns)
+    $table = if ($manifest.output.type -eq 'checks') { ConvertTo-JorCheckTable -InputObject $output.ToArray() } else {
+        ConvertTo-JorRunTable -InputObject $output.ToArray() -DefaultColumns @($manifest.output.defaultColumns)
+    }
     if ($table.truncated) {
         Write-JorLog -Level Warn -Message "Het resultaat is ingekort tot $($script:JorMaxRows) rijen."
     }

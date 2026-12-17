@@ -244,6 +244,7 @@ Describe 'Manifest v2' {
         Add-TestAction -Root $v2Root -Id 'v1.plain.read'
         Add-TestAction -Root $v2Root -Id 'tool.dns.lookup' -Manifest (& $toolWith @{ target = @('network'); network = @{ destinations = 'target' }; output = @{ type = 'checks' } })
         Add-TestAction -Root $v2Root -Id 'tool.ip.calc' -Manifest (& $toolWith @{ category = 'Hulpmiddelen'; target = @('local') })
+        Add-TestAction -Root $v2Root -Id 'tool.one.dest' -Manifest (& $toolWith @{ target = @('network'); network = @{ destinations = @('outlook.office365.com') } })
         Add-TestAction -Root $v2Root -Id 'tool.m365.reach' -Manifest (& $toolWith @{ target = @('local', 'network'); network = @{ destinations = @('outlook.office365.com', 'login.microsoftonline.com') } })
         Add-TestAction -Root $v2Root -Id 'tool.net.reset' -Manifest (& $toolWith @{ target = @('local'); elevation = 'required'; risk = 'change'; supportsWhatIf = $true }) -Script $changing
         Add-TestAction -Root $v2Root -Id 'check.mailbox.size' -Manifest @{ kind = 'check'; services = @('Exchange') }
@@ -284,6 +285,7 @@ Describe 'Manifest v2' {
         $byId['tool.dns.lookup'].network.destinations | Should -Be 'target'
         $byId['tool.dns.lookup'].output.type | Should -Be 'checks'
         $byId['tool.m365.reach'].network.destinations | Should -Be @('outlook.office365.com', 'login.microsoftonline.com')
+        $byId['tool.one.dest'].network.destinations | Should -Be @('outlook.office365.com')
         $byId['tool.net.reset'].elevation | Should -Be 'required'
         $byId['check.mailbox.size'].kind | Should -Be 'check'
         foreach ($id in 'tool.dns.lookup', 'tool.ip.calc', 'tool.m365.reach', 'tool.net.reset', 'check.mailbox.size') {
@@ -311,7 +313,7 @@ Describe 'Manifest v2' {
 
     It 'lists only actions by default, and tools or checks on request' {
         @(Get-JorAction -WarningAction SilentlyContinue).id | Should -Be @('v1.plain.read')
-        @(Get-JorAction -Kind tool -WarningAction SilentlyContinue).id | Sort-Object | Should -Be @('tool.dns.lookup', 'tool.ip.calc', 'tool.m365.reach', 'tool.net.reset')
+        @(Get-JorAction -Kind tool -WarningAction SilentlyContinue).id | Sort-Object | Should -Be @('tool.dns.lookup', 'tool.ip.calc', 'tool.m365.reach', 'tool.net.reset', 'tool.one.dest')
         @(Get-JorAction -Kind check -WarningAction SilentlyContinue).id | Should -Be @('check.mailbox.size')
         { Get-JorAction -Id 'tool.ip.calc' } | Should -Throw '*bestaat niet*'
     }

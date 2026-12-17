@@ -50,6 +50,9 @@ function Get-JorAction {
     $found = $false
     foreach ($folder in $folders) {
         $load = Read-JorActionManifest -Path $folder.FullName
+        if ($Kind -ne 'all' -and $load.Kind -ne $Kind) {
+            continue
+        }
         if (-not $load.Valid) {
             if ($IncludeInvalid) {
                 [pscustomobject]@{
@@ -64,9 +67,6 @@ function Get-JorAction {
             else {
                 Write-Warning ("Actie '{0}' overgeslagen: {1}" -f $load.Id, ($load.Problems -join ' '))
             }
-            continue
-        }
-        if ($Kind -ne 'all' -and $load.Manifest.kind -ne $Kind) {
             continue
         }
         $found = $true

@@ -198,6 +198,30 @@ function Invoke-JorActionListHandler {
     New-JorApiResult -Body ([ordered]@{ actions = $actions.ToArray(); errors = $errors.ToArray() })
 }
 
+function Invoke-JorToolListHandler {
+    <#
+    .SYNOPSIS
+        GET /api/tools: the tools of the Toolbox, with where they work and may connect.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $tools = [System.Collections.Generic.List[object]]::new()
+    $errors = [System.Collections.Generic.List[object]]::new()
+    foreach ($tool in @(Get-JorAction -Kind tool -IncludeInvalid -WarningAction SilentlyContinue)) {
+        if (-not $tool.Valid) {
+            $errors.Add([ordered]@{ id = $tool.id; problems = @($tool.Problems) })
+            continue
+        }
+        $model = ConvertTo-JorActionApiModel -Action $tool
+        $model['target'] = @($tool.target)
+        $model['network'] = $tool.network
+        $model['elevation'] = $tool.elevation
+        $tools.Add($model)
+    }
+    New-JorApiResult -Body ([ordered]@{ tools = $tools.ToArray(); errors = $errors.ToArray() })
+}
+
 function Invoke-JorRunStartHandler {
     [CmdletBinding()]
     param(
@@ -253,7 +277,8 @@ function Invoke-JorRunListHandler {
         $Id
     )
 
-    if (-not (Find-JorTenantProfile -Id $Id)) {
+    # '_local': the tool runs of this computer (only via /api/tools, see Invoke-JorApiHandler).
+    if ($Id -cne '_local' -and -not (Find-JorTenantProfile -Id $Id)) {
         return New-JorApiResult -StatusCode 404 -Body @{ error = "Tenant '$Id' bestaat niet." }
     }
     $runs = @(Get-JorRun -Tenant $Id.ToLowerInvariant() -First 200 | ForEach-Object { ConvertTo-JorRunApiModel -Record $_ })

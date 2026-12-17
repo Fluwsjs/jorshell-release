@@ -480,7 +480,11 @@ function Complete-JorRunRecord {
     if ($null -ne $Table) {
         $columns = @(Get-JorMemberValue -InputObject $Table -Name 'columns')
         $rows = @(Get-JorMemberValue -InputObject $Table -Name 'rows')
-        Write-JorJsonFile -Path (Join-Path $State.Folder 'result.json') -Value ([ordered]@{ columns = $columns; rows = $rows }) -Depth 5 -Compress
+        $stored = [ordered]@{ columns = $columns; rows = $rows }
+        # Diagnoses (output.type 'checks') also keep their check results with the raw evidence.
+        $checks = Get-JorMemberValue -InputObject $Table -Name 'checks'
+        if ($null -ne $checks) { $stored['checks'] = @($checks) }
+        Write-JorJsonFile -Path (Join-Path $State.Folder 'result.json') -Value $stored -Depth $(if ($null -ne $checks) { 14 } else { 5 }) -Compress
         $record.columns = $columns
         $record.rowCount = $rows.Count
         $record.truncated = [bool](Get-JorMemberValue -InputObject $Table -Name 'truncated')

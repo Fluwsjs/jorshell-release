@@ -27,7 +27,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $routeList = @([regex]::Matches((Get-Content -LiteralPath $serverFile -Raw), "Add-PodeRoute -Method (\w+) -Path '([^']+)'") |
                 ForEach-Object { '{0} {1}' -f $_.Groups[1].Value.ToUpperInvariant(), $_.Groups[2].Value } | Sort-Object -Unique)
         $frontend = Join-Path $repoRoot 'frontend' 'dist'
-        $environment = Initialize-JorTestEnvironment -Path $TestDrive -Seed
+        $environment = Initialize-JorTestEnvironment -Path $TestDrive -Seed -Features @{ toolbox = $true }
         $server = Open-JorTestServer -Environment $environment -PreferredPort 18865 -FrontendPath $(if (Test-Path -LiteralPath (Join-Path $frontend 'index.html')) { $frontend })
         $token = $server.Token
         $baseUrl = $server.BaseUrl
@@ -58,13 +58,13 @@ Describe 'API contracts' -Tag 'Integration' {
             Add-Contract -Route $Route -Scenario $Scenario -Response $response -Body $Body -MayHoldSecret:$MayHoldSecret
             $response
         }
-        function Wait-Run([string]$RunId) {
-            $stream = Read-Sse "/api/tenants/$tenant/runs/$RunId/events"
+        function Wait-Run([string]$RunId, [string]$Base = "/api/tenants/$tenant/runs") {
+            $stream = Read-Sse "$Base/$RunId/events"
             $bodies.Add($stream)
             $stream
         }
-        function Add-SseContract([string]$Scenario, [string]$Stream) {
-            $route = 'GET /api/tenants/:id/runs/:runId/events'
+        function Add-SseContract([string]$Scenario, [string]$Stream, [string]$Route = 'GET /api/tenants/:id/runs/:runId/events') {
+            $route = $Route
             if (-not $actual.Contains($route)) { $actual[$route] = [ordered]@{} }
             $actual[$route]["200 $Scenario"] = [ordered]@{ contentType = 'text/event-stream'; events = ConvertFrom-JorSseShape $Stream }
         }
@@ -114,6 +114,21 @@ Describe 'API contracts' -Tag 'Integration' {
         $null = Invoke-Contract 'GET /api/tenants/:id/expiring' 'eerst aanmelden' GET "/api/tenants/$tenant/expiring"
         $user = [uri]::EscapeDataString('anna@contoso.example')
         $null = Invoke-Contract 'GET /api/tenants/:id/users/:user/overview' 'eerst aanmelden' GET "/api/tenants/$tenant/users/$user/overview"
+
+        # --- Toolbox (feature flag toolbox on in this environment) -------------------------------
+        $null = Invoke-Contract 'GET /api/tools' 'lijst' GET '/api/tools'
+        $null = Invoke-Contract 'POST /api/tools/runs' 'ongeldig doel' POST '/api/tools/runs' @{ action = 'tool.demo.reach'; parameters = @{ Target = 'contoso.nl; calc' } }
+        $null = Invoke-Contract 'POST /api/tools/runs' 'actie van een tenant' POST '/api/tools/runs' @{ action = 'test.demo.rows' }
+        $toolStart = Invoke-Contract 'POST /api/tools/runs' 'tool' POST '/api/tools/runs' @{ action = 'tool.demo.reach'; parameters = @{ Target = 'Mail.Contoso.nl' } }
+        $toolRunId = $toolStart.Json.run.runId
+        Add-SseContract 'tool' (Wait-Run $toolRunId '/api/tools/runs') 'GET /api/tools/runs/:runId/events'
+        $null = Invoke-Contract 'GET /api/tools/runs/:runId' 'klaar' GET "/api/tools/runs/$toolRunId"
+        $null = Invoke-Contract 'GET /api/tools/runs/:runId/result' 'checks' GET "/api/tools/runs/$toolRunId/result"
+        $null = Invoke-Contract 'GET /api/tools/runs/:runId/export' 'csv' GET "/api/tools/runs/$toolRunId/export?format=csv"
+        $null = Invoke-Contract 'POST /api/tools/runs/:runId/cancel' 'al klaar' POST "/api/tools/runs/$toolRunId/cancel"
+        $null = Invoke-Contract 'GET /api/tools/runs' 'lijst' GET '/api/tools/runs'
+        $null = Invoke-Contract 'POST /api/tenants/:id/runs' 'tool bij een tenant' POST "/api/tenants/$tenant/runs" @{ action = 'tool.demo.reach'; parameters = @{ Target = 'contoso.nl' } }
+        $null = Invoke-Contract 'GET /api/tenants/:id/runs' 'pseudo-tenant' GET '/api/tenants/_local/runs'
 
         # --- Actions and runs -------------------------------------------------------------------
         $null = Invoke-Contract 'GET /api/actions' 'lijst' GET '/api/actions'
@@ -226,7 +241,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $missing | Should -BeNullOrEmpty -Because 'elke route heeft minstens een scenario in deze test'
         $stale = @($expected.Keys | Where-Object { $_ -notin $routeList })
         $stale | Should -BeNullOrEmpty -Because 'api.json beschrijft geen routes die niet meer bestaan'
-        $routeList.Count | Should -Be 47
+        $routeList.Count | Should -Be 55
     }
 
     It 'keeps the contract of <_>' -ForEach $routes {

@@ -19,7 +19,8 @@ function Get-JorTenantDataPath {
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$')]
+        # A tenant id, or '_local' for the runs of tools on this computer.
+        [ValidatePattern('^(?:_local|[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9]))$')]
         [string]
         $Tenant,
 

@@ -58,7 +58,7 @@ function Clear-JorRunHistory {
 
     $reserved = 'audit', 'logs', 'tmp', 'runs-active', 'packages'
     $tenantFolders = @(Get-ChildItem -LiteralPath $config.DataPath -Directory | Where-Object {
-            $_.Name -notin $reserved -and $_.Name -match '^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$' -and (-not $Tenant -or $_.Name -eq $Tenant)
+            $_.Name -notin $reserved -and ($_.Name -ceq '_local' -or $_.Name -match '^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$') -and (-not $Tenant -or $_.Name -eq $Tenant)
         })
     $active = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     if (Test-Path -LiteralPath $config.ActiveRunsPath) {

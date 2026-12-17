@@ -19,6 +19,8 @@ function Initialize-JorTestEnvironment {
         Creates config, data and actions folders with fixture actions under Path.
     .PARAMETER Path
         Empty or new folder (for example $TestDrive).
+    .PARAMETER Features
+        Feature flags to switch on or off in config/jorshell.json, for example @{ toolbox = $true }.
     .PARAMETER Seed
         Also add two tenants (contoso-test, fabrikam-test), job profiles, an assessment and an
         onboarding dossier, written by the JorShell.Core commands themselves.
@@ -31,6 +33,9 @@ function Initialize-JorTestEnvironment {
         [Parameter(Mandatory)]
         [string]
         $Path,
+
+        [hashtable]
+        $Features,
 
         [switch]
         $Seed
@@ -106,6 +111,24 @@ Publish-JorRunFile -Path $report -Name 'rapport.html'
 [pscustomobject]@{{ Name = 'jan@contoso.example'; Result = 'Aangemaakt' }}
 '@ -f $script:JorTestSecretValue)
 
+    # A tool of the Toolbox (manifest v2): checks a host the user fills in, without any network.
+    $folder = New-Item -ItemType Directory -Path (Join-Path $environment.ActionsPath 'tool.demo.reach') -Force
+    ConvertTo-Json -Depth 6 -InputObject ([ordered]@{
+            id = 'tool.demo.reach'; name = 'Bereikbaarheid'; description = 'Test'; product = 'Toolbox'; category = 'Netwerk'; risk = 'read'
+            kind = 'tool'; target = @('network'); network = @{ destinations = 'target' }; output = @{ type = 'checks' }
+            parameters = @(@{ name = 'Target'; type = 'host'; label = 'Doel'; required = $true })
+        }) | Set-Content -LiteralPath (Join-Path $folder 'action.json')
+    Set-Content -LiteralPath (Join-Path $folder 'action.ps1') -Value @'
+[CmdletBinding()]
+param([Parameter(Mandatory)]$JorContext, [Parameter(Mandatory)][string]$Target)
+Write-JorLog -Message "Controleer $Target"
+$hostName = Assert-JorToolDestination -JorContext $JorContext -Destination $Target
+New-JorCheckResult -Check 'demo.reach' -Target $hostName -Status Pass -Summary "$hostName is bekend." -Evidence @{ host = $hostName } -DurationMs 5
+'@
+
+    if ($Features) {
+        ConvertTo-Json -InputObject @{ features = $Features } | Set-Content -LiteralPath (Join-Path $environment.ConfigPath 'jorshell.json')
+    }
     if ($Seed) {
         Add-JorTestSeed -Environment $environment
     }

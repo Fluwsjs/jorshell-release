@@ -392,10 +392,20 @@ function Start-JorShellServer {
             }
             # Live log of a run (Server-Sent Events): the log so far, then new lines as they arrive,
             # then 'end'. Every event carries its line number (seq), so the browser drops doubles.
-            Add-PodeRoute -Method Get -Path '/api/tenants/:id/runs/:runId/events' -ScriptBlock {
-                $tenant = ([string]$WebEvent.Parameters['id']).ToLowerInvariant()
+            $runEvents = {
+                # The same stream for the runs of a tenant and the tool runs of this computer ('_local').
+                if ($WebEvent.Path.StartsWith('/api/tools/')) {
+                    if (-not (Test-JorFeature -Name toolbox)) {
+                        Write-PodeJsonResponse -StatusCode 404 -Value @{ error = 'De Toolbox staat uit.'; code = 'feature-off' }
+                        return
+                    }
+                    $tenant = '_local'
+                }
+                else {
+                    $tenant = ([string]$WebEvent.Parameters['id']).ToLowerInvariant()
+                }
                 $runId = [string]$WebEvent.Parameters['runId']
-                if ($tenant -notmatch '^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$' -or $runId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
+                if (($tenant -cne '_local' -and $tenant -notmatch '^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])$') -or $runId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
                     Write-PodeJsonResponse -StatusCode 400 -Value @{ error = 'Ongeldige run.' }
                     return
                 }
@@ -416,6 +426,59 @@ function Start-JorShellServer {
                     Send-PodeSseEvent -FromEvent -EventType 'end' -Data (ConvertTo-Json -InputObject $snapshot.Final -Compress)
                 }
             }
+            Add-PodeRoute -Method Get -Path '/api/tenants/:id/runs/:runId/events' -ScriptBlock $runEvents
+
+            # Toolbox (feature flag toolbox; docs/adr/0004-manifest-v2.md): tools and their runs on this computer.
+            Add-PodeRoute -Method Get -Path '/api/tools' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolList
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Get -Path '/api/tools/runs' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolRunList
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Post -Path '/api/tools/runs' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolRunStart -Body $WebEvent.Data
+                if ($result.StatusCode -eq 202) {
+                    $runId = [string]$result.Body.run.runId
+                    try {
+                        $null = Invoke-PodeTask -Name 'JorRun' -ArgumentList @{ RunId = $runId }
+                    }
+                    catch {
+                        Write-JorLog -Level Error -Message "Run $runId kon niet worden ingepland: $($_.Exception.Message)"
+                        $result = [pscustomobject]@{ StatusCode = 500; Body = @{ error = 'De run kon niet worden gestart. Herstart JorShell.' } }
+                    }
+                }
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Get -Path '/api/tools/runs/:runId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolRunGet -RunId $WebEvent.Parameters['runId']
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Get -Path '/api/tools/runs/:runId/result' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolRunResult -RunId $WebEvent.Parameters['runId']
+                if ($result.PSObject.Properties['RawJson']) {
+                    Write-PodeTextResponse -ContentType 'application/json; charset=utf-8' -Value $result.RawJson
+                }
+                else {
+                    Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+                }
+            }
+            Add-PodeRoute -Method Get -Path '/api/tools/runs/:runId/export' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolRunExport -RunId $WebEvent.Parameters['runId'] -Format ([string]$WebEvent.Query['format'])
+                if ($result.PSObject.Properties['File']) {
+                    Set-PodeHeader -Name 'Content-Disposition' -Value ('attachment; filename="{0}"' -f $result.File.FileName)
+                    Write-PodeTextResponse -Bytes $result.File.Bytes -ContentType $result.File.ContentType
+                }
+                else {
+                    Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+                }
+            }
+            Add-PodeRoute -Method Post -Path '/api/tools/runs/:runId/cancel' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name ToolRunCancel -RunId $WebEvent.Parameters['runId']
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Get -Path '/api/tools/runs/:runId/events' -ScriptBlock $runEvents
 
             if ($hasFrontend) {
                 Add-PodeStaticRoute -Path '/' -Source $FrontendPath -Defaults @('index.html')

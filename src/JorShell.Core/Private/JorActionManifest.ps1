@@ -393,7 +393,9 @@ function ConvertTo-JorManifestV2 {
     }
     $network = $null
     if ($Raw.Contains('network')) {
-        $destinations = if ($Raw['network'] -is [System.Collections.IDictionary]) { $Raw['network']['destinations'] } else { $null }
+        # Assigned inside the branch: an if-expression would turn a list of one host into a string.
+        $destinations = $null
+        if ($Raw['network'] -is [System.Collections.IDictionary]) { $destinations = $Raw['network']['destinations'] }
         if ($destinations -is [string] -and $destinations -ceq 'target') {
             $network = [ordered]@{ destinations = 'target' }
         }
@@ -446,6 +448,46 @@ function ConvertTo-JorManifestV2 {
     }
 }
 
+# Commands and types a tool script may not use: tools connect through the Toolbox helpers, which
+# check the destination (Assert-JorToolDestination), and never start a process or run text as code.
+$script:JorToolDeniedCommands = @('Invoke-WebRequest', 'iwr', 'wget', 'curl', 'Invoke-RestMethod', 'irm', 'Start-Process', 'saps', 'start',
+    'Invoke-Expression', 'iex', 'Invoke-Command', 'icm', 'Start-Job', 'cmd', 'cmd.exe', 'powershell', 'powershell.exe', 'pwsh', 'pwsh.exe',
+    'Start-BitsTransfer', 'Send-MailMessage', 'New-PSSession', 'Enter-PSSession')
+$script:JorToolDeniedTypes = @('System.Net.WebClient', 'Net.WebClient', 'System.Diagnostics.Process', 'Diagnostics.Process', 'System.Net.Http.HttpClient', 'Net.Http.HttpClient')
+
+function Test-JorToolScriptSafety {
+    <#
+    .SYNOPSIS
+        Problems of a tool script that calls a network, process or code command directly.
+    .OUTPUTS
+        String[] with one problem per command or type found.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Path
+    )
+
+    $tokens = $null
+    $errors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$tokens, [ref]$errors)
+    $found = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($command in $ast.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+        $name = $command.GetCommandName()
+        if ($name -and $name -in $script:JorToolDeniedCommands) { $null = $found.Add($name) }
+    }
+    foreach ($type in $ast.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.TypeExpressionAst] -or $Node -is [System.Management.Automation.Language.TypeConstraintAst] }, $true)) {
+        $typeName = $type.TypeName.FullName
+        if ($typeName -in $script:JorToolDeniedTypes) { $null = $found.Add("[$typeName]") }
+    }
+    foreach ($literal in $ast.FindAll({ param($Node) $Node -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true)) {
+        if ($literal.Value -in $script:JorToolDeniedTypes) { $null = $found.Add($literal.Value) }
+    }
+    @($found | ForEach-Object { "action.ps1 van een tool mag '$_' niet gebruiken; gebruik de Toolbox-hulpfuncties." })
+}
+
 function Read-JorActionManifest {
     <#
     .SYNOPSIS
@@ -462,6 +504,8 @@ function Read-JorActionManifest {
     )
 
     $folderName = Split-Path -Leaf $Path
+    # The kind as written, also for an invalid manifest: Get-JorAction lists its problems with its own kind.
+    $rawKind = 'action'
     $problems = [System.Collections.Generic.List[string]]::new()
     $warnings = [System.Collections.Generic.List[string]]::new()
     $result = {
@@ -469,6 +513,7 @@ function Read-JorActionManifest {
         [pscustomobject]@{
             PSTypeName = 'JorShell.ActionLoad'
             Id         = $folderName
+            Kind       = $rawKind
             Folder     = $Path
             Valid      = $problems.Count -eq 0
             Problems   = $problems.ToArray()
@@ -495,6 +540,7 @@ function Read-JorActionManifest {
         return & $result $null
     }
 
+    if ($raw['kind'] -is [string] -and $raw['kind'] -cin $script:JorActionKinds) { $rawKind = $raw['kind'] }
     foreach ($key in $raw.Keys) {
         if ($key -notin $script:JorActionKeys -and -not ([string]$key).StartsWith('_') -and $key -ne '$schema') {
             $problems.Add("Onbekend veld '$key'. Toegestaan: $($script:JorActionKeys -join ', ').")
@@ -693,6 +739,9 @@ function Read-JorActionManifest {
     else {
         $contract = Test-JorActionScriptContract -Path $scriptFile -ParameterNames @($parameters | ForEach-Object { $_.name }) -Risk $risk
         foreach ($problem in $contract.Problems) { $problems.Add($problem) }
+        if ($v2.kind -ne 'action') {
+            foreach ($problem in @(Test-JorToolScriptSafety -Path $scriptFile)) { $problems.Add($problem) }
+        }
         foreach ($warning in $contract.Warnings) { $warnings.Add($warning) }
     }
 

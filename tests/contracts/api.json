@@ -300,7 +300,10 @@
     "200 ok": {
       "response": {
         "computer": "string",
-        "features": {},
+        "features": {
+          "cases": "boolean",
+          "toolbox": "boolean"
+        },
         "phase": "number",
         "updateChannel": "null",
         "user": "string",
@@ -678,6 +681,11 @@
           }
         }
       }
+    },
+    "400 pseudo-tenant": {
+      "response": {
+        "error": "string"
+      }
     }
   },
   "GET /api/tenants/:id/runs/:runId": {
@@ -1014,6 +1022,217 @@
       "response": {
         "code": "string",
         "error": "string"
+      }
+    }
+  },
+  "GET /api/tools": {
+    "200 lijst": {
+      "response": {
+        "errors": {
+          "[]": {
+            "id": "string",
+            "problems": {
+              "[]": "string"
+            }
+          }
+        },
+        "tools": {
+          "[]": {
+            "assessment": "boolean",
+            "category": "string",
+            "description": "string",
+            "elevation": "string",
+            "graphScopes": "[]",
+            "hybrid": "boolean",
+            "icon": "null",
+            "id": "string",
+            "name": "string",
+            "network": {
+              "destinations": "string"
+            },
+            "optionalServices": "[]",
+            "output": {
+              "defaultColumns": "[]",
+              "type": "string"
+            },
+            "parameters": {
+              "[]": {
+                "label": "string",
+                "name": "string",
+                "required": "boolean",
+                "type": "string"
+              }
+            },
+            "product": "string",
+            "risk": "string",
+            "services": "[]",
+            "supportsWhatIf": "boolean",
+            "target": {
+              "[]": "string"
+            },
+            "timeoutMinutes": "number",
+            "warnings": "[]"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tools/runs": {
+    "200 lijst": {
+      "response": {
+        "runs": {
+          "[]": {
+            "account": "null",
+            "action": "string",
+            "actionName": "string",
+            "active": "boolean",
+            "authMode": "string",
+            "category": "string",
+            "changes": "null",
+            "columns": {
+              "[]": "string"
+            },
+            "computer": "string",
+            "defaultColumns": "[]",
+            "durationMs": "number",
+            "error": "null",
+            "files": "[]",
+            "finishedAt": "string",
+            "parameters": {
+              "Target": "string"
+            },
+            "previewRunId": "null",
+            "product": "string",
+            "risk": "string",
+            "rowCount": "number",
+            "runId": "string",
+            "secrets": "number",
+            "source": "string",
+            "startedAt": "string",
+            "status": "string",
+            "tenant": "string",
+            "tenantDomain": "string",
+            "tenantGuid": "string",
+            "tenantName": "string",
+            "truncated": "boolean",
+            "user": "string",
+            "whatIf": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/tools/runs/:runId": {
+    "200 klaar": {
+      "response": {
+        "events": {
+          "[]": {
+            "level": "string",
+            "message": "string",
+            "seq": "number",
+            "timestamp": "string"
+          }
+        },
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": {
+            "[]": "string"
+          },
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "number",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "string",
+          "parameters": {
+            "Target": "string"
+          },
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "number",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    }
+  },
+  "GET /api/tools/runs/:runId/events": {
+    "200 tool": {
+      "contentType": "text/event-stream",
+      "events": {
+        "end": {
+          "changes": "null",
+          "durationMs": "number",
+          "error": "null",
+          "rowCount": "number",
+          "runId": "string",
+          "status": "string",
+          "whatIf": "boolean"
+        },
+        "log": {
+          "level": "string",
+          "message": "string",
+          "seq": "number",
+          "timestamp": "string"
+        },
+        "pode.close": "empty",
+        "pode.open": {
+          "clientId": "string",
+          "group": "string",
+          "name": "string"
+        }
+      }
+    }
+  },
+  "GET /api/tools/runs/:runId/export": {
+    "200 csv": {
+      "contentType": "text/csv",
+      "disposition": "attachment; filename=\"*.csv\""
+    }
+  },
+  "GET /api/tools/runs/:runId/result": {
+    "200 checks": {
+      "response": {
+        "checks": {
+          "[]": {
+            "check": "string",
+            "durationMs": "number",
+            "evidence": {
+              "host": "string"
+            },
+            "status": "string",
+            "summary": "string",
+            "target": "string"
+          }
+        },
+        "columns": {
+          "[]": "string"
+        },
+        "rows": {
+          "[]": {
+            "Check": "string",
+            "Doel": "string",
+            "Samenvatting": "string",
+            "Status": "string"
+          }
+        }
       }
     }
   },
@@ -1567,6 +1786,17 @@
         }
       }
     },
+    "404 tool bij een tenant": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Target": "string"
+        }
+      },
+      "response": {
+        "error": "string"
+      }
+    },
     "409 eerst aanmelden": {
       "request": {
         "action": "string"
@@ -1719,6 +1949,86 @@
     },
     "409 eerst aanmelden": {
       "request": {},
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tools/runs": {
+    "202 tool": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Target": "string"
+        }
+      },
+      "response": {
+        "run": {
+          "account": "null",
+          "action": "string",
+          "actionName": "string",
+          "active": "boolean",
+          "authMode": "string",
+          "category": "string",
+          "changes": "null",
+          "columns": "[]",
+          "computer": "string",
+          "defaultColumns": "[]",
+          "durationMs": "null",
+          "error": "null",
+          "files": "[]",
+          "finishedAt": "null",
+          "parameters": {
+            "Target": "string"
+          },
+          "parametersHash": "string",
+          "previewRunId": "null",
+          "product": "string",
+          "risk": "string",
+          "rowCount": "null",
+          "runId": "string",
+          "secrets": "number",
+          "source": "string",
+          "startedAt": "string",
+          "status": "string",
+          "tenant": "string",
+          "tenantDomain": "string",
+          "tenantGuid": "string",
+          "tenantName": "string",
+          "truncated": "boolean",
+          "user": "string",
+          "whatIf": "boolean"
+        }
+      }
+    },
+    "400 ongeldig doel": {
+      "request": {
+        "action": "string",
+        "parameters": {
+          "Target": "string"
+        }
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
+      }
+    },
+    "404 actie van een tenant": {
+      "request": {
+        "action": "string"
+      },
+      "response": {
+        "error": "string"
+      }
+    }
+  },
+  "POST /api/tools/runs/:runId/cancel": {
+    "409 al klaar": {
       "response": {
         "error": "string"
       }

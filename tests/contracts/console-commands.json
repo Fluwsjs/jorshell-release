@@ -2,6 +2,10 @@
   "JorShell.Core\\Add-JorTenant": {
     "InputObject": "System.Object (verplicht)"
   },
+  "JorShell.Core\\Assert-JorToolDestination": {
+    "Destination": "System.String (verplicht)",
+    "JorContext": "System.Object (verplicht)"
+  },
   "JorShell.Core\\Clear-JorRunHistory": {
     "OffboardingDays": "System.Int32",
     "RunDays": "System.Int32",
