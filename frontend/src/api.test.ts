@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from './api';
 
 function respond(status: number, body: unknown, contentType = 'application/json') {
-  const fetchMock = vi.fn(
-    async (_url: string, _init?: RequestInit) =>
-      new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': contentType } }),
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
+    async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': contentType } }),
   );
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -50,7 +49,7 @@ describe('api requests', () => {
   });
 
   it('says the server cannot be reached when fetch fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(api.health()).rejects.toMatchObject({ status: 0, message: 'De JorShell-server is niet bereikbaar.' });
   });
 });
