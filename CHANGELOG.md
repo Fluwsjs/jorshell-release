@@ -3,6 +3,18 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.29.0
+
+- Nieuw uiterlijk: rustiger donkere kleuren met een blauw accent, in heel JorShell. Alles werkt
+  zoals voorheen; er verdwijnt niets en er verandert niets aan acties of gegevens.
+- Start: de beveiligingsscore staat in een ring, de tegels bovenaan hebben een icoon en de
+  categorieën staan als raster. Ook Assessments en Alle tenants tonen de score als ring.
+- Het laadscherm toont de vier stappen elk met hun eigen status.
+- Gebruiker 360°: het zoekveld is weer breed genoeg. Auditlog: leesbare namen voor beheeracties
+  die nog een technische naam hadden.
+- Toegankelijkheid: betere randen van invoervelden, ondersteuning voor het Windows-contrastthema,
+  en de scheiding tussen de panelen is met de pijltjestoetsen te verschuiven.
+
 ## 0.28.0
 
 - Nieuw: de Toolbox, onder Werkruimtes in de navigatie. Vier tools die zonder tenant werken. De IP-calculator
