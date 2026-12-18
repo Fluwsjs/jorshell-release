@@ -157,7 +157,6 @@ function ToolGrid({
   return (
     <>
       <PageHeader
-        icon={Wrench}
         title="Toolbox"
         description={
           <span aria-live="polite">
@@ -194,7 +193,7 @@ function ToolGrid({
                   type="button"
                   onClick={() => onSearch('')}
                   aria-label="Zoekterm wissen"
-                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-subtle hover:text-fg-2"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-1 text-subtle hover:text-fg-2"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                 </button>

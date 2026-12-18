@@ -224,7 +224,7 @@ export function ResultPanel({
                 aria-pressed={workflowView === value}
                 onClick={() => setWorkflowView(value)}
                 className={cx(
-                  'flex h-6 items-center gap-1 rounded px-2 text-xs transition',
+                  'flex h-6 items-center gap-1 rounded-sm px-2 text-xs transition',
                   workflowView === value ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
                 )}
               >
@@ -303,7 +303,7 @@ export function ResultPanel({
           ) : tab === 'changes' && showChanges && run ? (
             <ChangesView run={run} changes={changes} />
           ) : (
-            <RunLog entries={run?.events ?? []} />
+            <RunLog entries={run?.events ?? []} running={record?.status === 'running'} />
           )}
         </div>
       )}
@@ -391,7 +391,7 @@ function RunStatusLine({ run, tenant }: { run: RunView; tenant: Tenant }) {
       <span className="shrink-0 tabular-nums">{label}</span>
       {record.tenant === tenant.id && <TenantChip tenant={tenant} className="shrink-0 @max-5xl:hidden" />}
       {record.source === 'console' && (
-        <span className="shrink-0 rounded border border-line px-1.5 py-px text-micro text-muted">console</span>
+        <span className="shrink-0 rounded-sm border border-line px-1.5 py-px text-micro text-muted">console</span>
       )}
     </div>
   );
@@ -450,10 +450,10 @@ function ColumnPicker({
       {open && (
         <div className="pop-in absolute right-0 bottom-full z-30 mb-1 w-64 origin-bottom-right rounded-xl border border-line bg-card py-1.5 shadow-pop [--pop-y:4px]">
           <div className="flex gap-1 border-b border-line px-2 pb-1.5">
-            <button type="button" onClick={onReset} className="rounded px-2 py-1 text-xs text-fg-3 hover:bg-raised">
+            <button type="button" onClick={onReset} className="rounded-sm px-2 py-1 text-xs text-fg-3 hover:bg-raised">
               Standaard
             </button>
-            <button type="button" onClick={() => onChange(columns)} className="rounded px-2 py-1 text-xs text-fg-3 hover:bg-raised">
+            <button type="button" onClick={() => onChange(columns)} className="rounded-sm px-2 py-1 text-xs text-fg-3 hover:bg-raised">
               Alle
             </button>
           </div>

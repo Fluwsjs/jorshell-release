@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, LayoutDashboard, Plus } from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
 import { api } from '../api';
 import type { AssessmentSummary, RunRecord, Tenant } from '../types';
 import { SERVICE_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, type SignInControl } from '../lib/useSignIn';
-import { cx, safeColor } from '../lib/util';
+import { cx } from '../lib/util';
 import { StatusDot } from './Badges';
-import { TenantMark, scoreTone } from './Home';
-import { PageContainer, PageHeader, RunStatusBadge, buttonClass } from './ui';
+import { TenantMark } from './Home';
+import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, buttonClass, scoreTone } from './ui';
 import { Skeleton } from './Table';
 
 interface Props {
@@ -55,7 +55,6 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
     <section aria-label="Alle tenants" className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
       <PageHeader
         title="Alle tenants"
-        icon={LayoutDashboard}
         description={`${tenants.length} tenants${withFindings > 0 ? ` · ${withFindings} met bevindingen die niet in orde zijn` : ''}`}
         actions={
           <button type="button" onClick={onManage} className={buttonClass.secondary}>
@@ -82,7 +81,6 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                     tenant.id === activeId ? 'border-line-strong' : 'border-line',
                   )}
                 >
-                  <div className="h-1 w-full rounded-t-xl" style={{ backgroundColor: safeColor(tenant.accentColor) }} aria-hidden="true" />
                   <div className="flex items-start gap-3 px-5 pt-4">
                     <TenantMark color={tenant.accentColor} className="size-9" />
                     <div className="min-w-0 flex-1">
@@ -97,19 +95,12 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                   <dl className="mt-4 grid grid-cols-3 gap-px border-y border-line bg-line">
                     <div className="bg-card px-5 py-3">
                       <dt className="text-meta text-subtle">Score</dt>
-                      <dd
-                        className={cx(
-                          'mt-0.5 text-xl font-semibold tabular-nums',
-                          tone === 'good'
-                            ? 'text-risk-read'
-                            : tone === 'warn'
-                              ? 'text-risk-change'
-                              : tone === 'bad'
-                                ? 'text-risk-destructive'
-                                : 'text-fg-3',
+                      <dd className="mt-1">
+                        {fact ? (
+                          <ScoreRing score={score} tone={tone} size={44} label="Score" />
+                        ) : (
+                          <span className="text-xl font-semibold text-fg-3">…</span>
                         )}
-                      >
-                        {fact ? (score ?? '–') : '…'}
                       </dd>
                     </div>
                     <div className="bg-card px-5 py-3">

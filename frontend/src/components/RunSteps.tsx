@@ -209,7 +209,7 @@ export function RunHeader({ run, tenant, steps }: { run: RunView; tenant: Tenant
             <span className="truncate text-sm font-medium text-fg">{record.actionName}</span>
             {record.whatIf && <WhatIfBadge />}
             {record.source === 'console' && (
-              <span className="shrink-0 rounded border border-line px-1.5 py-px text-micro text-muted">console</span>
+              <span className="shrink-0 rounded-sm border border-line px-1.5 py-px text-micro text-muted">console</span>
             )}
           </div>
           <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">

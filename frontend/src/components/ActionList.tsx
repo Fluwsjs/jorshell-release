@@ -1,5 +1,5 @@
 import { forwardRef, useState, type KeyboardEvent } from 'react';
-import { Search, SearchX, Star, X, LayoutGrid } from 'lucide-react';
+import { Search, SearchX, Star, X } from 'lucide-react';
 import { Banner, PageContainer, PageHeader, buttonClass } from './ui';
 import { productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
@@ -74,7 +74,6 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
   return (
     <section aria-label="Acties" className="@container flex min-h-0 min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={productInfo(title)?.icon ?? LayoutGrid}
         title={title}
         description={
           <span aria-live="polite">
@@ -127,7 +126,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
                   type="button"
                   onClick={() => onSearchChange('')}
                   aria-label="Zoekterm wissen"
-                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-subtle hover:text-fg-2"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-1 text-subtle hover:text-fg-2"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                 </button>

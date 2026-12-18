@@ -498,7 +498,7 @@ export function ParameterField({ tenantId, parameter, value, error, onChange, va
           type="date"
           value={value === undefined ? '' : String(value)}
           onChange={(event) => onChange(event.target.value)}
-          className={cx(inputClass, 'h-9 w-48 tabular-nums')}
+          className={cx(inputClass, 'h-9 w-48! tabular-nums')}
         />
       );
       break;

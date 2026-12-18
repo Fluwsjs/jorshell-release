@@ -61,7 +61,6 @@ export function DossierView({ tenant, actions, refreshKey, onOpenAction, onOpenR
   return (
     <section aria-label="On- en offboarding" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={Workflow}
         title="On- en offboarding"
         description={<>{tenant.displayName} · wie er komt en gaat, en wat er nog moet gebeuren</>}
         actions={workflows.map((action) => (

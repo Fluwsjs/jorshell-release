@@ -60,7 +60,6 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
   return (
     <section aria-label="Pakketten" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={Package}
         title="Pakketten"
         description="Win32-pakketten op deze computer, voor elke tenant te publiceren."
         actions={

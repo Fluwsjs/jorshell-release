@@ -36,6 +36,7 @@ export function PageHeader({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** Only on a detail screen (one tool, one item); overview screens have no icon by the title. */
   icon?: LucideIcon;
   /** Shown before the title instead of an icon, e.g. the tenant color. */
   leading?: ReactNode;
@@ -192,6 +193,12 @@ export function Stat({
       {body}
     </div>
   );
+}
+
+/** Below 50 bad, below 80 attention, else good: the same bands on every screen with a score. */
+export function scoreTone(score: number | null): 'default' | 'good' | 'warn' | 'bad' {
+  if (score === null) return 'default';
+  return score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
 }
 
 /**
@@ -354,7 +361,7 @@ export const menuItemClass =
   'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-fg-2 transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:opacity-50';
 
 /** A key on the keyboard, as in Ctrl K or Esc. */
-export const kbdClass = 'rounded border border-line bg-raised px-1.5 py-px font-sans text-meta leading-4 text-muted';
+export const kbdClass = 'rounded-sm border border-line bg-raised px-1.5 py-px font-sans text-meta leading-4 text-muted';
 
 /** Search fields and selects in a filter bar: one height, radius and focus ring on every page. Add the width and padding. */
 export const fieldClass =

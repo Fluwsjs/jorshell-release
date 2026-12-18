@@ -93,7 +93,6 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
   return (
     <section aria-label="Run-historie" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={History}
         title="Run-historie"
         description={<>{tenant.displayName} · uit de app en de console · de laatste 200 runs</>}
         actions={

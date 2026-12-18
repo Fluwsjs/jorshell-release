@@ -53,8 +53,8 @@ $window = {
     $light = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 1
     $colors = if ($light) {
         @{
-            Bg = '#FFFFFF'; Line = '#E2E8F0'; Fg = '#0F172A'; Fg2 = '#1E293B'; Fg3 = '#334155'; Muted = '#475569'; Subtle = '#64748B'; Track = '#E2E8F0'
-            Accent = '#2563EB'; Solid = '#2563EB'; Glow = '#162563EB'; Halo = '#402563EB'; Shadow = '0.16'; Ok = '#047857'; Bad = '#B91C1C'; OnAccent = '#FFFFFF'
+            Bg = '#FFFFFF'; Line = '#E9EAEC'; Fg = '#0F1419'; Fg2 = '#232A33'; Fg3 = '#3A434E'; Muted = '#545E6A'; Subtle = '#5A636F'; Track = '#E5E8EC'
+            Accent = '#2563EB'; Solid = '#2563EB'; Glow = '#162563EB'; Halo = '#402563EB'; Shadow = '0.16'; Ok = '#036B4E'; Bad = '#B42D2D'; OnAccent = '#FFFFFF'
         }
     }
     else {

@@ -477,7 +477,7 @@ function ActionForm({
                 <dt className="text-subtle">Graph-rechten</dt>
                 <dd className="flex flex-wrap gap-1">
                   {action.graphScopes?.map((scope) => (
-                    <code key={scope} className="rounded bg-raised px-1.5 py-px font-mono text-meta text-fg-3">
+                    <code key={scope} className="rounded-sm bg-raised px-1.5 py-px font-mono text-meta text-fg-3">
                       {scope}
                     </code>
                   ))}
@@ -499,7 +499,7 @@ function ActionForm({
 
           {/* For console use: the names Invoke-JorAction takes. */}
           <details className="mt-4 text-xs text-subtle">
-            <summary className="w-fit cursor-pointer rounded select-none hover:text-muted">Technische details</summary>
+            <summary className="w-fit cursor-pointer rounded-sm select-none hover:text-muted">Technische details</summary>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <dt>Actie</dt>
               <dd className="font-mono break-all text-fg-3">{action.id}</dd>
@@ -524,7 +524,7 @@ function ActionForm({
               {action.parameters.filter((parameter) => !parameter.advanced).map(field)}
               {advanced.length > 0 && (
                 <details open={moreOpen || advancedError} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
-                  <summary className="w-fit cursor-pointer rounded text-body font-medium text-muted select-none hover:text-fg-2">
+                  <summary className="w-fit cursor-pointer rounded-sm text-body font-medium text-muted select-none hover:text-fg-2">
                     Meer opties
                   </summary>
                   <div className="mt-3 space-y-4">{advanced.map(field)}</div>

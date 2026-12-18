@@ -45,7 +45,7 @@ export function moveRowFocus(event: KeyboardEvent<HTMLElement>): void {
 
 /** A grey placeholder bar while content loads. */
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cx('skeleton block h-3 rounded', className)} />;
+  return <span aria-hidden="true" className={cx('skeleton block h-3 rounded-sm', className)} />;
 }
 
 const WIDTHS = ['w-24', 'w-40', 'w-16', 'w-28', 'w-12', 'w-32', 'w-20'];

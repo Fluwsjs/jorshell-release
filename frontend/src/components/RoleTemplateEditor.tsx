@@ -293,7 +293,6 @@ export function RoleTemplateEditor({ tenant }: Props) {
   return (
     <section aria-label="Functieprofielen" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={UserCog}
         title="Functieprofielen"
         description={<>{tenant.displayName} · groepen, licenties en mailboxen per functie, voor de onboarding</>}
         actions={

@@ -70,6 +70,17 @@ const ADMIN_ACTIONS: Record<string, string> = {
   'jorshell.roletemplates.update': 'Functieprofielen opgeslagen',
   'jorshell.retention.cleanup': 'Oude runs opgeruimd',
   'jorshell.assessment.export': 'Assessmentrapport gedownload',
+  'jorshell.users.view': 'Gebruiker 360° bekeken',
+  'jorshell.packages.remove': 'Pakket verwijderd',
+  'jorshell.update.channel': 'Updatekanaal gewijzigd',
+  'jorshell.update.install': 'Update geïnstalleerd',
+  'jorshell.dossier.create': 'On- of offboarding gepland',
+  'jorshell.dossier.update': 'On- of offboarding gewijzigd',
+  'jorshell.dossier.remove': 'On- of offboarding verwijderd',
+  'jorshell.case.create': 'Dossier aangemaakt',
+  'jorshell.case.update': 'Dossier gewijzigd',
+  'jorshell.case.note': 'Notitie bij dossier',
+  'jorshell.case.link': 'Gekoppeld aan dossier',
 };
 
 const CHANGE_WORDS: [ChangeStatus, string][] = [
@@ -148,7 +159,6 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
   return (
     <section aria-label="Auditlog" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={ScrollText}
         title="Auditlog"
         description="Elke run, preview, weigering en beheeractie, met wie en waar · zonder geheimen"
         actions={

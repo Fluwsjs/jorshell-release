@@ -78,7 +78,7 @@ function Tags({ tags }: { tags: string[] }) {
         <span
           key={tag}
           className={cx(
-            'shrink-0 rounded border px-1 py-px text-micro leading-tight',
+            'shrink-0 rounded-sm border px-1 py-px text-micro leading-tight',
             tag === 'Uitgeschakeld' || tag === 'Dynamisch' || tag === 'On-prem AD'
               ? 'border-risk-change/40 text-risk-change'
               : 'border-line-strong text-muted',
@@ -425,7 +425,7 @@ export function DirectoryPicker({
           }}
           aria-label={`${current.displayName} wissen en opnieuw zoeken`}
           title="Wissen en opnieuw zoeken"
-          className="ml-auto grid size-7 shrink-0 place-items-center rounded text-muted transition hover:bg-raised-2 hover:text-fg"
+          className="ml-auto grid size-7 shrink-0 place-items-center rounded-sm text-muted transition hover:bg-raised-2 hover:text-fg"
         >
           <X className="size-4" aria-hidden="true" />
         </button>

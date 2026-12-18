@@ -456,3 +456,26 @@ input[type='checkbox']:checked:focus {
     border: 1px dashed GrayText;
   }
 }
+
+/*
+  A list that scrolls fades out at the bottom while there is more below it, so hidden items are not
+  missed (the collapsed sidebar at 200%). Without overflow the scroll timeline is inactive: no fade.
+*/
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-end {
+  from {
+    --fade-end: 24px;
+  }
+  to {
+    --fade-end: 0px;
+  }
+}
+.scroll-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-end)), transparent);
+  animation: fade-end linear both;
+  animation-timeline: scroll(self);
+}

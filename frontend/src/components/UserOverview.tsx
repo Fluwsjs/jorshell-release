@@ -126,7 +126,6 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
   return (
     <section aria-label="Gebruiker 360°" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={UserSearch}
         title="Gebruiker 360°"
         description="Alles over één gebruiker, en waarom aanmelden mislukt."
         actions={
@@ -138,7 +137,7 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
                 submit();
               }}
             >
-              <div className="w-80">
+              <div className="w-80 shrink-0">
                 <DirectoryPicker
                   id="user360-search"
                   tenantId={tenant.id}
@@ -154,7 +153,7 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
                 aria-label="Periode van de aanmeldingen"
                 value={days}
                 onChange={(event) => setDays(Number(event.target.value))}
-                className={cx(inputClass, 'h-8 w-28')}
+                className={cx(inputClass, 'h-8 w-28! shrink-0')}
               >
                 <option value={1}>1 dag</option>
                 <option value={7}>7 dagen</option>
@@ -197,7 +196,7 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
                         }}
                         className="inline-flex h-7 items-center gap-2 rounded-md border border-line px-2 text-xs text-fg-2 transition hover:border-line-strong hover:bg-raised hover:text-fg"
                       >
-                        <Avatar name={upn.split('@')[0]} className="size-5 text-[9px]" />
+                        <Avatar name={upn.split('@')[0]} className="size-5 text-micro" />
                         {upn}
                       </button>
                     ))}

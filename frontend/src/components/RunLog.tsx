@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleCheck, Copy, Terminal } from 'lucide-react';
+import { CircleCheck, Copy, LoaderCircle, Terminal } from 'lucide-react';
 import type { LogLevel, RunEvent } from '../types';
 import { cx, formatTime } from '../lib/util';
 import { EmptyState } from './EmptyState';
@@ -21,7 +21,7 @@ const FILTERS: { value: LevelFilter; label: string; levels: LogLevel[] }[] = [
 const asText = (entry: RunEvent) => `${formatTime(entry.timestamp)}  ${LEVEL[entry.level].label.padEnd(6)}  ${entry.message}`;
 
 /** The live log of a run: filter on level, a divider where a workflow step starts, copy all. */
-export function RunLog({ entries }: { entries: RunEvent[] }) {
+export function RunLog({ entries, running = false }: { entries: RunEvent[]; running?: boolean }) {
   const [filter, setFilter] = useState<LevelFilter>('all');
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -42,6 +42,15 @@ export function RunLog({ entries }: { entries: RunEvent[] }) {
     if (filter === 'all') endRef.current?.scrollIntoView({ block: 'end' });
   }, [entries.length, filter]);
 
+  if (entries.length === 0 && running) {
+    // The run is busy but has not written anything yet: waiting, not empty.
+    return (
+      <div role="status" className="flex items-center justify-center gap-2 px-6 py-16 text-body text-muted">
+        <LoaderCircle className="size-4 text-accent motion-safe:animate-spin" aria-hidden="true" />
+        Wachten op de eerste logregel…
+      </div>
+    );
+  }
   if (entries.length === 0) {
     return (
       <EmptyState icon={Terminal} title="Nog geen logregels">
@@ -72,14 +81,14 @@ export function RunLog({ entries }: { entries: RunEvent[] }) {
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
               className={cx(
-                'flex h-6 items-center gap-1.5 rounded px-2 text-xs transition',
+                'flex h-6 items-center gap-1.5 rounded-sm px-2 text-xs transition',
                 filter === value ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
               )}
             >
               {label}
               <span
                 className={cx(
-                  'rounded px-1 text-micro tabular-nums',
+                  'rounded-sm px-1 text-micro tabular-nums',
                   value === 'error' && counts.error > 0
                     ? 'bg-risk-destructive/15 text-risk-destructive'
                     : value === 'warn' && counts.warn > 0

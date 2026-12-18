@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, fieldClass, PageHeader } from './ui';
+import { buttonClass, fieldClass, PageHeader, ScoreRing, scoreTone } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -142,7 +142,6 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
   return (
     <section aria-label="Assessments" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={ClipboardCheck}
         title="Assessments"
         description={<>{tenant.displayName} · controles die alleen lezen, met rapport in HTML, Excel en JSON</>}
         actions={
@@ -333,10 +332,15 @@ function AssessmentReport({
         <div className="mr-auto min-w-0">
           <h2 className="text-sm font-semibold text-fg">Assessment van {dateTime.format(new Date(assessment.startedAt))}</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Door {assessment.user.split('\\').pop()}
-            {assessment.account ? `, als ${assessment.account}` : ''} · {formatDuration(assessment.durationMs)} · JorShell{' '}
-            {assessment.version}
+            Door {assessment.user.split('\\').pop()} · {formatDuration(assessment.durationMs)} · JorShell {assessment.version}
           </p>
+          {/* The account can be an app id (a GUID): useful for support, not as a headline. */}
+          {assessment.account && (
+            <details className="mt-1">
+              <summary className="w-fit cursor-pointer text-meta text-subtle hover:text-muted">Technische details</summary>
+              <p className="mt-1 font-mono text-meta break-all text-subtle">Account: {assessment.account}</p>
+            </details>
+          )}
           {(assessment.partial || !assessment.exchange) && (
             <p className="mt-1 text-xs text-risk-change">
               {assessment.partial ? `Gedeeltelijk: alleen ${assessment.categories.join(', ')}. ` : ''}
@@ -367,23 +371,23 @@ function AssessmentReport({
 
       {/* Scores */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
-        <div className="rounded-lg border border-line bg-canvas p-3.5">
-          <div className="text-meta text-muted">Totaalscore</div>
-          <div className={cx('text-3xl font-semibold tabular-nums', scoreClass(assessment.summary.score))}>
-            {assessment.summary.score === null ? '–' : `${assessment.summary.score}%`}
+        <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3.5">
+          <ScoreRing score={assessment.summary.score} tone={scoreTone(assessment.summary.score)} size={64} label="Totaalscore" />
+          <div className="min-w-0">
+            <div className="text-meta text-muted">Totaalscore</div>
+            {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
+              <div className="mt-0.5 text-meta text-muted">
+                vorige keer {assessment.comparison.previousScore}% (
+                {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
+                {assessment.summary.score - assessment.comparison.previousScore})
+              </div>
+            )}
           </div>
-          {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
-            <div className="text-meta text-muted">
-              vorige keer {assessment.comparison.previousScore}% (
-              {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
-              {assessment.summary.score - assessment.comparison.previousScore})
-            </div>
-          )}
         </div>
         {assessment.summary.categories.map((category) => (
           <div key={category.key} className="rounded-lg border border-line bg-canvas p-3.5">
             <div className={cx('truncate text-meta', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
-            <div className={cx('text-xl font-semibold tabular-nums', scoreClass(category.score))}>
+            <div className={cx('text-xl font-semibold tabular-nums', category.score === null ? 'text-subtle' : 'text-fg')}>
               {category.score === null ? '–' : `${category.score}%`}
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
@@ -521,7 +525,7 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
                     <button
                       type="button"
                       onClick={() => onShow(item.id)}
-                      className="flex w-full min-w-0 items-center gap-2 rounded px-1 py-0.5 text-left text-xs text-fg-2 hover:bg-raised"
+                      className="flex w-full min-w-0 items-center gap-2 rounded-sm px-1 py-0.5 text-left text-xs text-fg-2 hover:bg-raised"
                     >
                       <span className="w-12 shrink-0 font-mono text-meta text-subtle">{item.id}</span>
                       <span className="truncate">{item.title}</span>
@@ -625,7 +629,9 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
 export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
   const meta = SEVERITIES[severity] ?? SEVERITIES.Info;
   return (
-    <span className={cx('w-[4.5rem] shrink-0 rounded px-1.5 py-px text-center text-meta font-semibold', meta.className)}>{meta.label}</span>
+    <span className={cx('w-[4.5rem] shrink-0 rounded-sm px-1.5 py-px text-center text-meta font-semibold', meta.className)}>
+      {meta.label}
+    </span>
   );
 }
 

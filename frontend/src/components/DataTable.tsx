@@ -155,7 +155,7 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                     {typeof value === 'boolean' ? (
                       <span
                         className={cx(
-                          'rounded px-1.5 py-px text-meta font-medium',
+                          'rounded-sm px-1.5 py-px text-meta font-medium',
                           value ? 'bg-risk-read/12 text-risk-read' : 'bg-line text-muted',
                         )}
                       >

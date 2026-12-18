@@ -56,31 +56,34 @@ export function TopBar({
     </>
   );
   return (
-    <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
-      {onHome ? (
-        <button
-          type="button"
-          onClick={onHome}
-          aria-label="JorShell, naar Start"
-          title={`JorShell ${session.version}`}
-          className="flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-1.5 transition hover:bg-raised"
-        >
-          {brand}
-        </button>
-      ) : (
-        <div className="flex h-9 shrink-0 items-center gap-2.5 px-1.5" title={`JorShell ${session.version}`}>
-          {brand}
-        </div>
-      )}
-      <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
+    // Three columns: the search stays in the middle of the bar, whatever appears on the right (runs, update).
+    <header className="grid h-13 shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,560px)_minmax(max-content,1fr)] items-center gap-2 border-b border-line bg-panel px-3">
+      <div className="flex min-w-0 items-center gap-2">
+        {onHome ? (
+          <button
+            type="button"
+            onClick={onHome}
+            aria-label="JorShell, naar Start"
+            title={`JorShell ${session.version}`}
+            className="flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-1.5 transition hover:bg-raised"
+          >
+            {brand}
+          </button>
+        ) : (
+          <div className="flex h-9 shrink-0 items-center gap-2.5 px-1.5" title={`JorShell ${session.version}`}>
+            {brand}
+          </div>
+        )}
+        <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
 
-      {tenant ? (
-        <TenantSwitcher tenants={tenants} active={tenant} signIn={signIn} onSelect={onSelectTenant} onManage={onManageTenants} />
-      ) : (
-        <span className="text-body text-muted">Nog geen tenant</span>
-      )}
+        {tenant ? (
+          <TenantSwitcher tenants={tenants} active={tenant} signIn={signIn} onSelect={onSelectTenant} onManage={onManageTenants} />
+        ) : (
+          <span className="text-body text-muted">Nog geen tenant</span>
+        )}
+      </div>
 
-      <div className="flex min-w-0 flex-1 justify-center px-2">
+      <div className="flex min-w-0 justify-center px-2">
         {onOpenSearch && (
           <button
             type="button"
@@ -88,7 +91,7 @@ export function TopBar({
             aria-label="Zoek acties, gebruikers en groepen (Ctrl+K)"
             aria-keyshortcuts="Control+K"
             title="Zoeken (Ctrl+K)"
-            className="flex h-9 w-full max-w-[560px] min-w-9 items-center gap-2.5 rounded-lg border border-line bg-raised/50 px-3 text-body text-subtle transition duration-150 hover:border-line-strong hover:bg-raised hover:text-muted"
+            className="flex h-9 w-full min-w-9 items-center gap-2.5 rounded-lg border border-line bg-raised/50 px-3 text-body text-subtle transition duration-150 hover:border-line-strong hover:bg-raised hover:text-muted"
           >
             <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-left sm:block">Zoek acties, gebruikers, groepen, schermen…</span>
@@ -97,7 +100,7 @@ export function TopBar({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         {tenant && onTest && (
           <ConnectionPill tenant={tenant} signIn={signIn} testing={testing} onTest={onTest} onManage={onManageTenants} />
         )}

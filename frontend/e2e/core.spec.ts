@@ -82,7 +82,7 @@ test('assessment openen: score, belangrijkste bevindingen, een bevinding openen'
   ) as { summary: { score: number }; findings: { title: string; recommendation: string }[] };
   await page.getByRole('navigation', { name: 'Navigatie' }).getByRole('button', { name: 'Assessments' }).click();
   const view = page.getByRole('region', { name: 'Assessments' });
-  await expect(view.getByText('Totaalscore').locator('..')).toContainText(`${assessment.summary.score}%`);
+  await expect(view.getByRole('img', { name: `Totaalscore: ${assessment.summary.score} van 100` })).toBeVisible();
   const first = view.getByRole('heading', { name: "Top 10 risico's" }).locator('..').getByRole('button').first();
   const title = await first.locator('span.truncate').first().innerText();
   await first.click();

@@ -16,7 +16,7 @@ en de dossiers bijgekomen.
 
 ## Leveringen
 
-**R1: af (2026-12-18), wacht op akkoord van Jordy**
+**R1: af en gecommit (2026-12-18)**
 
 1. Tokens naar het nieuwe palet (achtergronden met een blauwe ondertoon, `#3478F6`, statuskleuren),
    contrast nagerekend (tekst 4,5:1, invoerranden 3:1). Motion-tokens (150/200/250 ms), één
@@ -27,9 +27,19 @@ en de dossiers bijgekomen.
 4. Laadscherm: dezelfde kleuren, de vier stappen zichtbaar met hun eigen status.
 5. Controle: lint, typecheck, vitest, e2e, voor/na-screenshots.
 
-**R2: overige schermen** (de stappen 4.3–4.11 uit het plan van 14 december): Acties en resultaat,
-Alle tenants, Gebruiker 360°, Assessments, Functieprofielen, Tenantbeheer, Auditlog, Run-historie,
-Pakketten, Toolbox, dossiers.
+**R2: af (2026-12-18), wacht op akkoord van Jordy.** Overige schermen (stappen 4.3–4.11 van 14 december):
+- geen icoontegel meer naast paginatitels (alleen het detailscherm van een tool); `rounded` op de schaal;
+- topbar als raster: het zoekveld blijft in het midden (tot 120 px extra rechts, bij 1440 px);
+- zijbalk: vervaging onderaan zolang er meer onder staat (CSS scroll-timeline);
+- Log-tabblad: "Wachten op de eerste logregel…" tijdens een run in plaats van een lege state;
+- Assessments: app-id onder "Technische details", totaalscore als ring, categoriecijfers neutraal;
+- Alle tenants: tenantkleur één keer, score als ring; `scoreTone` staat nu in `ui.tsx`;
+- Gebruiker 360°: zoekveld niet meer ingeknepen (`w-28` verloor van `w-full`; ook het datumveld in
+  ParameterField); kleurstalen van Tenantbeheer in een raster van 6;
+- Auditlog: labels voor de elf id's die er nog geen hadden; lichte kleuren van het laadscherm gelijk
+  aan `index.css`.
+- Open: knoppen buiten `buttonClass` (review-bevinding 10), de "Gereed"-pil kan het zoekveld bij een
+  lange naam nog verschuiven.
 
 **R3: afronding**: tabellen, formulieren en dialogen nalopen, responsive (960×540, 1440×900),
 toetsenbord, licht thema.

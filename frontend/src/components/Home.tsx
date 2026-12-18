@@ -41,7 +41,7 @@ import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
-import { Card, CardLink, PageContainer, RunStatusBadge, ScoreRing, Stat, buttonClass } from './ui';
+import { Card, CardLink, PageContainer, RunStatusBadge, ScoreRing, Stat, buttonClass, scoreTone } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
 const COMMON_ACTIONS = ['entra.users.list', 'entra.users.password.reset', 'entra.users.signin.set', 'entra.users.authmethods.list'];
@@ -78,11 +78,6 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Load<T> {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return state;
-}
-
-export function scoreTone(score: number | null): 'default' | 'good' | 'warn' | 'bad' {
-  if (score === null) return 'default';
-  return score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
 }
 
 const TONE_BAR = { default: 'bg-raised-2', good: 'bg-risk-read', warn: 'bg-risk-change', bad: 'bg-risk-destructive' };
@@ -359,7 +354,7 @@ function DossierRow({ item, onOpen }: { item: WeekItem; onOpen: () => void }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body text-fg-2">{dossier.name}</span>
           <span className="mt-1 flex items-center gap-1.5 text-meta">
-            <span className="rounded px-1.5 py-px text-micro font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
+            <span className="rounded-sm px-1.5 py-px text-micro font-medium text-fg-3 ring-1 ring-line-strong ring-inset">
               {KIND_LABEL[dossier.kind]}
             </span>
             {late && <span className="font-medium text-risk-change">over datum</span>}

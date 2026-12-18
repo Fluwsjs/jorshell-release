@@ -56,7 +56,6 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <PageHeader
-        icon={Building2}
         title="Tenantbeheer"
         description={`${tenants.length === 1 ? '1 tenant' : `${tenants.length} tenants`} · aanmelden, verbinding testen en instellingen`}
         actions={

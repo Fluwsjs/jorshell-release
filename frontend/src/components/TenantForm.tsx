@@ -358,7 +358,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
                   className={cx(inputClass, 'h-9 w-28! shrink-0 font-mono')}
                   aria-invalid={Boolean(errors.accentColor) || undefined}
                 />
-                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kleur kiezen">
+                <div className="grid grid-cols-6 gap-1.5" role="radiogroup" aria-label="Kleur kiezen">
                   {SWATCHES.map((color) => (
                     <button
                       key={color}

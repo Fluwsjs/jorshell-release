@@ -144,7 +144,10 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
         collapsed ? 'w-14' : 'w-56',
       )}
     >
-      <div className={cx('flex-1 overflow-x-hidden overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')} onScroll={() => setTip(null)}>
+      <div
+        className={cx('scroll-fade flex-1 overflow-x-hidden overflow-y-auto py-4', collapsed ? 'px-2' : 'px-3')}
+        onScroll={() => setTip(null)}
+      >
         {section(
           'Overzicht',
           <>
