@@ -315,7 +315,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
                   setIdTouched(true);
                   set('id', e.target.value.toLowerCase());
                 }}
-                className={cx(inputClass, 'h-9 font-mono disabled:opacity-60')}
+                className={cx(inputClass, 'h-9 font-mono disabled:opacity-50')}
                 aria-invalid={Boolean(errors.id) || undefined}
               />
             </Field>

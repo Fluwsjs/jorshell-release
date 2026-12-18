@@ -54,18 +54,19 @@ $window = {
     $colors = if ($light) {
         @{
             Bg = '#FFFFFF'; Line = '#E2E8F0'; Fg = '#0F172A'; Fg2 = '#1E293B'; Fg3 = '#334155'; Muted = '#475569'; Subtle = '#64748B'; Track = '#E2E8F0'
-            Accent = '#2563EB'; Glow = '#162563EB'; Halo = '#402563EB'; Shadow = '0.16'; Done = '#94A3B8'; Ok = '#047857'; Bad = '#B91C1C'; OnAccent = '#FFFFFF'
+            Accent = '#2563EB'; Solid = '#2563EB'; Glow = '#162563EB'; Halo = '#402563EB'; Shadow = '0.16'; Ok = '#047857'; Bad = '#B91C1C'; OnAccent = '#FFFFFF'
         }
     }
     else {
         @{
-            Bg = '#101216'; Line = '#29313C'; Fg = '#F1F5F9'; Fg2 = '#D7DDE5'; Fg3 = '#BBC3CE'; Muted = '#A1AAB7'; Subtle = '#808A98'; Track = '#232A34'
-            Accent = '#3B82F6'; Glow = '#1C3B82F6'; Halo = '#593B82F6'; Shadow = '0.6'; Done = '#4B5563'; Ok = '#34D399'; Bad = '#F87171'; OnAccent = '#FFFFFF'
+            Bg = '#0B0F16'; Line = '#293344'; Fg = '#F3F6FC'; Fg2 = '#D5DCE8'; Fg3 = '#B8C1D0'; Muted = '#A1AABB'; Subtle = '#8693A7'; Track = '#202938'
+            Accent = '#3478F6'; Solid = '#2B66D9'; Glow = '#263478F6'; Halo = '#593478F6'; Shadow = '0.6'; Ok = '#20C997'; Bad = '#F06475'; OnAccent = '#FFFFFF'
         }
     }
     $steps = 'Modules controleren', 'Server starten', 'Interface laden', 'Klaar'
+    # Every step with its own state: a dot and the name (done, busy, waiting or failed).
     $pips = for ($i = 0; $i -lt $steps.Count; $i++) {
-        "          <Border x:Name=`"Pip$i`" Width=`"16`" Height=`"3`" CornerRadius=`"1.5`" Margin=`"4,0,0,0`" Background=`"{Track}`"/>"
+        "        <StackPanel Grid.Column=`"$($i * 2)`" Orientation=`"Horizontal`"><Ellipse x:Name=`"Pip$i`" Width=`"6`" Height=`"6`" Fill=`"{Line}`" VerticalAlignment=`"Center`"/><TextBlock x:Name=`"PipLabel$i`" Text=`"$($steps[$i])`" FontSize=`"11`" Foreground=`"{Subtle}`" Margin=`"6,0,0,0`" TextTrimming=`"CharacterEllipsis`" VerticalAlignment=`"Center`"/></StackPanel>"
     }
     $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -99,8 +100,8 @@ $window = {
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Button}">
       <Setter Property="Foreground" Value="{OnAccent}"/>
-      <Setter Property="Background" Value="{Accent}"/>
-      <Setter Property="BorderBrush" Value="{Accent}"/>
+      <Setter Property="Background" Value="{Solid}"/>
+      <Setter Property="BorderBrush" Value="{Solid}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
   </Window.Resources>
@@ -116,12 +117,13 @@ $window = {
       <Border.Background>
         <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.75" RadiusY="0.8">
           <GradientStop Color="{Glow}" Offset="0"/>
-          <GradientStop Color="#003B82F6" Offset="1"/>
+          <GradientStop Color="#003478F6" Offset="1"/>
         </RadialGradientBrush>
       </Border.Background>
     </Border>
     <Grid Margin="36,44,36,24">
       <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
@@ -136,13 +138,13 @@ $window = {
           <Ellipse.Fill>
             <RadialGradientBrush>
               <GradientStop Color="{Halo}" Offset="0"/>
-              <GradientStop Color="#003B82F6" Offset="1"/>
+              <GradientStop Color="#003478F6" Offset="1"/>
             </RadialGradientBrush>
           </Ellipse.Fill>
         </Ellipse>
         <Viewbox>
           <Canvas Width="32" Height="32">
-            <Rectangle Width="32" Height="32" RadiusX="8" RadiusY="8" Fill="#3B82F6"/>
+            <Rectangle Width="32" Height="32" RadiusX="8" RadiusY="8" Fill="#3478F6"/>
             <Path Data="M9,10.5 L14.5,16 L9,21.5" Stroke="#FFFFFF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
             <Path x:Name="Cursor" Data="M17,21.5 L23.5,21.5" Stroke="#FFFFFF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
           </Canvas>
@@ -150,16 +152,10 @@ $window = {
       </Grid>
       <TextBlock Grid.Row="1" Text="JorShell" FontSize="30" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{Fg}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
       <TextBlock Grid.Row="2" Text="Beheerplatform voor Microsoft 365" FontSize="13" Foreground="{Muted}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-      <Grid Grid.Row="3" Margin="0,44,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Ellipse x:Name="StageDot" Width="8" Height="8" Fill="{Accent}" VerticalAlignment="Center"/>
-          <TextBlock x:Name="StageLabel" FontSize="13" FontWeight="SemiBold" Foreground="{Fg}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-{Pips}
-        </StackPanel>
-      </Grid>
+      <StackPanel Grid.Row="3" Margin="0,40,0,0" Orientation="Horizontal">
+        <Ellipse x:Name="StageDot" Width="8" Height="8" Fill="{Accent}" VerticalAlignment="Center"/>
+        <TextBlock x:Name="StageLabel" FontSize="13" FontWeight="SemiBold" Foreground="{Fg}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
       <TextBlock x:Name="Detail" Grid.Row="4" FontSize="12" Foreground="{Muted}" Margin="18,3,0,0" TextTrimming="CharacterEllipsis"/>
       <StackPanel x:Name="ErrorPanel" Grid.Row="5" Margin="0,4,0,0" Visibility="Collapsed">
         <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{Fg3}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="72" Margin="18,0,0,0"/>
@@ -178,6 +174,10 @@ $window = {
         </Border>
       </Grid>
       <Grid Grid.Row="7" Margin="0,14,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+{Pips}
+      </Grid>
+      <Grid Grid.Row="8" Margin="0,18,0,0">
         <TextBlock x:Name="Version" FontSize="11" Foreground="{Subtle}"/>
         <TextBlock x:Name="StepCount" FontSize="11" Foreground="{Subtle}" HorizontalAlignment="Right"/>
       </Grid>
@@ -199,7 +199,7 @@ $window = {
     $form.Add_MouseLeftButtonDown({ $form.DragMove() })
     $converter = [System.Windows.Media.BrushConverter]::new()
     $brush = @{}
-    foreach ($name in 'Accent', 'Bad', 'Ok', 'Fg', 'Track', 'Done') { $brush[$name] = $converter.ConvertFromString($colors[$name]) }
+    foreach ($name in 'Accent', 'Bad', 'Ok', 'Fg', 'Muted', 'Subtle', 'Line') { $brush[$name] = $converter.ConvertFromString($colors[$name]) }
 
     # No movement when Windows is set to show fewer animations; the bar still fills.
     $motion = [System.Windows.SystemParameters]::ClientAreaAnimation
@@ -225,7 +225,7 @@ $window = {
     }
 
     # Steps before $Active are done, $Active is busy (or failed), the rest waits; 4 = all done.
-    # One step shows at a time; the small bars on the right show where it stands.
+    # The current step shows above the bar; the row below the bar shows all four with their state.
     $script:shownStep = -1
     $stageDot = $form.FindName('StageDot')
     $stageLabel = $form.FindName('StageLabel')
@@ -236,7 +236,10 @@ $window = {
         $stageLabel.Foreground = if ($Failed) { $brush.Bad } else { $brush.Fg }
         $stageDot.Fill = if ($Failed) { $brush.Bad } elseif ($finished) { $brush.Ok } else { $brush.Accent }
         for ($i = 0; $i -lt $steps.Count; $i++) {
-            $form.FindName("Pip$i").Background = if ($i -lt $Active -or $finished) { $brush.Done } elseif ($i -eq $Active) { if ($Failed) { $brush.Bad } else { $brush.Accent } } else { $brush.Track }
+            $done = $i -lt $Active -or $finished
+            $busy = $i -eq $Active
+            $form.FindName("Pip$i").Fill = if ($done) { $brush.Ok } elseif ($busy) { if ($Failed) { $brush.Bad } else { $brush.Accent } } else { $brush.Line }
+            $form.FindName("PipLabel$i").Foreground = if ($done) { $brush.Muted } elseif ($busy) { if ($Failed) { $brush.Bad } else { $brush.Fg } } else { $brush.Subtle }
         }
         $form.FindName('StepCount').Text = "Stap $($current + 1) van $($steps.Count)"
         if ($motion -and -not $Failed -and -not $finished -and $Active -ne $script:shownStep) { $null = Invoke-Animation $stageDot $opacity 1 0.35 0.8 -Forever -Reverse }

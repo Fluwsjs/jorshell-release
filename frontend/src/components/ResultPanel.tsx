@@ -191,7 +191,7 @@ export function ResultPanel({
             type="button"
             onClick={onCancel}
             disabled={run?.cancelling}
-            className="ml-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-risk-destructive/50 px-2.5 text-xs font-medium text-risk-destructive transition enabled:hover:bg-risk-destructive/10 disabled:opacity-60"
+            className="ml-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-risk-destructive/50 px-2.5 text-xs font-medium text-risk-destructive transition enabled:hover:bg-risk-destructive/10 disabled:opacity-50"
           >
             {run?.cancelling ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -264,7 +264,7 @@ export function ResultPanel({
             disabled={!canExport || exporting !== null}
             onClick={() => exportAs(format)}
             title={canExport ? `Alle rijen en kolommen exporteren als ${label}` : 'Exporteren kan na een geslaagde run'}
-            className="flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-40"
+            className="flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50"
           >
             {exporting === format ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />

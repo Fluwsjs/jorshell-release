@@ -202,7 +202,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                               ? 'Formulier openen met dezelfde parameters'
                               : 'Formulier openen met dezelfde parameters; uitvoeren begint weer met een preview'
                         }
-                        className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised-2 enabled:hover:text-fg disabled:opacity-40"
+                        className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised-2 enabled:hover:text-fg disabled:opacity-50"
                       >
                         <RotateCcw className="size-3.5" aria-hidden="true" />
                         Opnieuw

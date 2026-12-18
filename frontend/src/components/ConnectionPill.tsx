@@ -57,7 +57,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
             ? 'Er loopt al een aanmelding voor een andere tenant.'
             : `Aanmelden bij ${tenant.displayName} met een beheerdersaccount van deze tenant`
         }
-        className={cx(pill, 'disabled:cursor-not-allowed disabled:opacity-60')}
+        className={cx(pill, 'disabled:cursor-not-allowed disabled:opacity-50')}
       >
         <StatusDot status="untested" />
         <span className="hidden text-muted xl:inline">Niet aangemeld</span>

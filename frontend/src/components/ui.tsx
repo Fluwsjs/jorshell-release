@@ -1,4 +1,4 @@
-import { Component, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ArrowRight,
   Check,
@@ -161,10 +161,14 @@ export function Stat({
     <>
       <span className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2 truncate text-body font-medium text-muted">{label}</span>
-        {Icon && <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />}
+        {Icon && (
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-raised-2 text-muted">
+            <Icon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+        )}
       </span>
-      <span className="mt-2 flex items-baseline gap-1.5">
-        <span className={cx('text-2xl leading-none font-semibold tracking-tight tabular-nums', valueClass)}>
+      <span className="mt-2.5 flex items-baseline gap-1.5">
+        <span className={cx('text-[1.75rem] leading-none font-semibold tracking-tight tabular-nums', valueClass)}>
           {typeof value === 'number' && Number.isInteger(value) ? <CountUp value={value} /> : value}
         </span>
         {unit && <span className="text-xs text-muted">{unit}</span>}
@@ -173,7 +177,7 @@ export function Stat({
       {hint && <span className="mt-2 block truncate text-xs leading-snug text-subtle">{hint}</span>}
     </>
   );
-  const className = 'block h-full min-w-0 rounded-xl border border-line bg-card px-4 py-3.5 shadow-(--shadow-card)';
+  const className = 'block h-full min-w-0 rounded-xl border border-line bg-card px-4 py-4 shadow-(--shadow-card)';
   return onClick ? (
     <button
       type="button"
@@ -186,6 +190,65 @@ export function Stat({
   ) : (
     <div className={className} title={title}>
       {body}
+    </div>
+  );
+}
+
+/**
+ * A score of 0-100 as a ring, with the figure in the middle. The tone colors the arc; the figure and
+ * the label carry the meaning, so it never rests on color alone.
+ */
+export function ScoreRing({
+  score,
+  tone,
+  size = 128,
+  label,
+  children,
+}: {
+  score: number | null;
+  tone: 'default' | 'good' | 'warn' | 'bad';
+  size?: number;
+  /** What the score measures, for screen readers. */
+  label: string;
+  /** Below the figure, inside the ring. */
+  children?: ReactNode;
+}) {
+  const stroke = size >= 96 ? 8 : 5;
+  const radius = (size - stroke) / 2;
+  const length = 2 * Math.PI * radius;
+  const arc = { default: 'stroke-raised-2', good: 'stroke-risk-read', warn: 'stroke-risk-change', bad: 'stroke-risk-destructive' }[tone];
+  return (
+    <div
+      className="relative grid shrink-0 place-items-center"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={score === null ? `${label}: geen score` : `${label}: ${score} van 100`}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-raised-2" />
+        {score !== null && score > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            className={cx('ring-draw', arc)}
+            strokeDasharray={length}
+            strokeDashoffset={length * (1 - Math.min(100, score) / 100)}
+            style={{ '--ring-length': `${length}px` } as CSSProperties}
+          />
+        )}
+      </svg>
+      <div className="relative text-center" aria-hidden="true">
+        <span
+          className={cx('block leading-none font-semibold tracking-tight tabular-nums', size >= 96 ? 'text-display' : 'text-card-title')}
+        >
+          {score === null ? '–' : <CountUp value={score} />}
+        </span>
+        {children}
+      </div>
     </div>
   );
 }
@@ -269,18 +332,18 @@ export function Avatar({ name, className }: { name: string; className?: string }
 }
 
 const buttonBase =
-  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium transition duration-150 enabled:motion-safe:active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium transition duration-150 enabled:motion-safe:active:scale-[.97] disabled:cursor-not-allowed disabled:text-subtle';
 
 /** The buttons of the app. primary: the one main action of a screen or panel; danger: a destructive confirmation. */
 export const buttonClass = {
-  primary: `${buttonBase} bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover`,
-  secondary: `${buttonBase} border border-line bg-canvas text-fg-2 enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg`,
+  primary: `${buttonBase} bg-accent-solid text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] enabled:hover:bg-accent-solid-hover disabled:bg-raised disabled:shadow-none`,
+  secondary: `${buttonBase} border border-line bg-raised/60 text-fg-2 enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg disabled:bg-transparent`,
   ghost: `${buttonBase} text-fg-3 enabled:hover:bg-raised enabled:hover:text-fg`,
   /** Blue outline, for a next step beside the main button, such as signing in. */
-  outline: `${buttonBase} border border-accent/50 text-accent enabled:hover:bg-accent/10`,
-  danger: `${buttonBase} bg-risk-destructive font-semibold text-on-risk enabled:hover:brightness-110`,
+  outline: `${buttonBase} border border-accent/50 text-accent enabled:hover:bg-accent/10 disabled:border-line`,
+  danger: `${buttonBase} bg-risk-destructive font-semibold text-on-risk enabled:hover:brightness-110 disabled:bg-raised`,
   /** Square, for an icon alone: always give it an aria-label and a title. */
-  icon: 'grid size-7 shrink-0 place-items-center rounded-md text-muted transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50',
+  icon: 'grid size-7 shrink-0 place-items-center rounded-md text-muted transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:opacity-50',
 };
 
 /** A menu or popover that hangs under its button: add the position (top-full right-0 mt-1.5) and a width. */
@@ -288,7 +351,7 @@ export const popoverClass = 'pop-in absolute z-40 rounded-xl border border-line 
 
 /** One row in a menu: icon, label and an optional mark on the right. */
 export const menuItemClass =
-  'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-fg-2 transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-60';
+  'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-fg-2 transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:opacity-50';
 
 /** A key on the keyboard, as in Ctrl K or Esc. */
 export const kbdClass = 'rounded border border-line bg-raised px-1.5 py-px font-sans text-meta leading-4 text-muted';

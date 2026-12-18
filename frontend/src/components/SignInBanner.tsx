@@ -33,16 +33,17 @@ export function SignInBanner({ tenant, signIn }: { tenant: Tenant; signIn: SignI
   if (exchangeOnly) {
     return (
       <PageContainer className="pt-4">
-        <Banner action={button}>Exchange Online is niet verbonden voor {tenant.displayName}. Acties voor mailboxen werken niet.</Banner>
+        <Banner action={button} className="py-2">
+          Exchange Online is niet verbonden voor {tenant.displayName}. Acties voor mailboxen werken niet.
+        </Banner>
       </PageContainer>
     );
   }
   return (
     <PageContainer className="pt-4">
-      <Banner action={button}>
-        Je bent nog niet aangemeld bij de tenant <strong className="font-semibold text-fg">{tenant.displayName}</strong> (
-        {tenant.primaryDomain}). Meld je aan met een beheerdersaccount van deze tenant om acties uit te voeren. Het laatste assessment kun
-        je wel bekijken.
+      <Banner action={button} className="py-2">
+        <span className="text-fg">Niet aangemeld bij {tenant.displayName}.</span> Meld je aan met een beheerdersaccount van deze tenant om
+        acties uit te voeren; het laatste assessment kun je wel bekijken.
       </Banner>
     </PageContainer>
   );

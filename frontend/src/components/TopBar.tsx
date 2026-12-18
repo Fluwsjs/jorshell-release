@@ -88,10 +88,10 @@ export function TopBar({
             aria-label="Zoek acties, gebruikers en groepen (Ctrl+K)"
             aria-keyshortcuts="Control+K"
             title="Zoeken (Ctrl+K)"
-            className="flex h-9 w-full max-w-[520px] min-w-9 items-center gap-2.5 rounded-lg border border-line bg-canvas px-2.5 text-body text-subtle transition hover:border-line-strong hover:bg-raised hover:text-muted"
+            className="flex h-9 w-full max-w-[560px] min-w-9 items-center gap-2.5 rounded-lg border border-line bg-raised/50 px-3 text-body text-subtle transition duration-150 hover:border-line-strong hover:bg-raised hover:text-muted"
           >
             <Search className="size-4 shrink-0" aria-hidden="true" />
-            <span className="hidden flex-1 truncate text-left sm:block">Zoek acties, gebruikers, groepen…</span>
+            <span className="hidden flex-1 truncate text-left sm:block">Zoek acties, gebruikers, groepen, schermen…</span>
             <kbd className={cx(kbdClass, 'hidden md:block')}>Ctrl K</kbd>
           </button>
         )}

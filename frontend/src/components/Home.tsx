@@ -11,9 +11,11 @@ import {
   CreditCard,
   Eye,
   FileBadge,
+  FolderOpen,
   KeyRound,
   PencilLine,
   Play,
+  ShieldAlert,
   Trash2,
   TriangleAlert,
   UserSearch,
@@ -39,7 +41,7 @@ import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
-import { Card, CardLink, CountUp, PageContainer, RunStatusBadge, Stat, buttonClass } from './ui';
+import { Card, CardLink, PageContainer, RunStatusBadge, ScoreRing, Stat, buttonClass } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
 const COMMON_ACTIONS = ['entra.users.list', 'entra.users.password.reset', 'entra.users.signin.set', 'entra.users.authmethods.list'];
@@ -113,7 +115,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
 
   return (
     <section aria-label="Start" className="@container flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
-      <PageContainer className="space-y-6 py-6">
+      <PageContainer className="space-y-5 py-6">
         <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="mr-auto min-w-0">
             <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
@@ -159,6 +161,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
               </>
             }
             value={loading ? '…' : latest ? latest.summary.counts.Fail : '–'}
+            icon={ShieldAlert}
             onClick={() => onView({ kind: 'assessments', status: ['Fail'] })}
             title="Bevindingen van het laatste assessment die niet in orde zijn"
             hint={
@@ -170,12 +173,14 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           <Stat
             label="Runs, laatste 7 dagen"
             value={loading ? '…' : weekRuns.length}
+            icon={Activity}
             onClick={() => onView({ kind: 'history' })}
             hint={weekFailed > 0 ? <span className="text-risk-destructive">{weekFailed} mislukt</span> : 'Geen mislukte runs'}
           />
           <Stat
             label="Uitgevoerde wijzigingen"
             value={loading ? '…' : weekChanges}
+            icon={PencilLine}
             onClick={() => onView({ kind: 'audit', auditKind: 'Change' })}
             title="Wijzigingen die echt zijn uitgevoerd. Previews tellen niet mee."
             hint="Laatste 7 dagen"
@@ -184,6 +189,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             <Stat
               label="Open dossiers"
               value={dossiers.kind === 'loading' ? '…' : open.length}
+              icon={FolderOpen}
               onClick={() => onView({ kind: 'dossiers' })}
               title="On- en offboardings die gepland zijn, of uitgevoerd met taken die nog open staan."
               hint={`${week.length} gepland deze week`}
@@ -192,8 +198,8 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
         </div>
 
         {/* Main column with the state of the tenant, a narrower column with what happens around it. */}
-        <div className="grid gap-5 @5xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid gap-4 @5xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="flex min-w-0 flex-col gap-4">
             <Card title="Beveiligingsstatus" action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}>
               {assessments.kind === 'loading' ? (
                 <Loading />
@@ -231,7 +237,7 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-4">
             <Card title="Recente runs" action={<CardLink onClick={() => onView({ kind: 'history' })}>Run-historie</CardLink>}>
               {runs.kind === 'loading' ? (
                 <Loading />
@@ -371,8 +377,6 @@ function Loading() {
   return <ListSkeleton rows={3} label="Laden…" className="py-1" />;
 }
 
-const SCORE_TEXT = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' };
-
 /**
  * The state of the tenant at a glance: the score with its change since the previous assessment, how
  * the findings divide (each part opens those findings), and the score per category.
@@ -401,116 +405,104 @@ function SecurityPosture({
 
   return (
     <div>
-      <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
-        <div className="min-w-40">
-          <p className="eyebrow">Beveiligingsscore</p>
-          <p className="mt-2 flex items-baseline gap-1.5">
-            <span className={cx('text-[40px] leading-none font-semibold tracking-tight tabular-nums', SCORE_TEXT[tone])}>
-              {score === null ? '–' : <CountUp value={score} />}
-            </span>
-            {score !== null && <span className="text-body text-muted">/ 100</span>}
-          </p>
-          <p className="mt-2 text-xs text-muted">
-            {!comparison || delta === null ? (
-              'Eerste meting'
-            ) : delta === 0 ? (
-              `Gelijk sinds ${shortDate(comparison.previousAt)}`
-            ) : (
-              <span className={delta > 0 ? 'text-risk-read' : 'text-risk-destructive'}>
-                {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} sinds {shortDate(comparison.previousAt)}
-              </span>
-            )}
-          </p>
-          <p className="mt-0.5 text-xs text-subtle">
-            Gemeten {formatDate(summary.finishedAt)}, {time(summary.finishedAt)}
-            {summary.partial && ' · gedeeltelijk'}
-          </p>
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
+        <div className="flex items-center gap-5">
+          <ScoreRing score={score} tone={tone} label="Beveiligingsscore">
+            {score !== null && <span className="mt-1 block text-meta text-subtle">van 100</span>}
+          </ScoreRing>
+          <div className="min-w-36">
+            <p className="eyebrow">Beveiligingsscore</p>
+            <p className="mt-2 text-body font-medium text-fg-2">
+              {!comparison || delta === null ? (
+                'Eerste meting'
+              ) : delta === 0 ? (
+                `Gelijk sinds ${shortDate(comparison.previousAt)}`
+              ) : (
+                <span className={delta > 0 ? 'text-risk-read' : 'text-risk-destructive'}>
+                  {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} sinds {shortDate(comparison.previousAt)}
+                </span>
+              )}
+            </p>
+            <p className="mt-1 text-xs text-subtle">
+              Gemeten {formatDate(summary.finishedAt)}, {time(summary.finishedAt)}
+              {summary.partial && ' · gedeeltelijk'}
+            </p>
+          </div>
         </div>
 
-        <div className="min-w-60 flex-1 space-y-5 pt-1">
-          {score !== null && (
-            <div>
-              <div className="mb-1.5 flex justify-between text-meta text-subtle">
-                <span>Score</span>
-                <span className="tabular-nums">{score} / 100</span>
-              </div>
-              <div
-                className="h-1.5 overflow-hidden rounded-full bg-raised-2"
-                role="progressbar"
-                aria-label="Beveiligingsscore"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={score}
-              >
-                <span className={cx('grow-x block h-full rounded-full', TONE_BAR[tone])} style={{ width: `${score}%` }} />
-              </div>
+        {total > 0 && (
+          <div className="min-w-60 flex-1">
+            <div className="mb-2 flex justify-between text-meta text-subtle">
+              <span>Bevindingen</span>
+              <span className="tabular-nums">{total} controles</span>
             </div>
-          )}
-          {total > 0 && (
-            <div>
-              <div className="mb-1.5 flex justify-between text-meta text-subtle">
-                <span>Bevindingen</span>
-                <span className="tabular-nums">{total} controles</span>
-              </div>
-              <div
-                className="grow-x flex h-1.5 gap-0.5 overflow-hidden rounded-full"
-                role="img"
-                aria-label={parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ')}
-              >
-                {parts.map(
-                  (part) =>
-                    part.count > 0 && <span key={part.status} className={part.bar} style={{ width: `${(part.count / total) * 100}%` }} />,
-                )}
-              </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {parts.map((part) => (
-                  // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- de tekst staat in de knop, als aantal en label
-                  <button
-                    key={part.status}
-                    type="button"
-                    onClick={() => onStatus(part.status)}
-                    title={`Bevindingen: ${part.label.toLowerCase()}`}
-                    className="flex min-w-0 items-center gap-2 rounded-md border border-line px-2.5 py-2 text-left transition hover:border-line-strong hover:bg-raised"
-                  >
-                    <part.icon className={cx('size-4 shrink-0', part.text)} aria-hidden="true" />
-                    <span className="min-w-0">
-                      <span className="block text-sm leading-tight font-semibold text-fg tabular-nums">{part.count}</span>
-                      <span className="block truncate text-meta text-muted">{part.label}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+            <div
+              className="grow-x flex h-2 gap-0.5 overflow-hidden rounded-full"
+              role="img"
+              aria-label={parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ')}
+            >
+              {parts.map(
+                (part) =>
+                  part.count > 0 && <span key={part.status} className={part.bar} style={{ width: `${(part.count / total) * 100}%` }} />,
+              )}
             </div>
-          )}
-        </div>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {parts.map((part) => (
+                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- de tekst staat in de knop, als aantal en label
+                <button
+                  key={part.status}
+                  type="button"
+                  onClick={() => onStatus(part.status)}
+                  title={`Bevindingen: ${part.label.toLowerCase()}`}
+                  className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line-subtle bg-raised/40 px-3 py-2.5 text-left transition duration-150 hover:border-line-strong hover:bg-raised"
+                >
+                  <part.icon className={cx('size-4 shrink-0', part.text)} aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block text-card-title leading-tight font-semibold text-fg tabular-nums">{part.count}</span>
+                    <span className="block truncate text-meta text-muted">{part.label}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="mt-5 border-t border-line pt-4">
-        <p className="eyebrow mb-1.5">Per categorie</p>
-        <ul className="-mx-2 grid gap-x-6 @2xl:grid-cols-2">
+      <div className="mt-6 border-t border-line-subtle pt-4">
+        <p className="eyebrow mb-2.5">Per categorie</p>
+        <ul className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
           {categories.map((category) =>
             category.score === null ? (
-              <li key={category.key} className="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 px-2 py-1.5 text-xs">
-                <span className="truncate text-subtle">{category.name}</span>
-                <span className="text-subtle">Niet van toepassing</span>
-                <span className="text-right text-subtle">—</span>
+              <li
+                key={category.key}
+                className="flex flex-col gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-xs"
+                title="Geen controles van toepassing"
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-subtle">{category.name}</span>
+                  <span className="text-subtle">n.v.t.</span>
+                </span>
+                <span className="h-1 rounded-full bg-raised" aria-hidden="true" />
               </li>
             ) : (
               <li key={category.key}>
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- de tekst staat in de knop, als naam en score */}
                 <button
                   type="button"
                   onClick={() => onCategory(category.name)}
                   title={`Bevindingen van ${category.name}`}
-                  className="grid w-full grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 rounded-md px-2 py-1.5 text-left text-xs transition hover:bg-raised"
+                  className="flex w-full flex-col gap-2 rounded-lg border border-line-subtle bg-raised/40 px-3 py-2.5 text-left text-xs transition duration-150 hover:border-line-strong hover:bg-raised"
                 >
-                  <span className="truncate text-fg-2">{category.name}</span>
-                  <span className="h-1.5 overflow-hidden rounded-full bg-raised-2">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-fg-2">{category.name}</span>
+                    <span className="text-body font-semibold text-fg tabular-nums">{category.score}</span>
+                  </span>
+                  <span className="h-1 overflow-hidden rounded-full bg-raised-2" aria-hidden="true">
                     <span
                       className={cx('grow-x block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
                       style={{ width: `${category.score}%` }}
                     />
                   </span>
-                  <span className="text-right font-medium text-fg-2 tabular-nums">{category.score}</span>
                 </button>
               </li>
             ),

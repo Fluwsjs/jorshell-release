@@ -182,7 +182,7 @@ function FileCard({ file, busy, onOpen, onDownload }: { file: RunFile; busy: str
           type="button"
           onClick={onOpen}
           disabled={busy !== null}
-          className="flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-60"
+          className="flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50"
         >
           {busy === `open:${file.name}` ? (
             <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />

@@ -102,7 +102,7 @@ export function RunLog({ entries }: { entries: RunEvent[] }) {
           type="button"
           onClick={copy}
           disabled={shown.length === 0}
-          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-40"
+          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50"
         >
           {copied ? (
             <CircleCheck className="pop size-3.5 text-risk-read" aria-hidden="true" />

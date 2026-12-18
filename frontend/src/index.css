@@ -16,42 +16,48 @@
   Spacing is Tailwind's 4 px scale (1 = 4 px ... 10 = 40 px); no extra tokens needed.
 */
 @theme {
-  --color-well: #0a0c0f;
-  --color-panel: #0c0f13;
-  --color-page: #101216;
-  --color-canvas: #101216;
-  --color-card: #171b21;
-  --color-raised: #1d232b;
-  --color-raised-2: #232a34;
-  --color-line-subtle: #202630;
-  --color-line: #29313c;
-  /* Borders of input fields: a little stronger than line. */
-  --color-line-input: #313a46;
-  --color-line-strong: #394352;
+  /* UI 2.0: deep blue-black, a step lighter per layer. */
+  --color-well: #080b10;
+  --color-panel: #0d121a;
+  --color-page: #0b0f16;
+  --color-canvas: #0b0f16;
+  --color-card: #171d27;
+  --color-raised: #1c2330;
+  --color-raised-2: #202938;
+  --color-line-subtle: #1f2734;
+  --color-line: #293344;
+  /* Borders of input fields: 3:1 on card and canvas (WCAG 1.4.11). */
+  --color-line-input: #5d6a80;
+  --color-line-strong: #384459;
 
-  --color-fg: #f1f5f9;
-  --color-fg-2: #d7dde5;
-  --color-fg-3: #bbc3ce;
-  --color-muted: #a1aab7;
-  /* #737e8c in the palette, lifted to 4.5:1 on raised. */
-  --color-subtle: #808a98;
+  --color-fg: #f3f6fc;
+  --color-fg-2: #d5dce8;
+  --color-fg-3: #b8c1d0;
+  --color-muted: #a1aabb;
+  /* #6f7b8e in the palette, lifted to 4.5:1 on raised-2. */
+  --color-subtle: #8693a7;
 
-  --color-accent: #3b82f6;
-  --color-accent-solid: #2563eb;
-  --color-accent-solid-hover: #1d4ed8;
+  /* #3478f6 is the brand; as text and focus a step lighter (5.3:1 on card). */
+  --color-accent: #4b8bff;
+  /* Filled controls with white text: 5.2:1, hover 4.6:1. */
+  --color-accent-solid: #2b66d9;
+  --color-accent-solid-hover: #3170e8;
   --color-on-accent: #ffffff;
   /* The logo keeps the brand colors in both themes. */
-  --color-brand: #3b82f6;
+  --color-brand: #3478f6;
   --color-on-brand: #ffffff;
 
   /* Risk levels: also distinguished by icon and label, never by color alone. */
-  --color-risk-read: #34d399;
-  --color-risk-change: #fbbf24;
-  --color-risk-destructive: #f87171;
-  --color-on-risk: #101216;
-  --color-info: #60a5fa;
+  --color-risk-read: #20c997;
+  --color-risk-change: #f5b942;
+  --color-risk-destructive: #f06475;
+  --color-on-risk: #0b0f16;
+  --color-info: #4895f8;
   /* WhatIf previews: nothing was changed. */
   --color-preview: var(--color-info);
+
+  /* Everything that appears eases out (also Tailwind's ease-out). */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 
   --font-sans: 'Inter Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, ui-monospace, monospace;
@@ -60,7 +66,7 @@
     Type scale. micro: counters and tiny tags; meta: badges, timestamps, table metadata; xs: labels,
     help text, buttons; body: running text and table cells; sm: inputs; card-title; title: page title.
   */
-  --text-micro: 0.625rem;
+  --text-micro: 0.6875rem;
   --text-micro--line-height: 0.875rem;
   --text-meta: 0.6875rem;
   --text-meta--line-height: 1rem;
@@ -72,9 +78,12 @@
   --text-card-title--line-height: 1.375rem;
   --text-title: 1.375rem;
   --text-title--line-height: 1.75rem;
+  /* The big figure in a score ring. */
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.5rem;
 
-  --shadow-card: none;
-  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--color-line);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.24);
+  --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px var(--color-line);
 
   /* Small controls 6 px (md), inputs 8 px (lg), cards 10 px (xl), dialogs 12 px (2xl), large overlays 14 px (3xl). */
   --radius-sm: 0.25rem;
@@ -83,6 +92,13 @@
   --radius-xl: 0.625rem;
   --radius-2xl: 0.75rem;
   --radius-3xl: 0.875rem;
+}
+
+/* Motion durations: hover, focus and menus fast; panels base; screens and lists slow. */
+:root {
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
 }
 
 /* Light: the same roles. Blue as text is a step darker here, so it keeps 4.5:1 on white. */
@@ -244,21 +260,21 @@
 
 /* On <main>: the screen that is put in it rises in. */
 .enter-children > * {
-  animation: enter-rise 180ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: enter-rise var(--duration-slow) var(--ease-out) both;
 }
 
 /* On the action panel: another action fades in. */
 .fade-children > * {
-  animation: enter-fade 140ms ease-out both;
+  animation: enter-fade var(--duration-fast) var(--ease-out) both;
 }
 
 .panel-enter {
-  animation: enter-rise 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: enter-rise var(--duration-base) var(--ease-out) both;
 }
 
 .reveal,
 .field-error {
-  animation: enter-fade 160ms ease-out both;
+  animation: enter-fade var(--duration-fast) var(--ease-out) both;
 }
 
 /* A run that just appeared in a list lights up once. */
@@ -283,7 +299,7 @@
 
 /*
   Micro-interactions: small answers to what you just did (opened, copied, checked, finished),
-  so the app feels alive without getting in the way. All under 400 ms except the bars.
+  so the app feels alive without getting in the way. All 150-250 ms; bars and the score ring 500 ms, as they carry a value.
 */
 @keyframes pop-in {
   from {
@@ -317,24 +333,34 @@
 
 /* Menus, popovers and dialogs open from where they hang; bottom-anchored ones set --pop-y: 4px. */
 .pop-in {
-  animation: pop-in 150ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: pop-in var(--duration-fast) var(--ease-out) both;
 }
 
 /* An icon that just changed state (copied, favorite, run finished) settles in, without a bounce. */
 .pop {
-  animation: pop 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: pop var(--duration-base) var(--ease-out) both;
 }
 
 /* Bars fill from the left when they appear. */
 .grow-x {
   transform-origin: left;
-  animation: grow-x 700ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: grow-x 500ms var(--ease-out) both;
+}
+
+/* A score ring draws its arc from zero. */
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
+.ring-draw {
+  animation: ring-draw 500ms var(--ease-out) both;
 }
 
 /* Tiles and lists come in one after the other. */
 .stagger > * {
   /* backwards, not both: a kept end state would override transforms set later, such as on hover. */
-  animation: enter-rise 260ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation: enter-rise var(--duration-slow) var(--ease-out) backwards;
 }
 .stagger > :nth-child(2) {
   animation-delay: 40ms;
@@ -380,12 +406,12 @@
 
 /* The marker of the active sidebar item grows in. */
 .nav-active::before {
-  animation: grow-y 220ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: grow-y var(--duration-base) var(--ease-out) both;
 }
 
 /* A checkbox you just ticked (it has focus then; ticked ones on a fresh screen stay still). */
 input[type='checkbox']:checked:focus {
-  animation: pop 180ms cubic-bezier(0.2, 0, 0, 1);
+  animation: pop var(--duration-fast) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -399,11 +425,34 @@ input[type='checkbox']:checked:focus {
   .pop-in,
   .pop,
   .grow-x,
+  .ring-draw,
   .stagger > *,
   .nav-active::before,
   .run-indeterminate,
   .step-pulse,
   input[type='checkbox']:checked:focus {
     animation: none;
+  }
+}
+
+/* Windows high contrast: keep active items, badges and bars visible in the system colors. */
+@media (forced-colors: active) {
+  [aria-current='page'] {
+    outline: 2px solid Highlight;
+  }
+  .ring-1 {
+    border: 1px solid CanvasText;
+  }
+  [role='progressbar'] {
+    forced-color-adjust: none;
+    background-color: Canvas;
+    outline: 1px solid CanvasText;
+  }
+  [role='progressbar'] > * {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+  .skeleton {
+    border: 1px dashed GrayText;
   }
 }

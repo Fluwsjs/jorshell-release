@@ -92,15 +92,15 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
           onClick={() => onChange(target)}
           {...tipProps(label)}
           className={cx(
-            'group relative flex h-8 w-full items-center gap-2.5 rounded-md text-body transition-colors duration-150',
+            'group relative flex h-8.5 w-full items-center gap-2.5 rounded-lg text-body transition-colors duration-150',
             collapsed ? 'justify-center px-0' : 'px-2.5',
             // The marker sits on the edge of the sidebar (the list has 12 px, collapsed 8 px, padding).
             active
               ? cx(
-                  'nav-active bg-raised font-medium text-fg before:absolute before:inset-y-1.5 before:w-[3px] before:rounded-r-full before:bg-accent',
+                  'nav-active bg-accent/12 font-medium text-fg ring-1 ring-accent/20 ring-inset before:absolute before:inset-y-1.5 before:w-[3px] before:rounded-r-full before:bg-accent',
                   collapsed ? 'before:-left-2' : 'before:-left-3',
                 )
-              : 'text-fg-3 hover:bg-raised/70 hover:text-fg',
+              : 'text-fg-3 hover:bg-raised hover:text-fg',
           )}
         >
           <Icon
@@ -115,7 +115,7 @@ export function Sidebar({ view, onChange, counts, isHybrid, tenantCount, version
   };
 
   const section = (label: string, children: ReactNode) => (
-    <div className="mt-6 first:mt-0">
+    <div className="mt-5 first:mt-0">
       {collapsed ? (
         <div className="mx-2 mb-2 border-t border-line-subtle" aria-hidden="true" />
       ) : (

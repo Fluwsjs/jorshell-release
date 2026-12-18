@@ -8,8 +8,9 @@ interface Props {
 
 export function StatusScreen({ kind, message }: Props) {
   return (
-    <div className="grid h-full place-items-center bg-canvas p-6">
-      <div className="w-full max-w-md rounded-xl border border-line bg-panel p-7 shadow-2xl shadow-black/40">
+    // The same soft blue light from above as the Windows loading screen, so the two feel like one.
+    <div className="grid h-full place-items-center bg-canvas bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,color-mix(in_srgb,var(--color-brand)_14%,transparent),transparent)] p-6">
+      <div className="panel-enter w-full max-w-md rounded-2xl border border-line bg-card p-7 shadow-(--shadow-pop)">
         <div className="mb-5 flex items-center gap-2.5">
           <Logo className="size-8" />
           <Wordmark />
