@@ -21,7 +21,7 @@ import { api, ApiError, LOCAL_TENANT } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { ParameterField } from '../components/ParameterField';
 import { RunLog } from '../components/RunLog';
-import { badgeClass, Banner, buttonClass, Card, PageContainer, PageHeader, RunStatusBadge, toneClass } from '../components/ui';
+import { badgeClass, Banner, buttonClass, Card, IconTile, PageContainer, PageHeader, RunStatusBadge, toneClass } from '../components/ui';
 import { actionIcon } from '../lib/products';
 import { isTargetType, targetProblem } from '../lib/targets';
 import { addRecent, CHECK_STATUS_LABEL, ticketText } from '../lib/toolbox';
@@ -249,11 +249,9 @@ function ToolGrid({
                           id={`tool-tile-${tool.id}`}
                           type="button"
                           onClick={() => onOpen(tool.id)}
-                          className="flex h-full w-full items-start gap-3 rounded-xl border border-line bg-card p-4 pr-11 text-left shadow-(--shadow-card) transition duration-150 hover:border-line-strong hover:bg-raised"
+                          className="surface flex h-full w-full items-start gap-3.5 rounded-2xl p-4 pr-11 text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0"
                         >
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
-                            <Icon className="size-4.5" aria-hidden="true" />
-                          </span>
+                          <IconTile icon={Icon} size="lg" />
                           <span className="min-w-0">
                             <span className="block text-body font-semibold text-fg">{tool.name}</span>
                             <span className="mt-1 line-clamp-2 text-xs text-muted">{tool.description}</span>

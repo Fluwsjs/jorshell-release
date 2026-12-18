@@ -30,7 +30,7 @@ const FILE_KINDS: Record<string, { icon: LucideIcon; label: string; tile: string
   txt: { icon: FileText, label: 'Tekst', tile: 'bg-raised text-muted' },
 };
 
-const cardClass = 'flex min-w-0 items-center gap-3 rounded-lg border border-line bg-card px-3 py-2.5';
+const cardClass = 'flex min-w-0 items-center gap-3 surface rounded-xl px-3 py-2.5';
 const iconButton =
   'flex size-7 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-raised hover:text-fg disabled:opacity-50';
 

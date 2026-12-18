@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Activity,
+  ArrowDownRight,
+  ArrowUpRight,
   BookOpen,
   Building2,
   CalendarCheck,
+  CalendarClock,
   ChevronRight,
   CircleCheck,
   CircleX,
@@ -12,13 +15,18 @@ import {
   Eye,
   FileBadge,
   FolderOpen,
+  Hourglass,
   KeyRound,
+  ListChecks,
+  Minus,
   PencilLine,
   Play,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   TriangleAlert,
   UserSearch,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { api } from '../api';
@@ -34,14 +42,16 @@ import type {
   Tenant,
   View,
 } from '../types';
-import { formatDate, formatDateTime } from '../lib/connection';
+import { CONNECTION_LABEL, connectionDot, connectionState, formatDate } from '../lib/connection';
 import { actionIcon } from '../lib/products';
-import { cx, personName, safeColor } from '../lib/util';
+import type { SignInControl } from '../lib/useSignIn';
+import { cx, dailyCounts, greeting, personName, safeColor } from '../lib/util';
+import { StatusDot } from './Badges';
 import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
-import { Card, CardLink, PageContainer, RunStatusBadge, ScoreRing, Stat, buttonClass, scoreTone } from './ui';
+import { Card, CardLink, IconTile, PageContainer, RunStatusBadge, ScoreGauge, Sparkline, Stat, buttonClass, scoreTone } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
 const COMMON_ACTIONS = ['entra.users.list', 'entra.users.password.reset', 'entra.users.signin.set', 'entra.users.authmethods.list'];
@@ -50,6 +60,9 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface Props {
   tenant: Tenant;
+  /** The person working (DOMAIN\\user), for the welcome. */
+  user: string;
+  signIn: SignInControl;
   actions: ActionManifest[];
   favorites: string[];
   refreshKey: number;
@@ -82,11 +95,10 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Load<T> {
 
 const TONE_BAR = { default: 'bg-raised-2', good: 'bg-risk-read', warn: 'bg-risk-change', bad: 'bg-risk-destructive' };
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
 /** The start screen of a tenant: key figures, last assessment, recent runs, what expires and quick actions. */
-export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectAction, onOpenRun, onNewAssessment }: Props) {
+export function Home({ tenant, user, signIn, actions, favorites, refreshKey, onView, onSelectAction, onOpenRun, onNewAssessment }: Props) {
   const runs = useLoad(() => api.runs(tenant.id), [tenant.id, refreshKey]);
   const assessments = useLoad(() => api.assessments(tenant.id), [tenant.id, refreshKey]);
   const hasWorkflows = actions.some((a) => a.id === 'workflow.onboarding' || a.id === 'workflow.offboarding');
@@ -99,64 +111,78 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
     .slice(0, 4);
 
   const latest = assessments.kind === 'ready' ? (assessments.value[0] ?? null) : null;
+  // Oldest first, for the trend lines.
+  const history = assessments.kind === 'ready' ? [...assessments.value].reverse() : [];
   // The findings of the latest assessment, read from disk (no Graph).
   const report = useLoad(() => (latest ? api.assessment(tenant.id, latest.id) : Promise.resolve(null)), [tenant.id, latest?.id]);
   const weekRuns = runs.kind === 'ready' ? runs.value.filter((run) => Date.now() - Date.parse(run.startedAt) < WEEK_MS) : [];
   const weekFailed = weekRuns.filter((run) => run.status === 'failed').length;
-  const weekChanges = weekRuns.filter((run) => run.risk !== 'read' && !run.whatIf && run.status === 'success').length;
+  const changes = weekRuns.filter((run) => run.risk !== 'read' && !run.whatIf && run.status === 'success');
   const loading = runs.kind === 'loading' || assessments.kind === 'loading';
   const open = dossiers.kind === 'ready' ? dossiers.value.filter((d) => d.status !== 'done') : [];
   const week = thisWeek(open);
+  const connection = connectionState(tenant, signIn);
+  const dot = connectionDot(tenant, signIn);
+  const chip = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-well/40 px-2.5 py-1 text-fg-3';
 
   return (
-    <section aria-label="Start" className="@container flex min-w-0 flex-1 flex-col overflow-y-auto bg-page">
+    <section aria-label="Start" className="@container flex min-w-0 flex-1 flex-col overflow-y-auto">
       <PageContainer className="space-y-5 py-6">
-        <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <div className="mr-auto min-w-0">
-            <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: safeColor(tenant.accentColor) }}
-                aria-hidden="true"
-              />
-              <span className="truncate font-medium text-fg-3">{tenant.displayName}</span>
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{tenant.primaryDomain}</span>
-            </p>
-            <h1 className="mt-1 text-title font-semibold tracking-tight text-fg">Start</h1>
-            <p className="mt-0.5 text-body text-muted">
-              {assessments.kind === 'loading'
-                ? '\u00a0'
-                : latest
-                  ? `Laatste assessment ${formatDate(latest.finishedAt)}, ${time(latest.finishedAt)} · door ${personName(latest.user)}`
-                  : 'Nog geen assessment'}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => onView({ kind: 'user' })} className={buttonClass.secondary}>
-              <UserSearch className="size-3.5" aria-hidden="true" />
-              Gebruiker zoeken
-            </button>
-            {onNewAssessment && (
-              <button type="button" onClick={onNewAssessment} className={buttonClass.primary}>
-                <Play className="size-3.5" aria-hidden="true" />
-                Nieuw assessment
+        {/* The head of the dashboard: who, which tenant, how it is connected, and the main action. */}
+        <header className="surface-hero relative overflow-hidden rounded-3xl px-6 py-5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+            <TenantMark color={tenant.accentColor} className="size-14 rounded-2xl [&>svg]:size-7" />
+            <div className="mr-auto min-w-0">
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <h1 className="font-semibold tracking-[0.06em] text-accent uppercase">Start</h1>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {greeting()}, {personName(user)}
+                </span>
+              </div>
+              <p className="mt-1 truncate text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] text-fg">{tenant.displayName}</p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                <span className={chip}>
+                  <span className="size-2 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} aria-hidden="true" />
+                  {tenant.primaryDomain}
+                </span>
+                <span className={chip}>
+                  <StatusDot status={dot.status} busy={dot.busy} />
+                  {CONNECTION_LABEL[connection]}
+                </span>
+                <span className={chip}>
+                  <CalendarClock className="size-3.5 text-subtle" aria-hidden="true" />
+                  {assessments.kind === 'loading'
+                    ? 'Laden…'
+                    : latest
+                      ? `Laatste assessment ${formatDate(latest.finishedAt)}, ${time(latest.finishedAt)} · door ${personName(latest.user)}`
+                      : 'Nog geen assessment'}
+                </span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => onView({ kind: 'user' })} className={cx(buttonClass.secondary, 'h-9 px-3.5')}>
+                <UserSearch className="size-3.5" aria-hidden="true" />
+                Gebruiker zoeken
               </button>
-            )}
+              {onNewAssessment && (
+                <button type="button" onClick={onNewAssessment} className={cx(buttonClass.primary, 'h-9 px-4')}>
+                  <Play className="size-3.5" aria-hidden="true" />
+                  Nieuw assessment
+                </button>
+              )}
+            </div>
           </div>
         </header>
 
-        {/* The score has its own block below; these are the figures that call for work. */}
-        <div className={cx('stagger grid gap-3', hasWorkflows ? 'grid-cols-2 @3xl:grid-cols-4' : 'grid-cols-1 @xl:grid-cols-3')}>
+        {/* The figures that call for work; each opens the page behind it. */}
+        <div className={cx('stagger grid gap-3', hasWorkflows ? 'grid-cols-2 @4xl:grid-cols-4' : 'grid-cols-1 @xl:grid-cols-3')}>
           <Stat
-            label={
-              <>
-                <span className="size-2 shrink-0 rounded-[1px] bg-risk-destructive" aria-hidden="true" />
-                Niet in orde
-              </>
-            }
+            label="Niet in orde"
+            tone={latest && latest.summary.counts.Fail > 0 ? 'bad' : 'default'}
             value={loading ? '…' : latest ? latest.summary.counts.Fail : '–'}
             icon={ShieldAlert}
+            chart={<Sparkline values={history.map((a) => a.summary.counts.Fail)} tone="bad" />}
             onClick={() => onView({ kind: 'assessments', status: ['Fail'] })}
             title="Bevindingen van het laatste assessment die niet in orde zijn"
             hint={
@@ -169,16 +195,33 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             label="Runs, laatste 7 dagen"
             value={loading ? '…' : weekRuns.length}
             icon={Activity}
+            chart={
+              <Sparkline
+                values={dailyCounts(
+                  weekRuns.map((run) => run.startedAt),
+                  7,
+                )}
+              />
+            }
             onClick={() => onView({ kind: 'history' })}
             hint={weekFailed > 0 ? <span className="text-risk-destructive">{weekFailed} mislukt</span> : 'Geen mislukte runs'}
           />
           <Stat
             label="Uitgevoerde wijzigingen"
-            value={loading ? '…' : weekChanges}
+            value={loading ? '…' : changes.length}
             icon={PencilLine}
+            chart={
+              <Sparkline
+                values={dailyCounts(
+                  changes.map((run) => run.startedAt),
+                  7,
+                )}
+                tone="warn"
+              />
+            }
             onClick={() => onView({ kind: 'audit', auditKind: 'Change' })}
             title="Wijzigingen die echt zijn uitgevoerd. Previews tellen niet mee."
-            hint="Laatste 7 dagen"
+            hint="Laatste 7 dagen, zonder previews"
           />
           {hasWorkflows && (
             <Stat
@@ -192,15 +235,19 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
           )}
         </div>
 
-        {/* Main column with the state of the tenant, a narrower column with what happens around it. */}
-        <div className="grid gap-4 @5xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <Card title="Beveiligingsstatus" action={<CardLink onClick={() => onView({ kind: 'assessments' })}>Alle assessments</CardLink>}>
-              {assessments.kind === 'loading' ? (
+        {/* The state of the tenant leads; what happens around it runs alongside. */}
+        <div className="grid gap-5 @5xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            {assessments.kind === 'loading' ? (
+              <Card title="Beveiligingsstatus" icon={ShieldCheck}>
                 <Loading />
-              ) : assessments.kind === 'error' ? (
+              </Card>
+            ) : assessments.kind === 'error' ? (
+              <Card title="Beveiligingsstatus" icon={ShieldCheck}>
                 <p className="text-xs text-risk-destructive">{assessments.message}</p>
-              ) : latest === null ? (
+              </Card>
+            ) : latest === null ? (
+              <Card title="Beveiligingsstatus" icon={ShieldCheck}>
                 <EmptyState
                   compact
                   icon={ClipboardCheck}
@@ -215,14 +262,16 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                 >
                   Leest MFA, beheerders, Conditional Access, apps, Exchange en Intune, en wijzigt niets.
                 </EmptyState>
-              ) : (
-                <SecurityPosture
-                  summary={latest}
-                  onStatus={(status) => onView({ kind: 'assessments', status: [status] })}
-                  onCategory={(category) => onView({ kind: 'assessments', status: [], category })}
-                />
-              )}
-            </Card>
+              </Card>
+            ) : (
+              <SecurityPosture
+                summary={latest}
+                history={history.map((a) => a.summary.score).filter((score): score is number => score !== null)}
+                onAll={() => onView({ kind: 'assessments' })}
+                onStatus={(status) => onView({ kind: 'assessments', status: [status] })}
+                onCategory={(category) => onView({ kind: 'assessments', status: [], category })}
+              />
+            )}
             {latest && (
               <TopFindings
                 report={report}
@@ -232,8 +281,12 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4">
-            <Card title="Recente runs" action={<CardLink onClick={() => onView({ kind: 'history' })}>Run-historie</CardLink>}>
+          <div className="flex min-w-0 flex-col gap-5">
+            <Card
+              title="Recente runs"
+              icon={Activity}
+              action={<CardLink onClick={() => onView({ kind: 'history' })}>Run-historie</CardLink>}
+            >
               {runs.kind === 'loading' ? (
                 <Loading />
               ) : runs.kind === 'error' ? (
@@ -243,17 +296,14 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
                   Voer een actie uit; hier zie je wat er recent gebeurde.
                 </EmptyState>
               ) : (
-                <ul className="-mx-2">
-                  {runs.value.slice(0, 6).map((run) => (
-                    <RunRow key={run.runId} run={run} onOpen={() => onOpenRun(run)} />
-                  ))}
-                </ul>
+                <ActivityFeed runs={runs.value.slice(0, 6)} onOpen={onOpenRun} />
               )}
             </Card>
             {hasWorkflows && (
               <Card
                 title="Deze week"
                 description="On- en offboarding"
+                icon={CalendarCheck}
                 footer={<CardLink onClick={() => onView({ kind: 'dossiers' })}>Alle dossiers</CardLink>}
               >
                 {dossiers.kind === 'loading' ? (
@@ -282,9 +332,13 @@ export function Home({ tenant, actions, favorites, refreshKey, onView, onSelectA
 
         <Card
           title={favorites.length ? 'Favorieten en veelgebruikt' : 'Veelgebruikte acties'}
+          icon={Zap}
           action={<CardLink onClick={() => onView({ kind: 'all' })}>Alle acties</CardLink>}
         >
-          <ul className="stagger grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+          {quick.length === 0 && (
+            <p className="text-body text-muted">Nog geen favorieten. Markeer een actie met de ster om hem hier te zien.</p>
+          )}
+          <ul className="stagger grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
             {quick.map((action) => (
               <li key={action.id}>
                 <QuickAction action={action} onSelect={() => onSelectAction(action)} />
@@ -373,15 +427,21 @@ function Loading() {
 }
 
 /**
- * The state of the tenant at a glance: the score with its change since the previous assessment, how
- * the findings divide (each part opens those findings), and the score per category.
+ * The state of the tenant at a glance: the score as a gauge with its trend over all assessments, what
+ * changed since the previous one, how the findings divide (each part opens those findings), and the
+ * score per category.
  */
 function SecurityPosture({
   summary,
+  history,
+  onAll,
   onStatus,
   onCategory,
 }: {
   summary: AssessmentSummary;
+  /** The scores of all assessments, oldest first. */
+  history: number[];
+  onAll: () => void;
   onStatus: (status: FindingStatus) => void;
   onCategory: (name: string) => void;
 }) {
@@ -397,87 +457,137 @@ function SecurityPosture({
     { status: 'Warning', label: 'Aandacht', count: counts.Warning, bar: 'bg-risk-change', text: 'text-risk-change', icon: TriangleAlert },
     { status: 'Pass', label: 'In orde', count: counts.Pass, bar: 'bg-risk-read', text: 'text-risk-read', icon: CircleCheck },
   ] as const;
+  const verdict = { good: 'Op orde', warn: 'Vraagt aandacht', bad: 'Kwetsbaar', default: 'Geen score' }[tone];
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
-        <div className="flex items-center gap-5">
-          <ScoreRing score={score} tone={tone} label="Beveiligingsscore">
-            {score !== null && <span className="mt-1 block text-meta text-subtle">van 100</span>}
-          </ScoreRing>
-          <div className="min-w-36">
-            <p className="eyebrow">Beveiligingsscore</p>
-            <p className="mt-2 text-body font-medium text-fg-2">
-              {!comparison || delta === null ? (
-                'Eerste meting'
-              ) : delta === 0 ? (
-                `Gelijk sinds ${shortDate(comparison.previousAt)}`
-              ) : (
-                <span className={delta > 0 ? 'text-risk-read' : 'text-risk-destructive'}>
-                  {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} sinds {shortDate(comparison.previousAt)}
-                </span>
-              )}
-            </p>
-            <p className="mt-1 text-xs text-subtle">
+    <section className="surface-hero @container flex min-w-0 flex-col rounded-2xl" aria-labelledby="posture-title">
+      <div className="flex items-center justify-between gap-3 px-5 pt-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={ShieldCheck} />
+          <div className="min-w-0">
+            <h2 id="posture-title" className="truncate text-card-title font-semibold tracking-[-0.01em] text-fg">
+              Beveiligingsstatus
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
               Gemeten {formatDate(summary.finishedAt)}, {time(summary.finishedAt)}
               {summary.partial && ' · gedeeltelijk'}
             </p>
           </div>
         </div>
-
-        {total > 0 && (
-          <div className="min-w-60 flex-1">
-            <div className="mb-2 flex justify-between text-meta text-subtle">
-              <span>Bevindingen</span>
-              <span className="tabular-nums">{total} controles</span>
-            </div>
-            <div
-              className="grow-x flex h-2 gap-0.5 overflow-hidden rounded-full"
-              role="img"
-              aria-label={parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ')}
-            >
-              {parts.map(
-                (part) =>
-                  part.count > 0 && <span key={part.status} className={part.bar} style={{ width: `${(part.count / total) * 100}%` }} />,
-              )}
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {parts.map((part) => (
-                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- de tekst staat in de knop, als aantal en label
-                <button
-                  key={part.status}
-                  type="button"
-                  onClick={() => onStatus(part.status)}
-                  title={`Bevindingen: ${part.label.toLowerCase()}`}
-                  className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line-subtle bg-raised/40 px-3 py-2.5 text-left transition duration-150 hover:border-line-strong hover:bg-raised"
-                >
-                  <part.icon className={cx('size-4 shrink-0', part.text)} aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-card-title leading-tight font-semibold text-fg tabular-nums">{part.count}</span>
-                    <span className="block truncate text-meta text-muted">{part.label}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <CardLink onClick={onAll}>Alle assessments</CardLink>
       </div>
 
-      <div className="mt-6 border-t border-line-subtle pt-4">
-        <p className="eyebrow mb-2.5">Per categorie</p>
-        <ul className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
+      <div className="grid items-center gap-6 px-5 pt-4 pb-5 @2xl:grid-cols-[auto_minmax(0,1fr)]">
+        {/* The score: gauge, verdict and the change since the previous assessment. */}
+        <div className="flex flex-col items-center">
+          <ScoreGauge score={score} tone={tone} label="Beveiligingsscore">
+            <span className="mt-1 block text-xs text-subtle">van 100</span>
+          </ScoreGauge>
+          <p
+            className={cx(
+              '-mt-4 rounded-full border px-3 py-1 text-xs font-semibold',
+              {
+                good: 'border-risk-read/30 bg-risk-read/10 text-risk-read',
+                warn: 'border-risk-change/30 bg-risk-change/10 text-risk-change',
+                bad: 'border-risk-destructive/30 bg-risk-destructive/10 text-risk-destructive',
+                default: 'border-line bg-raised text-muted',
+              }[tone],
+            )}
+          >
+            {verdict}
+          </p>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* Compared with the previous assessment. */}
+          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+            <Figure label="Sinds vorige">
+              {!comparison || delta === null ? (
+                <span className="text-body text-fg-3">Eerste meting</span>
+              ) : (
+                <span
+                  className={cx(
+                    'inline-flex items-center gap-1',
+                    delta > 0 ? 'text-risk-read' : delta < 0 ? 'text-risk-destructive' : 'text-fg-3',
+                  )}
+                >
+                  {delta > 0 ? (
+                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                  ) : delta < 0 ? (
+                    <ArrowDownRight className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Minus className="size-4" aria-hidden="true" />
+                  )}
+                  {delta > 0 ? `+${delta}` : delta} punten
+                </span>
+              )}
+            </Figure>
+            <Figure label="Nieuwe bevindingen">{comparison ? comparison.new : '–'}</Figure>
+            <Figure label="Opgelost">{comparison ? comparison.resolved : '–'}</Figure>
+            <Figure label="Scoreverloop">
+              {history.length >= 2 ? (
+                <Sparkline values={history} tone={tone === 'default' ? 'accent' : tone} width={96} height={26} />
+              ) : (
+                <span className="text-body text-fg-3">{history.length === 1 ? '1 meting' : `${history.length} metingen`}</span>
+              )}
+            </Figure>
+          </div>
+
+          {total > 0 && (
+            <div>
+              <div className="mb-2 flex items-baseline justify-between text-xs">
+                <span className="font-medium text-fg-3">Verdeling van bevindingen</span>
+                <span className="text-subtle tabular-nums">{total} controles</span>
+              </div>
+              <div
+                className="grow-x flex h-2.5 gap-1 overflow-hidden rounded-full"
+                role="img"
+                aria-label={parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ')}
+              >
+                {parts.map(
+                  (part) =>
+                    part.count > 0 && (
+                      <span
+                        key={part.status}
+                        className={cx(part.bar, 'rounded-full')}
+                        style={{ width: `${(part.count / total) * 100}%` }}
+                      />
+                    ),
+                )}
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {parts.map((part) => (
+                  // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- de tekst staat in de knop, als aantal en label
+                  <button
+                    key={part.status}
+                    type="button"
+                    onClick={() => onStatus(part.status)}
+                    title={`Bevindingen: ${part.label.toLowerCase()}`}
+                    className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-well/30 px-3 py-2.5 text-left transition duration-150 hover:border-line-strong hover:bg-raised/60"
+                  >
+                    <part.icon className={cx('size-4.5 shrink-0', part.text)} aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg leading-tight font-semibold tracking-tight text-fg tabular-nums">{part.count}</span>
+                      <span className="block truncate text-meta text-muted">{part.label}</span>
+                    </span>
+                    <span className="hidden text-meta text-subtle tabular-nums @4xl:inline">{Math.round((part.count / total) * 100)}%</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-line px-5 pt-4 pb-5">
+        <p className="mb-2 text-xs font-medium text-fg-3">Per categorie, zwakste eerst</p>
+        <ul className="grid gap-x-6 gap-y-0.5 @xl:grid-cols-2">
           {categories.map((category) =>
             category.score === null ? (
-              <li
-                key={category.key}
-                className="flex flex-col gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-xs"
-                title="Geen controles van toepassing"
-              >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-subtle">{category.name}</span>
-                  <span className="text-subtle">n.v.t.</span>
-                </span>
-                <span className="h-1 rounded-full bg-raised" aria-hidden="true" />
+              <li key={category.key} className="flex items-center gap-3 px-2 py-1.5 text-xs" title="Geen controles van toepassing">
+                <span className="w-32 truncate text-subtle">{category.name}</span>
+                <span className="h-1.5 flex-1 rounded-full border border-dashed border-line" aria-hidden="true" />
+                <span className="w-8 text-right text-subtle">n.v.t.</span>
               </li>
             ) : (
               <li key={category.key}>
@@ -486,27 +596,40 @@ function SecurityPosture({
                   type="button"
                   onClick={() => onCategory(category.name)}
                   title={`Bevindingen van ${category.name}`}
-                  className="flex w-full flex-col gap-2 rounded-lg border border-line-subtle bg-raised/40 px-3 py-2.5 text-left text-xs transition duration-150 hover:border-line-strong hover:bg-raised"
+                  className="group flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition duration-150 hover:bg-raised/60"
                 >
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-fg-2">{category.name}</span>
-                    <span className="text-body font-semibold text-fg tabular-nums">{category.score}</span>
-                  </span>
-                  <span className="h-1 overflow-hidden rounded-full bg-raised-2" aria-hidden="true">
+                  <span className="w-32 truncate text-fg-2 group-hover:text-fg">{category.name}</span>
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised-2" aria-hidden="true">
                     <span
                       className={cx('grow-x block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
-                      style={{ width: `${category.score}%` }}
+                      style={{ width: `${Math.max(category.score, 2)}%` }}
                     />
                   </span>
+                  <span className="w-8 text-right text-body font-semibold text-fg tabular-nums">{category.score}</span>
                 </button>
               </li>
             ),
           )}
         </ul>
       </div>
+    </section>
+  );
+}
+
+/** A small labelled figure in the security overview. */
+function Figure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line bg-well/30 px-3 py-2.5">
+      <p className="truncate text-meta text-subtle">{label}</p>
+      <div className="mt-1 flex h-7 items-center text-lg font-semibold tracking-tight text-fg tabular-nums">{children}</div>
     </div>
   );
 }
+
+const FINDING_STATUS: Record<'Fail' | 'Warning', { label: string; icon: LucideIcon; className: string }> = {
+  Fail: { label: 'Niet in orde', icon: CircleX, className: 'text-risk-destructive' },
+  Warning: { label: 'Aandacht', icon: TriangleAlert, className: 'text-risk-change' },
+};
 
 /** The five open findings that weigh most: severity first, then how many objects they hit. */
 function TopFindings({
@@ -533,73 +656,141 @@ function TopFindings({
     <Card
       title="Belangrijkste bevindingen"
       description="Open bevindingen, zwaarste eerst"
+      icon={ListChecks}
       action={<CardLink onClick={onAll}>Alle bevindingen</CardLink>}
+      bodyClassName="px-0 pb-2"
     >
       {report.kind === 'loading' ? (
-        <Loading />
+        <div className="px-5">
+          <Loading />
+        </div>
       ) : report.kind === 'error' ? (
-        <p className="text-xs text-risk-destructive">{report.message}</p>
+        <p className="px-5 text-xs text-risk-destructive">{report.message}</p>
       ) : top.length === 0 ? (
-        <p className="flex items-center gap-2 text-body text-fg-3">
+        <p className="flex items-center gap-2 px-5 text-body text-fg-3">
           <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
           Geen openstaande bevindingen
         </p>
       ) : (
-        <ul className="-mx-2 divide-y divide-line-subtle">
-          {top.map((finding) => (
-            <li key={finding.id}>
-              <button
-                type="button"
-                onClick={() => onFinding(finding.id)}
-                className="group flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
-              >
-                <SeverityBadge severity={finding.severity} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body text-fg-2 group-hover:text-fg" title={finding.title}>
-                    {finding.title}
-                  </span>
-                  <span className="block truncate text-meta text-subtle">{finding.category}</span>
-                </span>
-                {finding.affectedCount > 0 && (
-                  <span className="shrink-0 text-xs text-muted tabular-nums">
-                    {finding.affectedCount.toLocaleString('nl-NL')} {finding.affectedCount === 1 ? 'object' : 'objecten'}
-                  </span>
-                )}
-                <ChevronRight className="size-4 shrink-0 text-subtle transition group-hover:text-fg-3" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <table className="w-full table-fixed text-body">
+          <thead>
+            <tr className="text-left text-micro tracking-[0.06em] text-subtle uppercase">
+              <th className="w-28 py-2 pr-3 pl-5 font-semibold">Prioriteit</th>
+              <th className="px-3 py-2 font-semibold">Bevinding</th>
+              <th className="hidden w-32 px-3 py-2 font-semibold @2xl:table-cell">Status</th>
+              <th className="hidden w-24 px-3 py-2 text-right font-semibold @xl:table-cell">Objecten</th>
+              <th className="w-28 py-2 pr-5 pl-3 text-right font-semibold">
+                <span className="sr-only">Actie</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((finding) => {
+              const status = FINDING_STATUS[finding.status === 'Fail' ? 'Fail' : 'Warning'];
+              return (
+                <tr key={finding.id} className="group border-t border-line-subtle transition-colors hover:bg-accent/[0.045]">
+                  <td className="py-2.5 pr-3 pl-5">
+                    <SeverityBadge severity={finding.severity} />
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className="block truncate font-medium text-fg-2 group-hover:text-fg" title={finding.title}>
+                      {finding.title}
+                    </span>
+                    <span className="block truncate text-meta text-subtle">{finding.category}</span>
+                  </td>
+                  <td className="hidden px-3 py-2.5 @2xl:table-cell">
+                    <span className={cx('inline-flex items-center gap-1.5 text-xs whitespace-nowrap', status.className)}>
+                      <status.icon className="size-3.5" aria-hidden="true" />
+                      {status.label}
+                    </span>
+                  </td>
+                  <td className="hidden px-3 py-2.5 text-right text-xs text-muted tabular-nums @xl:table-cell">
+                    {finding.affectedCount > 0 ? finding.affectedCount.toLocaleString('nl-NL') : '–'}
+                  </td>
+                  <td className="py-2.5 pr-5 pl-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onFinding(finding.id)}
+                      aria-label={`${finding.title} openen`}
+                      className={cx(buttonClass.secondary, 'h-7 px-2.5')}
+                    >
+                      Openen
+                      <ChevronRight className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
     </Card>
   );
 }
 
-/** Reading and previews change nothing: neutral grey. Changes amber, destructive changes red. */
-const RUN_KIND: Record<'read' | 'preview' | 'change' | 'destructive', { label: string; icon: LucideIcon; tile: string }> = {
-  read: { label: 'Lezen', icon: BookOpen, tile: 'bg-raised-2 text-muted' },
-  preview: { label: 'Preview', icon: Eye, tile: 'bg-raised-2 text-muted' },
-  change: { label: 'Wijziging', icon: PencilLine, tile: 'bg-risk-change/12 text-risk-change' },
-  destructive: { label: 'Wijziging', icon: Trash2, tile: 'bg-risk-destructive/12 text-risk-destructive' },
+/** Reading and previews change nothing: blue and neutral. Changes amber, destructive changes red. */
+const RUN_KIND: Record<
+  'read' | 'preview' | 'change' | 'destructive',
+  { label: string; icon: LucideIcon; tone: 'accent' | 'default' | 'warn' | 'bad' }
+> = {
+  read: { label: 'Lezen', icon: BookOpen, tone: 'accent' },
+  preview: { label: 'Preview', icon: Eye, tone: 'default' },
+  change: { label: 'Wijziging', icon: PencilLine, tone: 'warn' },
+  destructive: { label: 'Wijziging', icon: Trash2, tone: 'bad' },
 };
+
+function dayLabel(iso: string): string {
+  const day = new Date(iso).toLocaleDateString('sv-SE');
+  const now = new Date();
+  if (day === now.toLocaleDateString('sv-SE')) return 'Vandaag';
+  now.setDate(now.getDate() - 1);
+  if (day === now.toLocaleDateString('sv-SE')) return 'Gisteren';
+  return new Date(iso).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** The recent runs as a timeline, grouped by day: what ran, who ran it, and how it ended. */
+function ActivityFeed({ runs, onOpen }: { runs: RunRecord[]; onOpen: (run: RunRecord) => void }) {
+  const days: { label: string; runs: RunRecord[] }[] = [];
+  for (const run of runs) {
+    const label = dayLabel(run.startedAt);
+    const last = days[days.length - 1];
+    if (last?.label === label) last.runs.push(run);
+    else days.push({ label, runs: [run] });
+  }
+  return (
+    <div className="space-y-3">
+      {days.map((day) => (
+        <div key={day.label}>
+          <p className="mb-1 text-meta font-medium text-subtle first-letter:uppercase">{day.label}</p>
+          {/* The line of the timeline runs behind the icon tiles. */}
+          <ol className="relative before:absolute before:top-4 before:bottom-4 before:left-[15px] before:w-px before:bg-line">
+            {day.runs.map((run) => (
+              <RunRow key={run.runId} run={run} onOpen={() => onOpen(run)} />
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function RunRow({ run, onOpen }: { run: RunRecord; onOpen: () => void }) {
   const kind = RUN_KIND[run.risk === 'read' ? 'read' : run.whatIf ? 'preview' : run.risk === 'destructive' ? 'destructive' : 'change'];
   return (
-    <li>
+    <li className="relative">
       <button
         type="button"
         onClick={onOpen}
         title={run.actionName}
-        className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition hover:bg-raised"
+        className="flex w-full items-center gap-3 rounded-lg py-1.5 pr-1 text-left transition hover:bg-raised/60"
       >
-        <span className={cx('grid size-7 shrink-0 place-items-center rounded-md', kind.tile)} title={kind.label}>
-          <kind.icon className="size-3.5" aria-hidden="true" />
+        <span className="relative rounded-lg bg-card">
+          <IconTile icon={kind.icon} tone={kind.tone} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body text-fg-2">{run.actionName}</span>
+          <span className="block truncate text-body font-medium text-fg-2">{run.actionName}</span>
           <span className="block truncate text-meta text-subtle">
-            {formatDateTime(run.startedAt)} · {personName(run.user)} · {kind.label}
+            {time(run.startedAt)} · {personName(run.user)} · {kind.label}
           </span>
         </span>
         <RunStatusBadge status={run.status} />
@@ -615,7 +806,7 @@ function Expiring({ tenant, className }: { tenant: Tenant; className?: string })
   const canRead = tenant.authMode !== 'delegated' || (tenant.session?.state === 'signed-in' && tenant.session.services.includes('graph'));
   const list = useLoad(() => (canRead ? api.expiring(tenant.id) : Promise.resolve(null)), [tenant.id, canRead]);
   return (
-    <Card title="Binnenkort verlopen" className={className}>
+    <Card title="Binnenkort verlopen" icon={Hourglass} className={className}>
       {!canRead ? (
         <p className="text-xs text-muted">Meld je aan bij de tenant om dit te zien.</p>
       ) : list.kind === 'loading' ? (

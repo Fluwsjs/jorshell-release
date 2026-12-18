@@ -307,7 +307,7 @@ function TenantDetail({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-page px-6 py-5">
         {delegated && (
-          <section aria-labelledby="signin-title" className="rounded-xl border border-line bg-card p-4">
+          <section aria-labelledby="signin-title" className="surface rounded-xl p-4">
             <h2 id="signin-title" className="eyebrow">
               Aanmelding
             </h2>
@@ -315,7 +315,7 @@ function TenantDetail({
           </section>
         )}
 
-        <section aria-labelledby="connection-title" className="rounded-xl border border-line bg-card p-4">
+        <section aria-labelledby="connection-title" className="surface rounded-xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <h2 id="connection-title" className="eyebrow">
@@ -437,7 +437,7 @@ function TenantDetail({
         </section>
 
         {!delegated && (
-          <section aria-labelledby="apps-title" className="rounded-xl border border-line bg-card p-4">
+          <section aria-labelledby="apps-title" className="surface rounded-xl p-4">
             <h2 id="apps-title" className="eyebrow">
               App-registraties
             </h2>
@@ -477,7 +477,7 @@ function TenantDetail({
         )}
 
         {tenant.isHybrid && (
-          <section aria-labelledby="hybrid-title" className="rounded-xl border border-line bg-card p-4">
+          <section aria-labelledby="hybrid-title" className="surface rounded-xl p-4">
             <h2 id="hybrid-title" className="eyebrow">
               Hybride
             </h2>
@@ -493,7 +493,7 @@ function TenantDetail({
         )}
 
         {tenant.notes && (
-          <section aria-labelledby="notes-title" className="rounded-xl border border-line bg-card p-4">
+          <section aria-labelledby="notes-title" className="surface rounded-xl p-4">
             <h2 id="notes-title" className="eyebrow">
               Notities
             </h2>

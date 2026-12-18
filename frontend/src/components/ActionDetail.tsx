@@ -779,7 +779,7 @@ function InspectorEmpty() {
       <EmptyState icon={MousePointerClick} title="Kies een actie" className="py-0!">
         Selecteer links een actie om te zien wat hij doet en de parameters in te vullen.
       </EmptyState>
-      <ul className="mt-6 w-full max-w-72 space-y-2.5 rounded-xl border border-line bg-card px-4 py-3.5 text-xs">
+      <ul className="mt-6 w-full max-w-72 space-y-2.5 surface rounded-xl px-4 py-3.5 text-xs">
         {(['read', 'change', 'destructive'] as const).map((risk) => (
           <li key={risk} className="grid grid-cols-[6rem_minmax(0,1fr)] items-baseline gap-2">
             <span>

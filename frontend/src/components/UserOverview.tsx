@@ -751,7 +751,7 @@ function Diagnosis({
   };
   return (
     <div className="px-8 py-5">
-      <div className="rounded-xl border border-line bg-card px-4 pt-3.5 pb-1">
+      <div className="surface rounded-xl px-4 pt-3.5 pb-1">
         <h3 className="mb-1 text-body font-semibold text-fg">Diagnose aanmelden · laatste {days} dagen</h3>
         <ul className="divide-y divide-line-subtle">
           {problems.map(row)}
@@ -860,7 +860,7 @@ function SignIns({
     (s) => (!onlyProblems || s.status === 'failure' || s.legacy) && (reason === null || (s.status === 'failure' && s.errorCode === reason)),
   );
   return (
-    <div id="u360-signins" className="mx-8 scroll-mt-4 rounded-xl border border-line bg-card px-4 py-3.5">
+    <div id="u360-signins" className="mx-8 scroll-mt-4 surface rounded-xl px-4 py-3.5">
       <div className="mb-2.5 flex items-baseline gap-3">
         <h3 className="text-body font-semibold text-fg">
           Aanmeldingen · laatste {days} dagen ({signIns.length >= 50 ? 'de laatste 50' : signIns.length})
@@ -1246,7 +1246,7 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <div id={id} className={cx('scroll-mt-4 rounded-xl border border-line bg-card px-4 py-3.5', className)}>
+    <div id={id} className={cx('scroll-mt-4 surface rounded-xl px-4 py-3.5', className)}>
       <div className="mb-2.5 flex items-baseline gap-3">
         <h3 className="text-body font-semibold text-fg">{title}</h3>
         {action && <div className="ml-auto">{action}</div>}

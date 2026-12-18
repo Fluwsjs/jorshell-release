@@ -11,10 +11,10 @@ import { cx } from '../lib/util';
 export const tableClass = {
   table: 'w-full border-separate border-spacing-0 text-body',
   thead: 'sticky top-0 z-10',
-  th: 'h-8 border-b border-line bg-raised px-3 text-left text-xs font-medium whitespace-nowrap text-muted',
-  td: 'border-b border-line-subtle px-3 py-1.5',
-  row: 'transition-colors duration-100 hover:bg-raised/60',
-  rowSelected: 'bg-accent/8 shadow-[inset_2px_0_0_var(--color-accent)] hover:bg-accent/10',
+  th: 'h-9 border-b border-line bg-panel px-3 text-left text-micro font-semibold tracking-[0.06em] whitespace-nowrap text-subtle uppercase',
+  td: 'border-b border-line-subtle px-3 py-2',
+  row: 'transition-colors duration-100 hover:bg-accent/[0.045]',
+  rowSelected: 'bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)] hover:bg-accent/12',
   /** The cell's main button, the target of arrow-key navigation. */
   rowButton: 'rounded-sm text-left focus-visible:outline-offset-1',
 };

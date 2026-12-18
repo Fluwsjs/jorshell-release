@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, chipClass, fieldClass, PageHeader, ScoreRing, scoreTone } from './ui';
+import { buttonClass, chipClass, fieldClass, PageHeader, ScoreGauge, scoreTone } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -369,37 +369,38 @@ function AssessmentReport({
         </p>
       )}
 
-      {/* Scores */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
-        <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3.5">
-          <ScoreRing score={assessment.summary.score} tone={scoreTone(assessment.summary.score)} size={64} label="Totaalscore" />
-          <div className="min-w-0">
-            <div className="text-meta text-muted">Totaalscore</div>
-            {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
-              <div className="mt-0.5 text-meta text-muted">
-                vorige keer {assessment.comparison.previousScore}% (
-                {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
-                {assessment.summary.score - assessment.comparison.previousScore})
-              </div>
-            )}
-          </div>
+      {/* Scores: the total as a gauge, the categories beside it. */}
+      <div className="grid items-start gap-3 xl:grid-cols-[13rem_minmax(0,1fr)]">
+        <div className="surface-hero flex flex-col items-center rounded-2xl px-4 pt-2 pb-4">
+          <ScoreGauge score={assessment.summary.score} tone={scoreTone(assessment.summary.score)} size={176} label="Totaalscore">
+            <span className="mt-1 block text-xs text-subtle">Totaalscore</span>
+          </ScoreGauge>
+          {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
+            <div className="-mt-3 text-center text-meta text-muted">
+              vorige keer {assessment.comparison.previousScore}% (
+              {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
+              {assessment.summary.score - assessment.comparison.previousScore})
+            </div>
+          )}
         </div>
-        {assessment.summary.categories.map((category) => (
-          <div key={category.key} className="rounded-lg border border-line bg-canvas p-3.5">
-            <div className={cx('truncate text-meta', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
-            <div className={cx('text-xl font-semibold tabular-nums', category.score === null ? 'text-subtle' : 'text-fg')}>
-              {category.score === null ? '–' : `${category.score}%`}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
+          {assessment.summary.categories.map((category) => (
+            <div key={category.key} className="surface rounded-xl p-3.5">
+              <div className={cx('truncate text-meta', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
+              <div className={cx('text-xl font-semibold tabular-nums', category.score === null ? 'text-subtle' : 'text-fg')}>
+                {category.score === null ? '–' : `${category.score}%`}
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
+                <div className={cx('grow-x h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
+              </div>
+              <div className="mt-1.5 text-meta text-subtle">
+                {category.score === null
+                  ? 'Niet van toepassing'
+                  : `${category.counts.Fail} niet in orde · ${category.counts.Warning} aandacht`}
+              </div>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
-              <div className={cx('grow-x h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
-            </div>
-            <div className="mt-1.5 text-meta text-subtle">
-              {category.score === null
-                ? 'Niet van toepassing'
-                : `${category.counts.Fail} niet in orde · ${category.counts.Warning} aandacht`}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {assessment.comparison && <Comparison comparison={assessment.comparison} onShow={showFinding} />}
@@ -410,7 +411,7 @@ function AssessmentReport({
         {top.length === 0 ? (
           <p className="text-xs text-muted">Geen openstaande risico&apos;s gevonden.</p>
         ) : (
-          <ol className="divide-y divide-raised overflow-hidden rounded-lg border border-line bg-canvas">
+          <ol className="divide-y divide-raised overflow-hidden surface rounded-xl">
             {top.map((finding, index) => (
               <li key={finding.id}>
                 <button
@@ -483,7 +484,7 @@ function AssessmentReport({
             .map(({ category, findings }) => (
               <div key={category.key} className="mb-4">
                 <h4 className="mb-1.5 text-body font-semibold text-fg-2">{category.name}</h4>
-                <ul className="divide-y divide-raised overflow-hidden rounded-lg border border-line bg-canvas">
+                <ul className="divide-y divide-raised overflow-hidden surface rounded-xl">
                   {findings.map((finding) => (
                     <FindingRow key={finding.id} finding={finding} open={openIds.has(finding.id)} onToggle={() => toggle(finding.id)} />
                   ))}
@@ -511,7 +512,7 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
         {parts.map((part) => {
           const items: ComparisonItem[] = comparison[part.key];
           return (
-            <div key={part.key} className="rounded-lg border border-line bg-canvas p-3">
+            <div key={part.key} className="surface rounded-xl p-3">
               <div className="flex items-baseline gap-2">
                 <span className={cx('text-xl font-semibold tabular-nums', part.className)}>{items.length}</span>
                 <span className="text-xs text-fg-3">{part.label}</span>

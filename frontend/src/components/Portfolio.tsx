@@ -4,7 +4,7 @@ import { api } from '../api';
 import type { AssessmentSummary, RunRecord, Tenant } from '../types';
 import { SERVICE_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, type SignInControl } from '../lib/useSignIn';
-import { cx } from '../lib/util';
+import { cx, safeColor } from '../lib/util';
 import { StatusDot } from './Badges';
 import { TenantMark } from './Home';
 import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, buttonClass, scoreTone } from './ui';
@@ -77,23 +77,33 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                   type="button"
                   onClick={() => onOpen(tenant.id)}
                   className={cx(
-                    'group flex h-full w-full flex-col rounded-xl border bg-card text-left shadow-(--shadow-card) transition hover:border-line-strong',
-                    tenant.id === activeId ? 'border-line-strong' : 'border-line',
+                    'surface group relative flex h-full w-full flex-col overflow-hidden rounded-2xl text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0',
+                    tenant.id === activeId && 'ring-1 ring-accent/40',
                   )}
                 >
-                  <div className="flex items-start gap-3 px-5 pt-4">
+                  {/* The tenant's own color as light falling in from the top. */}
+                  <span
+                    className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-60"
+                    style={{
+                      backgroundImage: `radial-gradient(80% 100% at 0% 0%, color-mix(in srgb, ${safeColor(tenant.accentColor)} 22%, transparent), transparent 70%)`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <div className="relative flex items-start gap-3 px-5 pt-4">
                     <TenantMark color={tenant.accentColor} className="size-9" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-card-title font-semibold text-fg">{tenant.displayName}</p>
                       <p className="truncate font-mono text-xs text-muted">{tenant.primaryDomain}</p>
                     </div>
                     {tenant.id === activeId && (
-                      <span className="rounded-md bg-raised-2 px-1.5 py-0.5 text-micro font-medium text-fg-3">Actief</span>
+                      <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-micro font-medium text-accent ring-1 ring-accent/30 ring-inset">
+                        Actief
+                      </span>
                     )}
                   </div>
 
-                  <dl className="mt-4 grid grid-cols-3 gap-px border-y border-line bg-line">
-                    <div className="bg-card px-5 py-3">
+                  <dl className="relative mt-4 grid grid-cols-3 gap-px border-y border-line bg-line">
+                    <div className="bg-card/95 px-5 py-3">
                       <dt className="text-meta text-subtle">Score</dt>
                       <dd className="mt-1">
                         {fact ? (
@@ -103,7 +113,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                         )}
                       </dd>
                     </div>
-                    <div className="bg-card px-5 py-3">
+                    <div className="bg-card/95 px-5 py-3">
                       <dt className="text-meta text-subtle">Niet in orde</dt>
                       <dd
                         className={cx(
@@ -114,7 +124,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
                         {fact ? (assessment?.summary.counts.Fail ?? '–') : '…'}
                       </dd>
                     </div>
-                    <div className="bg-card px-5 py-3">
+                    <div className="bg-card/95 px-5 py-3">
                       <dt className="text-meta text-subtle">Assessment</dt>
                       <dd className="mt-1.5 truncate text-xs text-fg-3">
                         {assessment ? formatDate(assessment.finishedAt) : fact ? 'Nog niet' : '…'}

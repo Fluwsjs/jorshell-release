@@ -427,21 +427,8 @@ function Workspace({
 
   return (
     <div className="flex h-full flex-col" style={rootStyle}>
-      <div className="h-[3px] shrink-0 bg-(--tenant)" aria-hidden="true" />
-      <TopBar
-        session={session}
-        tenants={tenants}
-        tenant={tenant}
-        testing={testingId === tenant.id}
-        signIn={signIn}
-        onSelectTenant={selectTenant}
-        onManageTenants={() => setView({ kind: 'tenants' })}
-        onHome={() => setView({ kind: 'home' })}
-        onOpenSearch={() => setPaletteOpen(true)}
-        onTest={testConnection}
-        runsKey={`${run?.record.runId ?? ''}:${run?.record.status ?? ''}`}
-        onOpenRun={openAnyRun}
-      />
+      {/* The tenant's own color, fading out to the right: always visible which tenant this is. */}
+      <div className="h-[2px] shrink-0 bg-linear-to-r from-(--tenant) via-(--tenant)/70 to-(--tenant)/10" aria-hidden="true" />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -462,13 +449,27 @@ function Workspace({
         <Sidebar
           view={view}
           onChange={setView}
+          onHome={() => setView({ kind: 'home' })}
           counts={counts}
           isHybrid={tenant.isHybrid}
           tenantCount={tenants.length}
           version={session.version}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="canvas-glow flex min-w-0 flex-1 flex-col">
+          <TopBar
+            session={session}
+            tenants={tenants}
+            tenant={tenant}
+            testing={testingId === tenant.id}
+            signIn={signIn}
+            onSelectTenant={selectTenant}
+            onManageTenants={() => setView({ kind: 'tenants' })}
+            onOpenSearch={() => setPaletteOpen(true)}
+            onTest={testConnection}
+            runsKey={`${run?.record.runId ?? ''}:${run?.record.status ?? ''}`}
+            onOpenRun={openAnyRun}
+          />
           {/* Start only: elsewhere the top-bar pill and the action panel ask for the sign-in where it is needed. */}
           {view.kind === 'home' && <SignInBanner tenant={tenant} signIn={signIn} />}
           <div className="flex min-h-0 flex-1">
@@ -503,6 +504,8 @@ function Workspace({
                 <main className="enter-children flex min-w-0 flex-1">
                   <Home
                     tenant={tenant}
+                    user={session.user}
+                    signIn={signIn}
                     actions={actions}
                     favorites={favorites}
                     refreshKey={runs.finishedCount}

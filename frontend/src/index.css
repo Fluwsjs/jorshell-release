@@ -16,19 +16,19 @@
   Spacing is Tailwind's 4 px scale (1 = 4 px ... 10 = 40 px); no extra tokens needed.
 */
 @theme {
-  /* UI 2.0: deep blue-black, a step lighter per layer. */
-  --color-well: #080b10;
-  --color-panel: #0d121a;
-  --color-page: #0b0f16;
-  --color-canvas: #0b0f16;
-  --color-card: #171d27;
-  --color-raised: #1c2330;
-  --color-raised-2: #202938;
-  --color-line-subtle: #1f2734;
-  --color-line: #293344;
+  /* UI 3.0: clearly separated layers. The sidebar is the darkest, cards float above the canvas. */
+  --color-well: #05070b;
+  --color-panel: #070a10;
+  --color-page: #0a0e15;
+  --color-canvas: #0a0e15;
+  --color-card: #111722;
+  --color-raised: #172030;
+  --color-raised-2: #1d2739;
+  --color-line-subtle: #19212e;
+  --color-line: #222b3b;
   /* Borders of input fields: 3:1 on card and canvas (WCAG 1.4.11). */
   --color-line-input: #5d6a80;
-  --color-line-strong: #384459;
+  --color-line-strong: #33405a;
 
   --color-fg: #f3f6fc;
   --color-fg-2: #d5dce8;
@@ -76,14 +76,19 @@
   --text-body--line-height: 1.25rem;
   --text-card-title: 0.9375rem;
   --text-card-title--line-height: 1.375rem;
-  --text-title: 1.375rem;
-  --text-title--line-height: 1.75rem;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
   /* The big figure in a score ring. */
   --text-display: 2.25rem;
   --text-display--line-height: 2.5rem;
+  /* The hero figure of the security overview. */
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 1;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.24);
-  --shadow-pop: 0 16px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px var(--color-line);
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.35), 0 12px 28px -16px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 0.75), 0 0 0 1px var(--color-line);
+  /* The blue glow under a primary button and the active navigation item. */
+  --shadow-accent: 0 6px 18px -6px rgb(52 120 246 / 0.55);
 
   /* Small controls 6 px (md), inputs 8 px (lg), cards 10 px (xl), dialogs 12 px (2xl), large overlays 14 px (3xl). */
   --radius-sm: 0.25rem;
@@ -96,6 +101,10 @@
 
 /* Motion durations: hover, focus and menus fast; panels base; screens and lists slow. */
 :root {
+  /* Surfaces: a faint light from above and a highlight on the top edge (see the surface utility). */
+  --surface-top: rgb(255 255 255 / 0.028);
+  --surface-edge: rgb(255 255 255 / 0.055);
+  --glow: rgb(52 120 246 / 0.16);
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 250ms;
@@ -121,8 +130,12 @@
   --color-muted: #545e6a;
   --color-subtle: #5a636f;
 
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.05);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -16px rgb(16 24 40 / 0.18);
   --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.22), 0 0 0 1px rgb(16 24 40 / 0.06);
+  --shadow-accent: 0 6px 16px -8px rgb(37 99 235 / 0.5);
+  --surface-top: transparent;
+  --surface-edge: rgb(255 255 255 / 0.9);
+  --glow: rgb(37 99 235 / 0.09);
 
   --color-accent: #2563eb;
   --color-accent-solid: #2563eb;
@@ -143,6 +156,43 @@
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--color-subtle);
+}
+
+/*
+  The surfaces of UI 3.0. surface: every card, tile and panel that floats on the canvas.
+  surface-hero: the one block a screen is about (the security overview), with a blue glow.
+  canvas-glow: the background of a work area, light falling in from the top left.
+*/
+@utility surface {
+  background-color: var(--color-card);
+  background-image: linear-gradient(180deg, var(--surface-top), transparent 70%);
+  border: 1px solid var(--color-line);
+  box-shadow:
+    inset 0 1px 0 var(--surface-edge),
+    var(--shadow-card);
+}
+
+@utility surface-hero {
+  background-color: var(--color-card);
+  background-image:
+    radial-gradient(90% 70% at 0% 0%, var(--glow), transparent 70%),
+    radial-gradient(60% 60% at 100% 100%, color-mix(in srgb, var(--glow) 50%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--surface-top), transparent 70%);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-line));
+  box-shadow:
+    inset 0 1px 0 var(--surface-edge),
+    var(--shadow-card);
+}
+
+/* The head of a screen: the same light, fainter, behind the title. */
+@utility page-head {
+  background-image: radial-gradient(900px 220px at 0% 0%, var(--glow), transparent 70%);
+}
+
+@utility canvas-glow {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(1200px 420px at 15% -120px, var(--glow), transparent 70%);
+  background-repeat: no-repeat;
 }
 
 @layer base {

@@ -1,7 +1,7 @@
 import { forwardRef, useState, type KeyboardEvent } from 'react';
 import { Search, SearchX, Star, X } from 'lucide-react';
-import { Banner, PageContainer, PageHeader, buttonClass, segmentClass, segmentedClass } from './ui';
-import { productInfo } from '../lib/products';
+import { Banner, IconTile, PageContainer, PageHeader, buttonClass, segmentClass, segmentedClass } from './ui';
+import { actionIcon, productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
 import { cx } from '../lib/util';
 import { RiskBadge } from './Badges';
@@ -163,9 +163,9 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
             return (
               <div key={group}>
                 <div className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2.5 pt-5 pb-2 backdrop-blur">
-                  {GroupIcon && <GroupIcon className="size-3.5 text-subtle" strokeWidth={1.75} aria-hidden="true" />}
-                  <span className="eyebrow">{group}</span>
-                  <span className="text-micro text-subtle tabular-nums">{items.length}</span>
+                  {GroupIcon && <IconTile icon={GroupIcon} size="sm" />}
+                  <span className="text-xs font-semibold text-fg-2">{group}</span>
+                  <span className="rounded-md bg-raised px-1.5 text-micro font-medium text-subtle tabular-nums">{items.length}</span>
                 </div>
                 <ul className="space-y-px">
                   {items.map((action) => (
@@ -191,6 +191,9 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
   );
 });
 
+/** Reading is blue, changing amber, destructive red: the same colors as the risk badge. */
+const RISK_TILE = { read: 'accent', change: 'warn', destructive: 'bad' } as const;
+
 interface RowProps {
   action: ActionManifest;
   selected: boolean;
@@ -212,11 +215,16 @@ function ActionRow({ action, selected, compact, showCategory, favorite, disabled
       className={cx(
         'group relative flex items-center gap-1 rounded-lg pr-3 pl-1.5 transition duration-150',
         compact ? 'py-1.5' : 'py-2',
-        selected ? 'bg-raised ring-1 ring-line ring-inset' : 'hover:bg-raised/60',
+        selected ? 'bg-linear-to-r from-accent/14 to-accent/3 ring-1 ring-accent/25 ring-inset' : 'hover:bg-white/[0.03]',
         disabled && 'opacity-50',
       )}
     >
-      {selected && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent" aria-hidden="true" />}
+      {selected && (
+        <span
+          className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent shadow-[0_0_10px_1px_var(--color-accent)]"
+          aria-hidden="true"
+        />
+      )}
       <button
         type="button"
         onClick={() => {
@@ -238,8 +246,9 @@ function ActionRow({ action, selected, compact, showCategory, favorite, disabled
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
         title={compact ? action.description : undefined}
-        className="flex min-w-0 flex-1 items-center gap-4 text-left disabled:cursor-not-allowed"
+        className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-not-allowed"
       >
+        <IconTile icon={actionIcon(action)} tone={RISK_TILE[action.risk]} size={compact ? 'sm' : 'md'} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium text-fg">{action.name}</span>
           {!compact && <span className="mt-0.5 block truncate text-xs text-muted">{action.description}</span>}

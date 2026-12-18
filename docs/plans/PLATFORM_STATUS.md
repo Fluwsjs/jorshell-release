@@ -14,6 +14,8 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
   - Flag `toolbox`: sinds 0.28.0 standaard aan (Jordy, 2026-12-17). `cases` blijft uit.
 - **Branch:** `platform/fase-2-toolbox`, vanaf `main`.
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
+- **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
+  af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
 ## Levering 2.1: af, getest door Jordy en uitgebracht als 0.28.0
 

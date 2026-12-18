@@ -360,7 +360,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
             </div>
           )}
 
-          <details className="mx-5 mt-4 rounded-xl border border-line bg-card">
+          <details className="mx-5 mt-4 surface rounded-xl">
             <summary className="cursor-pointer rounded-xl px-4 py-2.5 text-body font-medium text-fg-2 hover:text-fg">
               Standaardwaarden van deze tenant
             </summary>
@@ -516,7 +516,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
                     </div>
                   </ProfileSection>
 
-                  <fieldset className="rounded-xl border border-line bg-card p-4">
+                  <fieldset className="surface rounded-xl p-4">
                     <legend className="eyebrow float-left mb-3 w-full">Gedeelde mailboxen</legend>
                     <div className="space-y-1.5">
                       {selected.sharedMailboxes.map((m, index) => (
@@ -596,7 +596,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
 /** A group of fields in the profile form, as one card. */
 function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-card p-4">
+    <section className="surface rounded-xl p-4">
       <h3 className="eyebrow mb-3">{title}</h3>
       {children}
     </section>
