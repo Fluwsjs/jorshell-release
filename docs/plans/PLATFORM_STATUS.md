@@ -13,6 +13,8 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
     en ASN optioneel en standaard uit.
   - Flag `toolbox`: sinds 0.28.0 standaard aan (Jordy, 2026-12-17). `cases` blijft uit.
 - **Branch:** `platform/fase-2-toolbox`, vanaf `main`.
+- **UI 2.0** (branch `ui/redesign-2`, op origin): R1 t/m R3 af; plan en open punten in
+  [UI_REDESIGN_2.md](UI_REDESIGN_2.md). Nog niet op `main`.
 
 ## Levering 2.1: af, getest door Jordy en uitgebracht als 0.28.0
 
@@ -62,8 +64,7 @@ Wi-Fi-diagnose).
   - een verhoogde fixture-run: UAC toestaan, weigeren en annuleren;
   - de rooktest op een echte tenant (aanmelden, leesactie met export, wijzigende actie,
     assessment, onboarding-preview).
-- **Frontend:** 31 lintwaarschuwingen die gedrag raken (React-effecten, `exhaustive-deps`). De
-  splitter is niet met het toetsenbord te bedienen.
+- **Frontend:** 31 lintwaarschuwingen die gedrag raken (React-effecten, `exhaustive-deps`).
 - **Contract:** de stappen van workflow-events staan nog niet in het contract.
 - **Audit:** een regel schrijven kost 5,7 ms (was 1,9 ms). `-Last` leest het hele log.
 - **Later beslissen:**

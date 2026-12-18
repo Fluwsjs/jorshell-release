@@ -578,11 +578,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
                     <p className="text-xs text-subtle">
                       JorShell controleert groepen, lijsten en mailboxen bij elke onboarding, vóór de eerste wijziging.
                     </p>
-                    <button
-                      type="button"
-                      onClick={removeSelected}
-                      className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-risk-destructive/50 px-2.5 text-xs text-risk-destructive transition hover:bg-risk-destructive/10"
-                    >
+                    <button type="button" onClick={removeSelected} className={buttonClass.dangerOutline}>
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       Profiel verwijderen
                     </button>

@@ -27,7 +27,7 @@ en de dossiers bijgekomen.
 4. Laadscherm: dezelfde kleuren, de vier stappen zichtbaar met hun eigen status.
 5. Controle: lint, typecheck, vitest, e2e, voor/na-screenshots.
 
-**R2: af (2026-12-18), wacht op akkoord van Jordy.** Overige schermen (stappen 4.3–4.11 van 14 december):
+**R2: af en gecommit (2026-12-18).** Overige schermen (stappen 4.3–4.11 van 14 december):
 - geen icoontegel meer naast paginatitels (alleen het detailscherm van een tool); `rounded` op de schaal;
 - topbar als raster: het zoekveld blijft in het midden (tot 120 px extra rechts, bij 1440 px);
 - zijbalk: vervaging onderaan zolang er meer onder staat (CSS scroll-timeline);
@@ -41,8 +41,24 @@ en de dossiers bijgekomen.
 - Open: knoppen buiten `buttonClass` (review-bevinding 10), de "Gereed"-pil kan het zoekveld bij een
   lange naam nog verschuiven.
 
-**R3: afronding**: tabellen, formulieren en dialogen nalopen, responsive (960×540, 1440×900),
-toetsenbord, licht thema.
+**R3: af (2026-12-18), wacht op akkoord van Jordy.**
+- `segmentedClass`/`segmentClass` (risicofilter, logniveau, stappen/tabel) en `chipClass`
+  (statusfilter Assessments); `buttonClass.dangerOutline` (run stoppen, profiel verwijderen); de grote
+  Uitvoeren/Preview-knoppen met de neutrale disabled-stijl.
+- Splitter met het toetsenbord: pijltjes 16 px (Shift 64), Enter klapt in, `aria-valuenow`; e2e-test.
+- e2e "wijzigende actie" wacht op de auditregel (las hem te vroeg en faalde soms).
+- Nagelopen, ongewijzigd: tabellen (sticky kop, pijltjes, skeletons), formulieren (veldfouten,
+  samenvatting), dialoog (focus-trap, Esc). 960×540: geen horizontale scroll; licht thema in orde.
+- Opstarttijd (3×, mediaan, koud server/UI): 21,48 / 22,17 s; 0.28.0 op dezelfde machine en dag
+  21,35 / 21,87 s. Gelijk binnen de ruis.
+
+**Open na R3**
+- De Pester-test "Loading screen shows a failed start … past its time limit" faalde 2 van ~10 keer,
+  alleen in volle runs; los en onder CPU-belasting niet te reproduceren, ook niet met het oude
+  laadscherm.
+- Tabellen hebben geen sortering of paginering (nieuwe functie, buiten deze opdracht).
+- Auditlog op 960 px: de kolom Detail ligt buiten beeld (de tabel scrolt horizontaal).
+- De "Gereed"-pil kan het zoekveld bij een heel lange actienaam nog verschuiven.
 
 ## Buiten scope
 

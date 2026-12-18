@@ -3,6 +3,7 @@ import { CircleCheck, Copy, LoaderCircle, Terminal } from 'lucide-react';
 import type { LogLevel, RunEvent } from '../types';
 import { cx, formatTime } from '../lib/util';
 import { EmptyState } from './EmptyState';
+import { segmentClass, segmentedClass } from './ui';
 
 type LevelFilter = 'all' | 'warn' | 'error';
 
@@ -73,17 +74,14 @@ export function RunLog({ entries, running = false }: { entries: RunEvent[]; runn
   return (
     <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-1 flex flex-wrap items-center gap-2 border-b border-raised bg-panel px-4 py-1.5">
-        <div role="group" aria-label="Logniveau" className="flex items-center rounded-md border border-line p-0.5">
+        <div role="group" aria-label="Logniveau" className={cx(segmentedClass, 'h-7')}>
           {FILTERS.map(({ value, label }) => (
             <button
               key={value}
               type="button"
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
-              className={cx(
-                'flex h-6 items-center gap-1.5 rounded-sm px-2 text-xs transition',
-                filter === value ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
-              )}
+              className={segmentClass(filter === value)}
             >
               {label}
               <span

@@ -1,6 +1,6 @@
 import { forwardRef, useState, type KeyboardEvent } from 'react';
 import { Search, SearchX, Star, X } from 'lucide-react';
-import { Banner, PageContainer, PageHeader, buttonClass } from './ui';
+import { Banner, PageContainer, PageHeader, buttonClass, segmentClass, segmentedClass } from './ui';
 import { productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
 import { cx } from '../lib/util';
@@ -82,11 +82,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
         }
         actions={
           <>
-            <div
-              role="radiogroup"
-              aria-label="Filter op risico"
-              className="flex h-9 items-center gap-0.5 rounded-lg border border-line bg-panel p-0.5"
-            >
+            <div role="radiogroup" aria-label="Filter op risico" className={cx(segmentedClass, 'h-9')}>
               {RISK_FILTERS.map((filter) => {
                 const active = riskFilter === filter.value;
                 return (
@@ -96,10 +92,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
                     role="radio"
                     aria-checked={active}
                     onClick={() => onRiskFilterChange(filter.value)}
-                    className={cx(
-                      'flex h-full items-center gap-1.5 rounded-md px-2.5 text-xs transition duration-150',
-                      active ? 'bg-raised-2 font-medium text-fg ring-1 ring-line-strong ring-inset' : 'text-muted hover:text-fg-2',
-                    )}
+                    className={segmentClass(active)}
                   >
                     {filter.dot && <span className={cx('size-1.5 rounded-full', filter.dot)} aria-hidden="true" />}
                     {filter.label}

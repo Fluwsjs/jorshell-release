@@ -15,7 +15,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, fieldClass, PageHeader, ScoreRing, scoreTone } from './ui';
+import { buttonClass, chipClass, fieldClass, PageHeader, ScoreRing, scoreTone } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -443,10 +443,7 @@ function AssessmentReport({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter((current) => (active ? current.filter((s) => s !== status) : [...current, status]))}
-                className={cx(
-                  'flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition',
-                  active ? 'border-accent/60 bg-raised text-fg' : 'border-line text-muted hover:bg-raised/60',
-                )}
+                className={chipClass(active)}
               >
                 <meta.icon className={cx('size-3.5', meta.className)} aria-hidden="true" />
                 {meta.label}

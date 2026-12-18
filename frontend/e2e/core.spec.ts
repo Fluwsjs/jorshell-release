@@ -64,13 +64,16 @@ test('wijzigende actie: preview, tenantnaam typen, uitvoeren, en het auditlog', 
   await expect.poll(() => existsSync(path.join(box, 'e2e-b.txt'))).toBe(true);
   expect(existsSync(path.join(box, 'e2e-a.txt'))).toBe(true);
 
-  const audit = await page.request.get('/api/audit?tenant=contoso-test');
-  expect(audit.ok()).toBe(true);
-  const entries = ((await audit.json()) as { entries: { action: string; whatIf: boolean; result: string }[] }).entries.filter(
-    (entry) => entry.action === 'test.files.wipe',
-  );
-  expect(entries.filter((entry) => entry.whatIf)).toHaveLength(1);
-  expect(entries.filter((entry) => !entry.whatIf && entry.result === 'Success')).toHaveLength(1);
+  // The run writes its audit record when it ends, just after the files change: wait for it.
+  const wipes = async () => {
+    const audit = await page.request.get('/api/audit?tenant=contoso-test');
+    expect(audit.ok()).toBe(true);
+    return ((await audit.json()) as { entries: { action: string; whatIf: boolean; result: string }[] }).entries.filter(
+      (entry) => entry.action === 'test.files.wipe',
+    );
+  };
+  await expect.poll(async () => (await wipes()).filter((entry) => !entry.whatIf && entry.result === 'Success').length).toBe(1);
+  expect((await wipes()).filter((entry) => entry.whatIf)).toHaveLength(1);
 });
 
 test('assessment openen: score, belangrijkste bevindingen, een bevinding openen', async ({ page }) => {
@@ -207,4 +210,16 @@ test('onboarding-preview: formulier invullen, preview starten, de geplande stapp
     preview: true,
     parameters: { FirstName: 'Jan', LastName: 'de Vries', RoleTemplate: 'verkoop' },
   });
+});
+
+test('splitter: met de pijltjes de breedte van het detailpaneel aanpassen', async ({ page }) => {
+  await openAction(page, 'Test test.demo.rows');
+  const splitter = page.getByRole('separator', { name: 'Breedte van het detailpaneel aanpassen' });
+  const before = Number(await splitter.getAttribute('aria-valuenow'));
+  await splitter.focus();
+  // Left widens the panel on the right; Shift moves four steps.
+  await page.keyboard.press('ArrowLeft');
+  await expect(splitter).toHaveAttribute('aria-valuenow', String(before + 16));
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(splitter).toHaveAttribute('aria-valuenow', String(Math.max(320, before + 16 - 64)));
 });

@@ -45,7 +45,7 @@ import { TableSkeleton } from './Table';
 import { RunLog } from './RunLog';
 import { RunOutputs } from './RunOutputs';
 import { RunHeader, StepList, deriveSteps } from './RunSteps';
-import { Banner, buttonClass, fieldClass } from './ui';
+import { Banner, buttonClass, fieldClass, segmentClass, segmentedClass } from './ui';
 
 export type ResultTab = 'result' | 'changes' | 'log';
 
@@ -187,12 +187,7 @@ export function ResultPanel({
         {run && collapsed && <RunStatusLine run={run} tenant={tenant} />}
 
         {record?.status === 'running' && record.active && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={run?.cancelling}
-            className="ml-2 flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-risk-destructive/50 px-2.5 text-xs font-medium text-risk-destructive transition enabled:hover:bg-risk-destructive/10 disabled:opacity-50"
-          >
+          <button type="button" onClick={onCancel} disabled={run?.cancelling} className={cx(buttonClass.dangerOutline, 'ml-2 h-7')}>
             {run?.cancelling ? (
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
@@ -211,7 +206,7 @@ export function ResultPanel({
         )}
 
         {!collapsed && tab === 'result' && steps.length > 0 && rows.length > 0 && (
-          <div role="group" aria-label="Weergave" className="mr-2 flex shrink-0 items-center rounded-md border border-line p-0.5">
+          <div role="group" aria-label="Weergave" className={cx(segmentedClass, 'mr-2 h-7 shrink-0')}>
             {(
               [
                 ['steps', 'Stappen', ListOrdered],
@@ -223,10 +218,7 @@ export function ResultPanel({
                 type="button"
                 aria-pressed={workflowView === value}
                 onClick={() => setWorkflowView(value)}
-                className={cx(
-                  'flex h-6 items-center gap-1 rounded-sm px-2 text-xs transition',
-                  workflowView === value ? 'bg-raised font-medium text-fg' : 'text-muted hover:text-fg-2',
-                )}
+                className={segmentClass(workflowView === value)}
               >
                 <Icon className="size-3.5" aria-hidden="true" />
                 <span className="@max-3xl:sr-only">{label}</span>

@@ -348,10 +348,29 @@ export const buttonClass = {
   ghost: `${buttonBase} text-fg-3 enabled:hover:bg-raised enabled:hover:text-fg`,
   /** Blue outline, for a next step beside the main button, such as signing in. */
   outline: `${buttonBase} border border-accent/50 text-accent enabled:hover:bg-accent/10 disabled:border-line`,
+  /** Red outline: a destructive step that is not the final confirmation (stop a run, remove an item). */
+  dangerOutline: `${buttonBase} border border-risk-destructive/50 text-risk-destructive enabled:hover:bg-risk-destructive/10 disabled:border-line`,
   danger: `${buttonBase} bg-risk-destructive font-semibold text-on-risk enabled:hover:brightness-110 disabled:bg-raised`,
   /** Square, for an icon alone: always give it an aria-label and a title. */
   icon: 'grid size-7 shrink-0 place-items-center rounded-md text-muted transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:opacity-50',
 };
+
+/** A segmented control: options side by side in one frame, one chosen. Give the frame its height (h-7, h-9). */
+export const segmentedClass = 'flex items-center gap-0.5 rounded-lg border border-line bg-panel p-0.5';
+
+/** One option in a segmentedClass frame. */
+export const segmentClass = (active: boolean) =>
+  cx(
+    'flex h-full items-center gap-1.5 rounded-md px-2.5 text-xs transition duration-150',
+    active ? 'bg-raised-2 font-medium text-fg ring-1 ring-line-strong ring-inset' : 'text-muted hover:text-fg-2',
+  );
+
+/** A filter that switches on and off on its own (several can be on): a pill with aria-pressed. */
+export const chipClass = (active: boolean) =>
+  cx(
+    'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition duration-150',
+    active ? 'border-accent/60 bg-accent/10 text-fg' : 'border-line text-muted hover:border-line-strong hover:bg-raised/60 hover:text-fg-2',
+  );
 
 /** A menu or popover that hangs under its button: add the position (top-full right-0 mt-1.5) and a width. */
 export const popoverClass = 'pop-in absolute z-40 rounded-xl border border-line bg-card shadow-(--shadow-pop)';

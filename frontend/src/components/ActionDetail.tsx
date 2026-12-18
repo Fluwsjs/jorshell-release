@@ -637,7 +637,7 @@ function ActionForm({
                   onClick={execute}
                   disabled={busy || !confirmed}
                   className={cx(
-                    'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50',
+                    'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:bg-raised disabled:text-subtle',
                     isDestructive
                       ? 'bg-risk-destructive text-on-risk enabled:hover:brightness-110'
                       : 'bg-risk-change text-on-risk enabled:hover:brightness-110',
@@ -672,7 +672,7 @@ function ActionForm({
           aria-keyshortcuts="Control+Enter"
           disabled={busy || ready.kind !== 'ready'}
           className={cx(
-            'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:opacity-50',
+            'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:bg-raised disabled:text-subtle',
             isChange && previewState !== 'none'
               ? 'border border-line-strong text-fg-2 enabled:hover:bg-raised'
               : 'bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover',

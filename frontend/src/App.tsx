@@ -643,6 +643,7 @@ function Workspace({
                             dragStart.current.width = detailWidth;
                           }}
                           onDrag={(dx) => setDetailWidth(clamp(dragStart.current.width - dx, 320, 720))}
+                          value={{ now: detailWidth, min: 320, max: 720 }}
                         />
                         <ErrorBoundary label="Het detailpaneel" resetKey={selectedId} className="w-96 shrink-0 border-l border-line">
                           <ActionDetail
@@ -673,6 +674,7 @@ function Workspace({
                         setResultHeight(clamp(dragStart.current.height - dy, 140, Math.round(window.innerHeight * 0.75)))
                       }
                       onDoubleClick={() => setResultCollapsed(true)}
+                      value={{ now: resultHeight, min: 140, max: window.innerHeight * 0.75 }}
                     />
                   )}
                   {showResult && (
