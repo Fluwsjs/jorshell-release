@@ -156,13 +156,14 @@ Describe 'Write-JorAudit' {
         $credential = [pscredential]::new('svc', $secure)
         Write-JorAudit -Tenant 't' -Action 'a' -Result Success -Parameters @{
             Password   = 'Geheim123!'
-            Nested     = @{ ClientSecret = 'abc'; Name = 'ok' }
+            # Not hex: the record's hash chain could contain 'abc' by chance (a flaky test).
+            Nested     = @{ ClientSecret = 'Zwxy-geheim'; Name = 'ok' }
             Secure     = $secure
             Credential = $credential
         }
         $raw = Get-Content -LiteralPath $auditFile -Raw
         $raw | Should -Not -Match 'Geheim123!'
-        $raw | Should -Not -Match 'abc'
+        $raw | Should -Not -Match 'Zwxy-geheim'
         $record = $raw | ConvertFrom-Json
         $record.parameters.Password | Should -Be '***'
         $record.parameters.Nested.ClientSecret | Should -Be '***'
