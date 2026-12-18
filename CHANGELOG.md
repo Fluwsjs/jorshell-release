@@ -3,6 +3,18 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.30.0
+
+- Opnieuw ontworpen: de zijbalk loopt over de volle hoogte met het JorShell-logo bovenaan, het
+  gekozen onderdeel licht blauw op, en bij Onderdelen zie je hoeveel acties er zijn. Ingeklapt is
+  het een smalle rij iconen. Alles staat nog op dezelfde plek in het menu.
+- Start is nieuw ingedeeld: bovenaan de tenant, je verbinding en het laatste assessment. De vier
+  kerncijfers tonen met een klein lijntje het verloop van de laatste dagen. De beveiligingsstatus is
+  het hoofdblok, met een grote meter en de vergelijking met het vorige assessment. Belangrijkste
+  bevindingen open je met één knop; recente runs staan als tijdlijn per dag.
+- In heel JorShell: kaarten en panelen met meer diepte, grotere paginakoppen en een icoon per
+  actie en tool. Er verdwijnt niets en er verandert niets aan acties of gegevens.
+
 ## 0.29.0
 
 - Nieuw uiterlijk: rustiger donkere kleuren met een blauw accent, in heel JorShell. Alles werkt

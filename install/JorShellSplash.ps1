@@ -59,7 +59,7 @@ $window = {
     }
     else {
         @{
-            Bg = '#0B0F16'; Line = '#293344'; Fg = '#F3F6FC'; Fg2 = '#D5DCE8'; Fg3 = '#B8C1D0'; Muted = '#A1AABB'; Subtle = '#8693A7'; Track = '#202938'
+            Bg = '#0A0E15'; Line = '#222B3B'; Fg = '#F3F6FC'; Fg2 = '#D5DCE8'; Fg3 = '#B8C1D0'; Muted = '#A1AABB'; Subtle = '#8693A7'; Track = '#1D2739'
             Accent = '#3478F6'; Solid = '#2B66D9'; Glow = '#263478F6'; Halo = '#593478F6'; Shadow = '0.6'; Ok = '#20C997'; Bad = '#F06475'; OnAccent = '#FFFFFF'
         }
     }
