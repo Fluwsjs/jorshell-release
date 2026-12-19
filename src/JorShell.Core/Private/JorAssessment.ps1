@@ -163,8 +163,9 @@ function Measure-JorAssessmentScore {
         Score (0-100) per category and in total, plus counts per status.
     .DESCRIPTION
         A check weighs by severity (Critical 10, High 5, Medium 3, Low 1, Info 0). Pass counts
-        fully, Warning half, Fail not. NotApplicable and Error do not count. A category without
-        checks that count has no score ($null).
+        fully, Warning half, Fail not. NotApplicable and Error do not count, and neither does an
+        accepted risk that has not expired. A category without checks that count has no score
+        ($null). Counts stay per status; accepted and acceptedByStatus count the accepted risks.
     #>
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -179,7 +180,7 @@ function Measure-JorAssessmentScore {
         param($Items)
         $total = 0.0
         $earned = 0.0
-        foreach ($finding in $Items) {
+        foreach ($finding in @($Items | Where-Object { -not (Test-JorFindingAccepted -Finding $_) })) {
             $weight = $script:JorSeverityWeight[[string]$finding.severity]
             switch ([string]$finding.status) {
                 'Pass' { $total += $weight; $earned += $weight }
@@ -205,11 +206,97 @@ function Measure-JorAssessmentScore {
         if ($items.Count -eq 0) { continue }
         $categories.Add([ordered]@{ key = $key; name = $label; score = & $score $items; counts = & $counts $items })
     }
+    $accepted = @($Findings | Where-Object { Test-JorFindingAccepted -Finding $_ })
     [ordered]@{
-        score      = & $score $Findings
-        counts     = & $counts $Findings
-        categories = $categories.ToArray()
+        score            = & $score $Findings
+        counts           = & $counts $Findings
+        accepted         = $accepted.Count
+        acceptedByStatus = [ordered]@{
+            Fail    = @($accepted | Where-Object { $_.status -eq 'Fail' }).Count
+            Warning = @($accepted | Where-Object { $_.status -eq 'Warning' }).Count
+        }
+        categories       = $categories.ToArray()
     }
+}
+
+function Test-JorFindingAccepted {
+    <#
+    .SYNOPSIS
+        Whether a finding is an accepted risk that has not expired (it then does not count).
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        $Finding
+    )
+
+    $exception = Get-JorMemberValue -InputObject $Finding -Name 'exception'
+    [bool]($exception -and -not (Get-JorMemberValue -InputObject $exception -Name 'expired'))
+}
+
+function Measure-JorFrameworkScore {
+    <#
+    .SYNOPSIS
+        Per framework (CIS, SCuBA) how many of its checked points pass: total is the findings with
+        a tag of the framework and status Pass, Warning or Fail (accepted risks left out), passed
+        those with Pass. A framework without such findings is left out.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [object[]]
+        $Findings
+    )
+
+    foreach ($framework in @(@{ Key = 'CIS'; Label = 'CIS Microsoft 365 v7.0.0' }, @{ Key = 'SCuBA'; Label = 'CISA SCuBA' })) {
+        $counted = @($Findings | Where-Object {
+                $_.status -in 'Pass', 'Warning', 'Fail' -and -not (Test-JorFindingAccepted -Finding $_) -and
+                @(@(Get-JorMemberValue -InputObject $_ -Name 'tags') | Where-Object { ([string]$_).StartsWith("$($framework.Key):") }).Count -gt 0
+            })
+        if ($counted.Count -eq 0) { continue }
+        [ordered]@{ key = $framework.Key; label = $framework.Label; passed = @($counted | Where-Object { $_.status -eq 'Pass' }).Count; total = $counted.Count }
+    }
+}
+
+function Get-JorAssessmentTrend {
+    <#
+    .SYNOPSIS
+        The scores of the last 6 complete assessments, old to new, ending with this one. Empty for
+        a partial assessment.
+    .PARAMETER History
+        The stored assessments of the tenant (summaries, newest first), without this one.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [AllowEmptyCollection()]
+        [object[]]
+        $History = @(),
+
+        [Parameter(Mandatory)]
+        [string]
+        $Id,
+
+        [Parameter(Mandatory)]
+        [string]
+        $StartedAt,
+
+        [AllowNull()]
+        $Score,
+
+        [Parameter(Mandatory)]
+        [bool]
+        $Partial
+    )
+
+    if ($Partial) { return }
+    $earlier = @($History | Where-Object { -not (Get-JorMemberValue -InputObject $_ -Name 'partial') } | Select-Object -First 5)
+    [array]::Reverse($earlier)
+    foreach ($item in $earlier) { [ordered]@{ id = [string]$item.id; startedAt = [string]$item.startedAt; score = Get-JorMemberValue -InputObject (Get-JorMemberValue -InputObject $item -Name 'summary') -Name 'score' } }
+    [ordered]@{ id = $Id; startedAt = $StartedAt; score = $Score }
 }
 
 function Get-JorFindingRank {
@@ -263,6 +350,7 @@ function Compare-JorAssessmentFinding {
             before        = if ($Then) { [string]$Then.status } else { $null }
             after         = [string]$Now.status
             affectedDelta = [int]$Now.affectedCount - $(if ($Then) { [int]$Then.affectedCount } else { 0 })
+            accepted      = Test-JorFindingAccepted -Finding $Now
         }
     }
     $new = [System.Collections.Generic.List[object]]::new()

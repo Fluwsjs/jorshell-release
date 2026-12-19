@@ -281,6 +281,20 @@ function Start-JorShellServer {
                     Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
                 }
             }
+            # Assessment exceptions per tenant (validated and audited in Set/Remove-JorAssessmentException).
+            Add-PodeRoute -Method Get -Path '/api/tenants/:id/assessment-exceptions' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name AssessmentExceptionList -Id $WebEvent.Parameters['id']
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Put -Path '/api/tenants/:id/assessment-exceptions/:checkId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name AssessmentExceptionSave -Id $WebEvent.Parameters['id'] -CheckId $WebEvent.Parameters['checkId'] -Body $WebEvent.Data
+                Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
+            }
+            Add-PodeRoute -Method Delete -Path '/api/tenants/:id/assessment-exceptions/:checkId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name AssessmentExceptionRemove -Id $WebEvent.Parameters['id'] -CheckId $WebEvent.Parameters['checkId']
+                if ($result.StatusCode -eq 204) { Set-PodeResponseStatus -Code 204 -NoErrorPage }
+                else { Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12 }
+            }
             Add-PodeRoute -Method Get -Path '/api/tenants/:id/assessments/:assessmentId/report' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name AssessmentReport -Id $WebEvent.Parameters['id'] -AssessmentId $WebEvent.Parameters['assessmentId'] -Format ([string]$WebEvent.Query['format'])
                 if ($result.PSObject.Properties['File']) {

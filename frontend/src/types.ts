@@ -506,6 +506,54 @@ export interface Finding {
   /** All affected objects; affectedObjects holds the first 500. */
   affectedCount: number;
   reference: string | null;
+  /** Framework labels such as SCuBA:MS.AAD.3.2v2 (from 0.31; older assessments have none). */
+  tags?: string[];
+  effort?: FindingEffort | null;
+  /** Why it matters, in plain language. */
+  impact?: string | null;
+  /** The severity before a tenant exception changed it. */
+  defaultSeverity?: FindingSeverity | null;
+  /** An accepted risk, as it was when the assessment ran. */
+  exception?: FindingException | null;
+}
+
+export type FindingEffort = 'QuickWin' | 'ShortTerm' | 'Project';
+
+export interface FindingException {
+  reason: string;
+  until: string;
+  expired: boolean;
+}
+
+/** An exception of a tenant (GET /api/tenants/:id/assessment-exceptions). */
+export interface AssessmentException {
+  checkId: string;
+  severity: FindingSeverity | null;
+  accepted: boolean;
+  until: string | null;
+  reason: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface AssessmentExceptionInput {
+  severity?: FindingSeverity;
+  accepted?: boolean;
+  until?: string;
+  reason: string;
+}
+
+export interface FrameworkScore {
+  key: 'CIS' | 'SCuBA';
+  label: string;
+  passed: number;
+  total: number;
+}
+
+export interface TrendPoint {
+  id: string;
+  startedAt: string;
+  score: number | null;
 }
 
 export type FindingCounts = Record<FindingStatus, number>;
@@ -522,6 +570,9 @@ export interface AssessmentScore {
   score: number | null;
   counts: FindingCounts;
   categories: CategoryScore[];
+  /** Accepted risks that have not expired (from 0.32). */
+  accepted?: number;
+  acceptedByStatus?: { Fail: number; Warning: number };
 }
 
 export interface ComparisonItem {
@@ -532,6 +583,7 @@ export interface ComparisonItem {
   before: FindingStatus | null;
   after: FindingStatus;
   affectedDelta: number;
+  accepted?: boolean;
 }
 
 export interface AssessmentComparison {
@@ -598,6 +650,8 @@ export interface Assessment {
   summary: AssessmentScore;
   comparison: AssessmentComparison | null;
   findings: Finding[];
+  frameworks?: FrameworkScore[];
+  trend?: TrendPoint[];
 }
 
 export type AssessmentReportFormat = 'html' | 'xlsx' | 'json';

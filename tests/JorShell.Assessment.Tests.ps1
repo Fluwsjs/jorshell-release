@@ -609,6 +609,31 @@ Describe 'Assessment 2.0: checks and metadata' {
         Assert-TestStatus $assessment @{ 'EXO-11' = 'Fail'; 'EXO-12' = 'Fail'; 'EXO-10' = 'Warning' }
     }
 
+    It 'applies the exceptions of the tenant and stores frameworks and a trend' {
+        $folder = Get-JorTenantDataPath -Tenant 'contoso-test' -Create
+        @{ exceptions = @{
+                'ID-02' = @{ accepted = $true; until = [datetime]::Today.AddMonths(1).ToString('yyyy-MM-dd'); reason = 'Account wordt opgeheven' }
+                'ID-04' = @{ severity = 'Low'; reason = 'Klein bedrijf' }
+            }
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $folder 'assessment-exceptions.json')
+        $first = Invoke-TestAssessment
+        @($first.trend).Count | Should -Be 1
+        Start-Sleep -Milliseconds 1100
+        $assessment = Invoke-TestAssessment
+        (Get-TestFinding $assessment 'ID-02').status | Should -Be 'Fail'
+        (Get-TestFinding $assessment 'ID-02').exception.expired | Should -BeFalse
+        (Get-TestFinding $assessment 'ID-04').severity | Should -Be 'Low'
+        (Get-TestFinding $assessment 'ID-04').defaultSeverity | Should -Be 'High'
+        (Get-TestFinding $assessment 'ID-01').exception | Should -BeNullOrEmpty
+        $assessment.summary.accepted | Should -Be 1
+        $assessment.summary.acceptedByStatus.Fail | Should -Be 1
+        @($assessment.frameworks.key) | Should -Be @('SCuBA')
+        @($assessment.trend.id) | Should -Be @($first.id, $assessment.id)
+        (@($assessment.comparison.unchanged) | Where-Object id -EQ 'ID-02').accepted | Should -BeTrue
+        $partial = Invoke-TestAssessment -Parameters @{ Category = 'sharepoint' }
+        @($partial.trend).Count | Should -Be 0
+    }
+
     It 'gives ID-14 Error when the registration report is missing' {
         Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'reports/authenticationMethods*' } { throw 'Graph-fout 500 op reports (generalException): kapot' }
         $assessment = Invoke-TestAssessment -Parameters @{ Category = 'identity' }

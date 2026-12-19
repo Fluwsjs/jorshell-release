@@ -6,6 +6,8 @@ $script:JorAssessmentReportFormats = [ordered]@{
     xlsx = @{ File = 'rapport.xlsx'; ContentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; Extension = 'xlsx' }
     json = @{ File = 'assessment.json'; ContentType = 'application/json; charset=utf-8'; Extension = 'json' }
 }
+# The fields of PUT /api/tenants/:id/assessment-exceptions/:checkId.
+$script:JorExceptionApiFields = @('severity', 'accepted', 'until', 'reason')
 
 function Invoke-JorAssessmentListHandler {
     [CmdletBinding()]
@@ -108,4 +110,77 @@ function Invoke-JorAssessmentReportHandler {
             ContentType = $definition.ContentType
         })
     $result
+}
+
+function Invoke-JorAssessmentExceptionHandler {
+    <#
+    .SYNOPSIS
+        GET, PUT and DELETE of the assessment exceptions of a tenant. Validation and audit are in
+        Get/Set/Remove-JorAssessmentException; this handler checks the shape of the body.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateSet('List', 'Save', 'Remove')]
+        [string]
+        $Operation,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Id,
+
+        [string]
+        $CheckId,
+
+        $Body
+    )
+
+    if (-not (Find-JorTenantProfile -Id $Id)) {
+        return New-JorApiResult -StatusCode 404 -Body @{ error = "Tenant '$Id' bestaat niet." }
+    }
+    $tenant = $Id.ToLowerInvariant()
+    try {
+        switch ($Operation) {
+            'List' {
+                return New-JorApiResult -Body ([ordered]@{ exceptions = @(Get-JorAssessmentException -Tenant $tenant) })
+            }
+            'Remove' {
+                Remove-JorAssessmentException -Tenant $tenant -CheckId $CheckId -Confirm:$false
+                return New-JorApiResult -StatusCode 204
+            }
+        }
+        # Save: the body is { severity?, accepted?, until?, reason }; anything else is refused.
+        $problems = [System.Collections.Generic.List[object]]::new()
+        $keys = @(if ($Body -is [System.Collections.IDictionary]) { $Body.Keys } elseif ($null -ne $Body) { $Body.PSObject.Properties.Name })
+        foreach ($key in $keys) {
+            if ([string]$key -cnotin $script:JorExceptionApiFields) { $problems.Add([ordered]@{ field = [string]$key; message = "Onbekend veld '$key'." }) }
+        }
+        $values = @{}
+        foreach ($field in 'severity', 'until', 'reason') {
+            $value = Get-JorApiBodyValue -Body $Body -Name $field
+            if ($null -ne $value -and $value -isnot [string]) { $problems.Add([ordered]@{ field = $field; message = 'Moet tekst zijn.' }) }
+            $values[$field] = [string]$value
+        }
+        $accepted = Get-JorApiBodyValue -Body $Body -Name 'accepted'
+        if ($null -ne $accepted -and $accepted -isnot [bool]) { $problems.Add([ordered]@{ field = 'accepted'; message = 'Moet true of false zijn.' }) }
+        if ($problems.Count -gt 0) {
+            return New-JorApiResult -StatusCode 400 -Body ([ordered]@{ error = 'De uitzondering is niet opgeslagen.'; problems = $problems.ToArray() })
+        }
+        $item = Set-JorAssessmentException -Tenant $tenant -CheckId $CheckId -Severity $values['severity'] -Accepted:($accepted -eq $true) `
+            -Until $values['until'] -Reason $values['reason'] -Confirm:$false
+        New-JorApiResult -Body $item
+    }
+    catch {
+        $data = $_.Exception.Data
+        if ($data['JorProblems']) {
+            return New-JorApiResult -StatusCode 400 -Body ([ordered]@{ error = 'De uitzondering is niet opgeslagen.'; problems = @($data['JorProblems']) })
+        }
+        if ($data['JorNotFound']) {
+            return New-JorApiResult -StatusCode 404 -Body @{ error = $_.Exception.Message }
+        }
+        if ($data['JorCorrupt']) {
+            return New-JorApiResult -StatusCode 500 -Body @{ error = $_.Exception.Message }
+        }
+        throw
+    }
 }

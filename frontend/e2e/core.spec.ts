@@ -94,6 +94,30 @@ test('assessment openen: score, belangrijkste bevindingen, een bevinding openen'
   await expect(view.getByText(finding!.recommendation).first()).toBeVisible();
 });
 
+test('uitzondering bij een bevinding toevoegen en weer verwijderen', async ({ page }) => {
+  await page.getByRole('navigation', { name: 'Navigatie' }).getByRole('button', { name: 'Assessments' }).click();
+  const view = page.getByRole('region', { name: 'Assessments' });
+  await view.getByRole('heading', { name: "Top 10 risico's" }).locator('..').getByRole('button').first().click();
+  await view.getByRole('button', { name: 'Uitzondering', exact: true }).first().click();
+
+  const dialog = page.getByRole('dialog');
+  const checkId = ((await dialog.getByRole('heading').innerText()).match(/[A-Z]{2,4}-\d{2,3}/) ?? [''])[0];
+  expect(checkId).not.toBe('');
+  await dialog.getByRole('checkbox', { name: 'Risico accepteren' }).check();
+  await dialog.getByRole('button', { name: 'Opslaan' }).click();
+  // The reason is required: the field says so and nothing is saved.
+  await expect(dialog.getByText('Geef een reden van 3 tot 500 tekens.')).toBeVisible();
+  await dialog.getByLabel('Reden').fill('Wordt in het tweede kwartaal vervangen');
+  await dialog.getByRole('button', { name: 'Opslaan' }).click();
+  await expect(view.getByRole('status')).toContainText(`Uitzondering voor ${checkId} opgeslagen`);
+
+  await view.getByRole('radio', { name: /Uitzonderingen/ }).click();
+  await expect(view.getByRole('cell', { name: checkId, exact: true })).toBeVisible();
+  await view.getByRole('button', { name: `Uitzondering voor ${checkId} verwijderen` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Verwijderen' }).click();
+  await expect(view.getByText('Geen uitzonderingen', { exact: true })).toBeVisible();
+});
+
 test('onboarding-preview: formulier invullen, preview starten, de geplande stappen zien', async ({ page }) => {
   const now = new Date().toISOString();
   const runId = '20261213-120000-0nb0a1';

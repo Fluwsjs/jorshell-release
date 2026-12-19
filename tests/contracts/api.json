@@ -24,6 +24,16 @@
       }
     }
   },
+  "DELETE /api/tenants/:id/assessment-exceptions/:checkId": {
+    "204 verwijderd": {
+      "contentType": ""
+    },
+    "404 onbekend": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
   "DELETE /api/tenants/:id/dossiers/:dossierId": {
     "200 verwijderd": {
       "response": {
@@ -423,6 +433,23 @@
           }
         },
         "warnings": "[]"
+      }
+    }
+  },
+  "GET /api/tenants/:id/assessment-exceptions": {
+    "200 lijst": {
+      "response": {
+        "exceptions": {
+          "[]": {
+            "accepted": "boolean",
+            "checkId": "string",
+            "reason": "string",
+            "severity": "string",
+            "until": "string",
+            "updatedAt": "string",
+            "updatedBy": "string"
+          }
+        }
       }
     }
   },
@@ -2291,6 +2318,41 @@
       },
       "response": {
         "error": "string"
+      }
+    }
+  },
+  "PUT /api/tenants/:id/assessment-exceptions/:checkId": {
+    "200 opgeslagen": {
+      "request": {
+        "accepted": "boolean",
+        "reason": "string",
+        "severity": "string",
+        "until": "string"
+      },
+      "response": {
+        "accepted": "boolean",
+        "checkId": "string",
+        "reason": "string",
+        "severity": "string",
+        "until": "string",
+        "updatedAt": "string",
+        "updatedBy": "string"
+      }
+    },
+    "400 ongeldig": {
+      "request": {
+        "accepted": "boolean",
+        "extra": "number",
+        "reason": "string"
+      },
+      "response": {
+        "error": "string",
+        "problems": {
+          "[]": {
+            "field": "string",
+            "message": "string"
+          }
+        }
       }
     }
   },

@@ -471,22 +471,22 @@ $counted = @($Findings | Where-Object { -not ($_.exception -and -not $_.exceptio
 - [x] `summary.json` bevat `version`.
 
 **Fase 2 (0.32.0)**
-- [ ] Een geaccepteerde, niet-verlopen uitzondering op een Fail/Warning haalt de check uit score en
+- [x] Een geaccepteerde, niet-verlopen uitzondering op een Fail/Warning haalt de check uit score en
       categoriescore; een verlopen niet; een acceptatie op een Pass wordt genegeerd; `summary.accepted` en
       `acceptedByStatus` kloppen; `status` blijft gelijk.
-- [ ] Een ernstaanpassing zet `severity` en `defaultSeverity` en verandert de score volgens het nieuwe gewicht.
-- [ ] Een uitzondering met `until` gelijk aan de rundatum geldt nog; de dag erna is hij verlopen.
-- [ ] Een kapot uitzonderingenbestand laat het assessment slagen met een waarschuwing in het log; GET, PUT en
+- [x] Een ernstaanpassing zet `severity` en `defaultSeverity` en verandert de score volgens het nieuwe gewicht.
+- [x] Een uitzondering met `until` gelijk aan de rundatum geldt nog; de dag erna is hij verlopen.
+- [x] Een kapot uitzonderingenbestand laat het assessment slagen met een waarschuwing in het log; GET, PUT en
       DELETE geven dan 500 en het bestand is na PUT/DELETE byte-voor-byte ongewijzigd.
-- [ ] `frameworks` en `trend` worden berekend zoals in het ontwerp; een gedeeltelijk assessment heeft `trend = []`.
-- [ ] De API weigert met 400 (formaat `problems`): onbekend ernstniveau, reden < 3 of > 500 tekens, `until`
+- [x] `frameworks` en `trend` worden berekend zoals in het ontwerp; een gedeeltelijk assessment heeft `trend = []`.
+- [x] De API weigert met 400 (formaat `problems`): onbekend ernstniveau, reden < 3 of > 500 tekens, `until`
       vandaag of eerder, `until` > 12 maanden, `accepted: true` zonder `until`, `until` zonder
       `accepted: true`, geen `severity` en geen `accepted: true`, ongeldig check-ID, onbekend veld.
       Een tweede PUT vervangt het item volledig. Geslaagde wijzigingen staan in het auditlog met
       `updatedBy` = de Windows-gebruiker. DELETE van een onbekend item geeft 404.
-- [ ] De bestaande rollbacktest (`v0.26.0`) leest een `assessment.json` uit deze versie en laat een
+- [x] De bestaande rollbacktest (`v0.26.0`) leest een `assessment.json` uit deze versie en laat een
       `assessment-exceptions.json` met rust zonder fouten.
-- [ ] Frontend: trend, framework-blok en -filter, uitzonderingsdialoog (alleen bij Fail/Warning),
+- [x] Frontend: trend, framework-blok en -filter, uitzonderingsdialoog (alleen bij Fail/Warning),
       onderdeel Uitzonderingen en de aparte telling Geaccepteerd op het Start-dashboard werken (Vitest + e2e).
 
 **Fase 3 (0.33.0)**
@@ -582,3 +582,14 @@ Fase 1 (0.31.0):
 - **Labels:** EXO-15 krijgt `SCuBA:MS.SECURITYSUITE.5.1v1`. In ScubaGear staat de auditlog nu in
   `securitysuite.md`; een `defender.md` bestaat niet meer. Welke checks bewust geen label kregen en
   waarom, staat in `docs/assessment-frameworks.md`.
+
+Fase 2 (0.32.0):
+- **API-validatie in twee lagen:** de handler controleert eerst de vorm van de body (onbekende velden,
+  `accepted` als boolean, tekstvelden als tekst). Daarna valideert `Set-JorAssessmentException` de inhoud.
+  Bevat een body onbekende velden, dan meldt de 400 alleen die vormfouten.
+- **Knoptekst:** heeft een check al een uitzondering, dan heet de knop **Uitzondering wijzigen**.
+- **Vitest zonder componenttests:** het project heeft geen Testing Library. De logica achter het scherm staat
+  daarom in `frontend/src/lib/assessment.ts` en is met Vitest getest: validatie van datum en reden, het invullen
+  van een bestaande uitzondering, de trend bij 0, 1 en 6 punten, het framework-filter en de telling Geaccepteerd.
+  De e2e-test voegt een uitzondering toe en verwijdert hem weer. Trend en framework-blok zitten niet in de e2e:
+  het testassessment (0.26) heeft die velden niet.

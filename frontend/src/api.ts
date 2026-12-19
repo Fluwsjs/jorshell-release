@@ -2,6 +2,8 @@ import type {
   ActionLoadError,
   ActionManifest,
   Assessment,
+  AssessmentException,
+  AssessmentExceptionInput,
   AssessmentReportFormat,
   AssessmentSummary,
   ExpiringList,
@@ -116,6 +118,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!response.ok) {
     throw await errorFromResponse(response);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -288,6 +291,19 @@ export const api = {
     (await request<{ assessments: AssessmentSummary[] }>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessments`)).assessments,
   assessment: (tenantId: string, id: string) =>
     request<Assessment>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessments/${encodeURIComponent(id)}`),
+  /** The assessment exceptions of a tenant; they apply from the next assessment on. */
+  assessmentExceptions: async (tenantId: string) =>
+    (await request<{ exceptions: AssessmentException[] }>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessment-exceptions`))
+      .exceptions,
+  /** Replaces the whole exception of a check. */
+  saveAssessmentException: (tenantId: string, checkId: string, input: AssessmentExceptionInput) =>
+    request<AssessmentException>(
+      'PUT',
+      `/api/tenants/${encodeURIComponent(tenantId)}/assessment-exceptions/${encodeURIComponent(checkId)}`,
+      input,
+    ),
+  removeAssessmentException: (tenantId: string, checkId: string) =>
+    request<void>('DELETE', `/api/tenants/${encodeURIComponent(tenantId)}/assessment-exceptions/${encodeURIComponent(checkId)}`),
   downloadAssessment: (tenantId: string, id: string, format: AssessmentReportFormat) =>
     download(
       `/api/tenants/${encodeURIComponent(tenantId)}/assessments/${encodeURIComponent(id)}/report?format=${format}`,

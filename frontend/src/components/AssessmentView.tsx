@@ -11,14 +11,16 @@ import {
   Play,
   RefreshCw,
   Search,
+  ShieldCheck,
   TriangleAlert,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, chipClass, fieldClass, PageHeader, ScoreGauge, scoreTone } from './ui';
+import { buttonClass, chipClass, fieldClass, PageHeader, ScoreGauge, scoreTone, segmentClass, segmentedClass, Sparkline } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
+  AssessmentException,
   AssessmentReportFormat,
   AssessmentSummary,
   ComparisonItem,
@@ -30,6 +32,17 @@ import type {
 import { cx, flash, formatDuration } from '../lib/util';
 import { EmptyState } from './EmptyState';
 import { ErrorState, ListSkeleton } from './Table';
+import { ExceptionDialog, ExceptionList, formatDay, SEVERITY_NAME } from './AssessmentExceptions';
+import {
+  assessmentFrameworks,
+  EFFORT_LABEL,
+  findingFrameworks,
+  FRAMEWORK_LABEL,
+  isAccepted,
+  openCounts,
+  trendScores,
+  type FrameworkKey,
+} from '../lib/assessment';
 
 interface Props {
   tenant: Tenant;
@@ -91,6 +104,31 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
   const [detail, setDetail] = useState<DetailLoad>({ kind: 'idle' });
   const [reloadCount, setReloadCount] = useState(0);
   const [reloading, setReloading] = useState(false);
+  // Deep links (initialFinding, initialStatus) always open the assessments.
+  const [section, setSection] = useState<'assessments' | 'exceptions'>('assessments');
+  const [exceptions, setExceptions] = useState<AssessmentException[] | null>(null);
+  const [exceptionsError, setExceptionsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setExceptions(null);
+    setExceptionsError(null);
+    api
+      .assessmentExceptions(tenant.id)
+      .then((items) => {
+        if (!cancelled) setExceptions(items);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setExceptionsError(error instanceof Error ? error.message : 'Uitzonderingen laden is mislukt.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tenant.id, reloadCount]);
+  const saveException = (item: AssessmentException) =>
+    setExceptions((current) =>
+      [...(current ?? []).filter((e) => e.checkId !== item.checkId), item].sort((a, b) => a.checkId.localeCompare(b.checkId)),
+    );
 
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +184,28 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
         description={<>{tenant.displayName} · controles die alleen lezen, met rapport in HTML, Excel en JSON</>}
         actions={
           <>
+            <div role="radiogroup" aria-label="Onderdeel" className={cx(segmentedClass, 'h-9')}>
+              {(
+                [
+                  ['assessments', 'Assessments'],
+                  ['exceptions', 'Uitzonderingen'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={section === value}
+                  onClick={() => setSection(value)}
+                  className={segmentClass(section === value)}
+                >
+                  {label}
+                  {value === 'exceptions' && exceptions && exceptions.length > 0 && (
+                    <span className="text-micro text-subtle tabular-nums">{exceptions.length}</span>
+                  )}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setReloadCount((count) => count + 1)}
@@ -165,7 +225,16 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
         }
       />
 
-      {list.kind === 'loading' ? (
+      {section === 'exceptions' ? (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <ExceptionList
+            tenantId={tenant.id}
+            items={exceptions}
+            error={exceptionsError}
+            onRemoved={(checkId) => setExceptions((current) => (current ?? []).filter((e) => e.checkId !== checkId))}
+          />
+        </div>
+      ) : list.kind === 'loading' ? (
         <ListSkeleton rows={5} label="Assessments laden…" className="max-w-xl px-6 py-6" />
       ) : list.kind === 'error' ? (
         <ErrorState title="Assessments niet geladen" message={list.message} onRetry={() => setReloadCount((count) => count + 1)} />
@@ -192,6 +261,8 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
                 initialStatus={initialStatus}
                 initialCategory={initialCategory}
                 initialFinding={initialFinding}
+                exceptions={exceptions ?? []}
+                onExceptionSaved={saveException}
               />
             )}
           </div>
@@ -216,6 +287,7 @@ function AssessmentList({
         {items.map((item) => {
           const active = item.id === selectedId;
           const score = item.summary.score;
+          const open = openCounts(item.summary);
           return (
             <li key={item.id}>
               <button
@@ -233,7 +305,8 @@ function AssessmentList({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-fg">{shortDate.format(new Date(item.startedAt))}</span>
                   <span className="block truncate text-meta text-subtle">
-                    {item.summary.counts.Fail} niet in orde · {item.summary.counts.Warning} aandacht
+                    {open.fail} niet in orde · {open.warning} aandacht
+                    {open.accepted > 0 ? ` · ${open.accepted} geaccepteerd` : ''}
                     {item.partial ? ' · deels' : ''}
                   </span>
                 </span>
@@ -252,13 +325,22 @@ function AssessmentReport({
   initialStatus,
   initialCategory,
   initialFinding,
+  exceptions,
+  onExceptionSaved,
 }: {
   tenant: Tenant;
   assessment: Assessment;
   initialStatus?: FindingStatus[];
   initialCategory?: string;
   initialFinding?: string;
+  exceptions: AssessmentException[];
+  onExceptionSaved: (item: AssessmentException) => void;
 }) {
+  const [framework, setFramework] = useState<FrameworkKey | null>(null);
+  const [editing, setEditing] = useState<Finding | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const frameworks = useMemo(() => assessmentFrameworks(assessment.findings), [assessment.findings]);
+  const trend = trendScores(assessment.trend);
   const [statusFilter, setStatusFilter] = useState<FindingStatus[]>(initialStatus ?? ['Fail', 'Warning']);
   const [category, setCategory] = useState<string | null>(initialCategory ?? null);
   const findingsRef = useRef<HTMLDivElement>(null);
@@ -271,6 +353,8 @@ function AssessmentReport({
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const counts = assessment.summary.counts;
+  const open = openCounts(assessment.summary);
+  const shownCount = (status: FindingStatus) => (status === 'Fail' ? open.fail : status === 'Warning' ? open.warning : counts[status]);
   const needle = search.trim().toLowerCase();
   const visible = useMemo(
     () =>
@@ -278,14 +362,15 @@ function AssessmentReport({
         (f) =>
           (statusFilter.length === 0 || statusFilter.includes(f.status)) &&
           (!category || f.category === category) &&
+          (!framework || findingFrameworks(f).includes(framework)) &&
           (!needle || `${f.id} ${f.title} ${f.detail ?? ''} ${f.affectedObjects.join(' ')}`.toLowerCase().includes(needle)),
       ),
-    [assessment.findings, statusFilter, category, needle],
+    [assessment.findings, statusFilter, category, framework, needle],
   );
   const top = useMemo(
     () =>
       assessment.findings
-        .filter((f) => (f.status === 'Fail' || f.status === 'Warning') && f.severity !== 'Info')
+        .filter((f) => (f.status === 'Fail' || f.status === 'Warning') && f.severity !== 'Info' && !isAccepted(f))
         .sort(
           (a, b) =>
             SEVERITIES[a.severity].rank - SEVERITIES[b.severity].rank ||
@@ -306,6 +391,7 @@ function AssessmentReport({
   const showFinding = (id: string) => {
     setStatusFilter([]);
     setCategory(null);
+    setFramework(null);
     setSearch('');
     setOpenIds((current) => new Set(current).add(id));
     window.setTimeout(() => {
@@ -382,6 +468,13 @@ function AssessmentReport({
               {assessment.summary.score - assessment.comparison.previousScore})
             </div>
           )}
+          {trend && (
+            <div className="mt-2 flex flex-col items-center">
+              <Sparkline values={trend} tone={scoreTone(assessment.summary.score) === 'bad' ? 'bad' : 'accent'} />
+              <span className="text-meta text-subtle">Laatste {trend.length} assessments</span>
+              <span className="sr-only">Scoreverloop: {trend.map((score) => `${score}%`).join(', ')}</span>
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
           {assessment.summary.categories.map((category) => (
@@ -402,6 +495,25 @@ function AssessmentReport({
           ))}
         </div>
       </div>
+
+      {(assessment.frameworks ?? []).length > 0 && (
+        <div>
+          <h3 className="eyebrow mb-2">Frameworks</h3>
+          <div className="grid gap-3 md:grid-cols-2">
+            {(assessment.frameworks ?? []).map((item) => (
+              <div key={item.key} className="surface rounded-xl p-3.5">
+                <div className="text-body font-medium text-fg">
+                  {item.label}: {item.passed} van {item.total} gecontroleerde punten in orde
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
+                  <div className="grow-x h-full bg-accent" style={{ width: `${item.total ? (100 * item.passed) / item.total : 0}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-1.5 text-meta text-subtle">Geen volledige audit: alleen de punten die JorShell controleert.</p>
+        </div>
+      )}
 
       {assessment.comparison && <Comparison comparison={assessment.comparison} onShow={showFinding} />}
 
@@ -448,10 +560,27 @@ function AssessmentReport({
               >
                 <meta.icon className={cx('size-3.5', meta.className)} aria-hidden="true" />
                 {meta.label}
-                <span className="text-subtle tabular-nums">{counts[status]}</span>
+                <span className="text-subtle tabular-nums">{shownCount(status)}</span>
               </button>
             );
           })}
+          {open.accepted > 0 && <span className="text-xs text-muted">Geaccepteerd: {open.accepted}</span>}
+          {frameworks.length > 0 && (
+            <div role="radiogroup" aria-label="Filter op framework" className={cx(segmentedClass, 'h-7')}>
+              {([null, ...frameworks] as (FrameworkKey | null)[]).map((key) => (
+                <button
+                  key={key ?? 'all'}
+                  type="button"
+                  role="radio"
+                  aria-checked={framework === key}
+                  onClick={() => setFramework(key)}
+                  className={segmentClass(framework === key)}
+                >
+                  {key ? FRAMEWORK_LABEL[key] : 'Alle'}
+                </button>
+              ))}
+            </div>
+          )}
           {category && (
             <button
               type="button"
@@ -486,13 +615,38 @@ function AssessmentReport({
                 <h4 className="mb-1.5 text-body font-semibold text-fg-2">{category.name}</h4>
                 <ul className="divide-y divide-raised overflow-hidden surface rounded-xl">
                   {findings.map((finding) => (
-                    <FindingRow key={finding.id} finding={finding} open={openIds.has(finding.id)} onToggle={() => toggle(finding.id)} />
+                    <FindingRow
+                      key={finding.id}
+                      finding={finding}
+                      open={openIds.has(finding.id)}
+                      onToggle={() => toggle(finding.id)}
+                      onException={() => setEditing(finding)}
+                      hasException={exceptions.some((e) => e.checkId === finding.id)}
+                    />
                   ))}
                 </ul>
               </div>
             ))
         )}
       </div>
+      {editing && (
+        <ExceptionDialog
+          tenantId={tenant.id}
+          finding={editing}
+          existing={exceptions.find((e) => e.checkId === editing.id)}
+          onClose={() => setEditing(null)}
+          onSaved={(item) => {
+            onExceptionSaved(item);
+            setSavedNotice(`Uitzondering voor ${item.checkId} opgeslagen. Die geldt vanaf het volgende assessment.`);
+            setEditing(null);
+          }}
+        />
+      )}
+      {savedNotice && (
+        <p role="status" className="text-xs text-risk-read">
+          {savedNotice}
+        </p>
+      )}
     </div>
   );
 }
@@ -527,6 +681,7 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
                     >
                       <span className="w-12 shrink-0 font-mono text-meta text-subtle">{item.id}</span>
                       <span className="truncate">{item.title}</span>
+                      {item.accepted && <span className="shrink-0 rounded-sm bg-raised-2 px-1 text-micro text-fg-3">Geaccepteerd</span>}
                       {item.affectedDelta !== 0 && part.key === 'unchanged' && (
                         <span
                           className={cx(
@@ -552,7 +707,20 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
 
 const OBJECT_PAGE = 50;
 
-function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boolean; onToggle: () => void }) {
+function FindingRow({
+  finding,
+  open,
+  onToggle,
+  onException,
+  hasException,
+}: {
+  finding: Finding;
+  open: boolean;
+  onToggle: () => void;
+  onException: () => void;
+  hasException: boolean;
+}) {
+  const canExcept = finding.status === 'Fail' || finding.status === 'Warning';
   const [showAll, setShowAll] = useState(false);
   const objects = showAll ? finding.affectedObjects : finding.affectedObjects.slice(0, OBJECT_PAGE);
   const hidden = finding.affectedCount - objects.length;
@@ -571,13 +739,44 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
         )}
         <span className="w-14 shrink-0 font-mono text-meta text-subtle">{finding.id}</span>
         <SeverityBadge severity={finding.severity} />
-        <span className="min-w-0 flex-1 truncate text-fg">{finding.title}</span>
+        <span className="min-w-0 flex-1 truncate text-fg">
+          {finding.title}
+          {finding.defaultSeverity && (
+            <span className="ml-1.5 text-meta text-subtle">(was {SEVERITY_NAME[finding.defaultSeverity].toLowerCase()})</span>
+          )}
+        </span>
+        {finding.exception && (
+          <span
+            className={cx(
+              'shrink-0 rounded-sm px-1.5 py-px text-meta font-medium',
+              finding.exception.expired ? 'bg-risk-change/15 text-risk-change' : 'bg-raised-2 text-fg-3',
+            )}
+          >
+            {finding.exception.expired ? 'Uitzondering verlopen' : `Geaccepteerd tot ${formatDay(finding.exception.until)}`}
+          </span>
+        )}
         {finding.affectedCount > 0 && <span className="shrink-0 text-xs text-subtle tabular-nums">{finding.affectedCount}</span>}
         <StatusLabel status={finding.status} />
       </button>
       {open && (
         <div className="space-y-2.5 border-t border-raised bg-panel/50 px-10 py-3 text-xs leading-relaxed">
+          {((finding.tags ?? []).length > 0 || finding.effort) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {finding.effort && (
+                <span className="rounded-sm bg-accent/10 px-1.5 py-px text-meta font-medium text-accent">
+                  {EFFORT_LABEL[finding.effort]}
+                </span>
+              )}
+              {(finding.tags ?? []).map((tag) => (
+                <span key={tag} className="rounded-sm bg-raised-2 px-1.5 py-px font-mono text-micro text-fg-3">
+                  {tag.replace(/^SCuBA:/, 'CISA SCuBA ').replace(/^CIS:/, 'CIS ')}
+                </span>
+              ))}
+            </div>
+          )}
+          {finding.impact && <p className="text-fg-3">{finding.impact}</p>}
           {finding.detail && <p className="text-fg-2">{finding.detail}</p>}
+          {finding.exception && <p className="text-fg-3">Reden van de uitzondering: {finding.exception.reason}</p>}
           {finding.recommendation && (finding.status === 'Fail' || finding.status === 'Warning') && (
             <p className="text-fg-3">
               <strong className="font-semibold text-accent">Aanbeveling: </strong>
@@ -617,6 +816,14 @@ function FindingRow({ finding, open, onToggle }: { finding: Finding; open: boole
               Documentatie van Microsoft
               <ExternalLink className="size-3" aria-hidden="true" />
             </a>
+          )}
+          {canExcept && (
+            <div>
+              <button type="button" onClick={onException} className={buttonClass.secondary}>
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+                {hasException ? 'Uitzondering wijzigen' : 'Uitzondering'}
+              </button>
+            </div>
           )}
         </div>
       )}

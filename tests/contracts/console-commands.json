@@ -81,6 +81,9 @@
     "Name": "System.String (verplicht)",
     "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)"
   },
+  "JorShell.Core\\Get-JorAssessmentException": {
+    "Tenant": "System.String (verplicht)"
+  },
   "JorShell.Core\\Get-JorAuditEntry": {
     "Action": "System.String",
     "From": "System.DateTime",
@@ -317,6 +320,10 @@
     "PreviewRunId": "System.String",
     "Tenant": "System.String (verplicht)"
   },
+  "JorShell.Core\\Remove-JorAssessmentException": {
+    "CheckId": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
   "JorShell.Core\\Remove-JorDossier": {
     "Id": "System.String (verplicht)",
     "Tenant": "System.String (verplicht)"
@@ -330,6 +337,14 @@
   },
   "JorShell.Core\\Repair-JorInterruptedRun": {
     "IncludeCurrentProcess": "System.Management.Automation.SwitchParameter"
+  },
+  "JorShell.Core\\Set-JorAssessmentException": {
+    "Accepted": "System.Management.Automation.SwitchParameter",
+    "CheckId": "System.String (verplicht)",
+    "Reason": "System.String (verplicht)",
+    "Severity": "System.String",
+    "Tenant": "System.String (verplicht)",
+    "Until": "System.String"
   },
   "JorShell.Core\\Set-JorDossierTask": {
     "Done": "System.Boolean (verplicht)",
@@ -416,6 +431,7 @@
     "AssessmentId": "System.String",
     "Body": "System.Object",
     "CaseId": "System.String",
+    "CheckId": "System.String",
     "DossierId": "System.String",
     "FileName": "System.String",
     "Format": "System.String",

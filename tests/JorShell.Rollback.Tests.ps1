@@ -25,6 +25,22 @@ BeforeAll {
     $env:JORSHELL_ACTIONS_PATH = $environment.ActionsPath
     @{ server = @{ port = 8765 }; updates = @{ channel = 'beta' }; features = @{ toolbox = $true } } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $environment.ConfigPath 'jorshell.json')
     $null = Invoke-JorAction -Tenant 'contoso-test' -Action 'test.demo.rows' -Parameters @{ Count = 2 }
+    # An assessment with the fields of Assessment 2.0, and an exceptions file (0.26 must leave it alone).
+    $null = Set-JorAssessmentException -Tenant 'contoso-test' -CheckId 'CA-03' -Severity Low -Reason 'Rollbacktest' -Confirm:$false
+    InModuleScope JorShell.Core {
+        $record = Get-Content -LiteralPath (Join-Path (Get-JorAssessmentFolder -Tenant 'contoso-test') '2026-12-13_154453' 'assessment.json') -Raw | ConvertFrom-Json -AsHashtable
+        $record['id'] = '2026-12-19_100000'
+        $record['frameworks'] = @([ordered]@{ key = 'SCuBA'; label = 'CISA SCuBA'; passed = 1; total = 2 })
+        $record['trend'] = @([ordered]@{ id = '2026-12-19_100000'; startedAt = '2026-12-19T09:00:00Z'; score = 70 })
+        $record['summary']['accepted'] = 1
+        $record['summary']['acceptedByStatus'] = [ordered]@{ Fail = 1; Warning = 0 }
+        foreach ($finding in $record['findings']) {
+            $finding['tags'] = @('SCuBA:MS.AAD.1.1v1'); $finding['effort'] = 'QuickWin'; $finding['impact'] = 'Test.'
+            $finding['defaultSeverity'] = 'High'; $finding['exception'] = [ordered]@{ reason = 'r'; until = '2027-01-31'; expired = $false }
+        }
+        $null = Save-JorAssessment -Record $record
+    }
+    $exceptions = [System.IO.File]::ReadAllBytes((Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath 'assessment-exceptions.json'))
 
     $expected = [ordered]@{
         tenants     = @(Get-JorTenant).Count
@@ -32,6 +48,7 @@ BeforeAll {
         audit       = @(Get-JorAuditEntry).Count
         assessments = @(Get-JorAssessment -Tenant 'contoso-test').Count
         dossiers    = @(Get-JorDossier -Tenant 'contoso-test').Count
+        findings    = @((Get-JorAssessment -Tenant 'contoso-test' -Id '2026-12-19_100000').findings).Count
     }
 
     # The same reads with the Core of 0.26.0.
@@ -48,6 +65,7 @@ Import-Module '$(Join-Path $oldRoot 'src' 'JorShell.Core' 'JorShell.Core.psd1')'
     audit       = @(Get-JorAuditEntry).Count
     assessments = @(Get-JorAssessment -Tenant 'contoso-test').Count
     dossiers    = @(Get-JorDossier -Tenant 'contoso-test').Count
+    findings    = @((Get-JorAssessment -Tenant 'contoso-test' -Id '2026-12-19_100000').findings).Count
     lastRun     = (Get-JorRun -Tenant 'contoso-test' -First 1).status
 } | ConvertTo-Json -Compress
 "@
@@ -72,5 +90,7 @@ Describe 'Rollback to 0.26.0' {
         $expected.audit | Should -BeGreaterThan 0
         $read.lastRun | Should -Be 'success'
         $output | Where-Object { "$_" -match 'onleesbaar|Beschadigde regel|WARNING' } | Should -BeNullOrEmpty
+        $expected.findings | Should -BeGreaterThan 0
+        [System.IO.File]::ReadAllBytes((Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath 'assessment-exceptions.json')) | Should -Be $exceptions
     }
 }

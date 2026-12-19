@@ -3,6 +3,20 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.32.0
+
+- Uitzonderingen per tenant in het assessment. Bij een bevinding die niet in orde is of aandacht vraagt
+  kies je **Uitzondering**: je past de ernst voor deze klant aan, of je accepteert het risico tot een
+  datum (hoogstens 12 maanden vooruit), altijd met een reden. Een uitzondering geldt vanaf het volgende
+  assessment. Alle uitzonderingen van een tenant zie en verwijder je onder **Uitzonderingen** bovenaan
+  het assessmentscherm. Elke wijziging staat in het auditlog.
+- Een geaccepteerd risico telt niet mee in de score en staat apart als **Geaccepteerd**, ook op Start.
+  Is de einddatum voorbij, dan telt hij weer mee en staat er **Uitzondering verlopen** bij.
+- Het assessment toont het scoreverloop van de laatste zes volledige assessments, hoeveel punten van
+  CISA SCuBA in orde zijn (geen volledige audit), en je kunt de bevindingen filteren op framework.
+- Bij elke bevinding zie je nu de inspanning (snelle winst, korte termijn of project), waarom het ertoe
+  doet, en de framework-labels.
+
 ## 0.31.1
 
 - Veiliger uitvoeren: een wijziging voert nog strikter alleen uit wat in de preview stond.

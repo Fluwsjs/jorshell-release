@@ -200,6 +200,12 @@ Describe 'API contracts' -Tag 'Integration' {
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId' 'onbekend' GET "/api/tenants/$tenant/assessments/2026-12-10_999999"
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'html' GET "/api/tenants/$tenant/assessments/2026-12-13_154453/report?format=html"
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'ontbreekt' GET "/api/tenants/$tenant/assessments/2026-12-13_154453/report?format=xlsx"
+        $until = [datetime]::Today.AddMonths(6).ToString('yyyy-MM-dd')
+        $null = Invoke-Contract 'PUT /api/tenants/:id/assessment-exceptions/:checkId' 'opgeslagen' PUT "/api/tenants/$tenant/assessment-exceptions/CA-03" @{ severity = 'Low'; accepted = $true; until = $until; reason = 'Oude scanner, vervanging in Q2' }
+        $null = Invoke-Contract 'PUT /api/tenants/:id/assessment-exceptions/:checkId' 'ongeldig' PUT "/api/tenants/$tenant/assessment-exceptions/CA-03" @{ accepted = $true; reason = 'x'; extra = 1 }
+        $null = Invoke-Contract 'GET /api/tenants/:id/assessment-exceptions' 'lijst' GET "/api/tenants/$tenant/assessment-exceptions"
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/assessment-exceptions/:checkId' 'verwijderd' DELETE "/api/tenants/$tenant/assessment-exceptions/CA-03"
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/assessment-exceptions/:checkId' 'onbekend' DELETE "/api/tenants/$tenant/assessment-exceptions/CA-03"
         $templates = Invoke-Contract 'GET /api/tenants/:id/roletemplates' 'lijst' GET "/api/tenants/$tenant/roletemplates"
         $save = @{ defaults = $templates.Json.defaults; profiles = @($templates.Json.profiles) }
         $null = Invoke-Contract 'PUT /api/tenants/:id/roletemplates' 'opgeslagen' PUT "/api/tenants/$tenant/roletemplates" $save
@@ -258,7 +264,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $missing | Should -BeNullOrEmpty -Because 'elke route heeft minstens een scenario in deze test'
         $stale = @($expected.Keys | Where-Object { $_ -notin $routeList })
         $stale | Should -BeNullOrEmpty -Because 'api.json beschrijft geen routes die niet meer bestaan'
-        $routeList.Count | Should -Be 61
+        $routeList.Count | Should -Be 64
     }
 
     It 'keeps the contract of <_>' -ForEach $routes {

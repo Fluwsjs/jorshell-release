@@ -5,7 +5,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Klaar voor release: 0.31.1 (preview-garantie, spec 001).
+- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0 (Assessment fase 2).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -17,7 +17,15 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
-## Preview-garantie (0.31.1, spec 001): af, wacht op akkoord voor release
+## Assessment 2.0 fase 2 (0.32.0): af, lokaal gecommit, nog niet gepusht
+
+- Uitzonderingen per tenant (Core `Get/Set/Remove-JorAssessmentException`, API onder
+  `/api/tenants/:id/assessment-exceptions`, audit), score zonder geaccepteerde risico's, `frameworks`, `trend`,
+  `accepted`/`acceptedByStatus`; scherm met trend, framework-blok en -filter, uitzonderingsdialoog en onderdeel
+  Uitzonderingen; Start telt Geaccepteerd apart.
+- **Opstarttijd** (3×, mediaan, server / UI met gegevens): warm 17,67 / 18,17 s; gelijk aan 0.31.1.
+
+## Preview-garantie (0.31.1, spec 001): uitgebracht
 
 - Sessietoken niet meer in de omgeving van server en runprocessen; preview gebonden aan tenant-GUID en
   aanmeldwijze; leeftijd opnieuw getoetst vlak voor de start; mislukt inplannen sluit de run af als `failed`.

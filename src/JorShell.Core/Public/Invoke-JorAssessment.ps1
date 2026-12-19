@@ -138,9 +138,19 @@
 
     $order = @($script:JorAssessmentCategories.Keys | ForEach-Object { $script:JorAssessmentCategories[$_].Label })
     $findings = @($assessment.Findings | Sort-Object -Property @{ Expression = { [array]::IndexOf($order, $_.category) } }, id |
-            ForEach-Object { $item = [ordered]@{}; foreach ($property in $_.PSObject.Properties) { $item[$property.Name] = $property.Value }; [pscustomobject]$item })
+            ForEach-Object {
+                $item = [ordered]@{}
+                foreach ($property in $_.PSObject.Properties) { $item[$property.Name] = $property.Value }
+                $item['defaultSeverity'] = $null
+                $item['exception'] = $null
+                [pscustomobject]$item
+            })
+    # Exceptions as a snapshot of this run, on the local date it started.
+    Resolve-JorAssessmentExceptionFinding -Findings $findings -Exceptions (Read-JorAssessmentException -Tenant $tenantProfile.id) -RunDate $started.ToLocalTime().Date
     $summary = Measure-JorAssessmentScore -Findings $findings
-    $previous = Get-JorAssessment -Tenant $tenantProfile.id | Select-Object -First 1
+    $partial = $keys.Count -lt $script:JorAssessmentCategories.Count
+    $history = @(Get-JorAssessment -Tenant $tenantProfile.id)
+    $previous = $history | Select-Object -First 1
     $comparison = if ($previous) {
         $full = Get-JorAssessment -Tenant $tenantProfile.id -Id $previous.id
         if ($full) { Compare-JorAssessmentFinding -Current $findings -Previous $full }
@@ -164,12 +174,14 @@
         computer   = $identity.Computer
         account    = $account
         runId      = $null
-        partial    = $keys.Count -lt $script:JorAssessmentCategories.Count
+        partial    = $partial
         categories = @($keys | ForEach-Object { $script:JorAssessmentCategories[$_].Label })
         features   = $assessment.Features
         exchange   = [bool]$context.Services.Contains('Exchange')
         settings   = $assessment.Settings
         summary    = $summary
+        frameworks = @(Measure-JorFrameworkScore -Findings $findings)
+        trend      = @(Get-JorAssessmentTrend -History $history -Id $id -StartedAt $started.ToString('o') -Score $summary.score -Partial $partial)
         comparison = $comparison
         findings   = $findings
     }

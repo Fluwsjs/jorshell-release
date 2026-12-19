@@ -51,6 +51,7 @@ import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
+import { openCounts } from '../lib/assessment';
 import { Card, CardLink, IconTile, PageContainer, RunStatusBadge, ScoreGauge, Sparkline, Stat, buttonClass, scoreTone } from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
@@ -179,15 +180,16 @@ export function Home({ tenant, user, signIn, actions, favorites, refreshKey, onV
         <div className={cx('stagger grid gap-3', hasWorkflows ? 'grid-cols-2 @4xl:grid-cols-4' : 'grid-cols-1 @xl:grid-cols-3')}>
           <Stat
             label="Niet in orde"
-            tone={latest && latest.summary.counts.Fail > 0 ? 'bad' : 'default'}
-            value={loading ? '…' : latest ? latest.summary.counts.Fail : '–'}
+            tone={latest && openCounts(latest.summary).fail > 0 ? 'bad' : 'default'}
+            value={loading ? '…' : latest ? openCounts(latest.summary).fail : '–'}
             icon={ShieldAlert}
-            chart={<Sparkline values={history.map((a) => a.summary.counts.Fail)} tone="bad" />}
+            chart={<Sparkline values={history.map((a) => openCounts(a.summary).fail)} tone="bad" />}
             onClick={() => onView({ kind: 'assessments', status: ['Fail'] })}
             title="Bevindingen van het laatste assessment die niet in orde zijn"
             hint={
               latest
-                ? `+${latest.summary.counts.Warning} ${latest.summary.counts.Warning === 1 ? 'aandachtspunt' : 'aandachtspunten'}`
+                ? `+${openCounts(latest.summary).warning} ${openCounts(latest.summary).warning === 1 ? 'aandachtspunt' : 'aandachtspunten'}` +
+                  (openCounts(latest.summary).accepted > 0 ? ` · ${openCounts(latest.summary).accepted} geaccepteerd` : '')
                 : 'Nog geen assessment'
             }
           />
@@ -447,14 +449,16 @@ function SecurityPosture({
 }) {
   const { score, counts } = summary.summary;
   const total = counts.Fail + counts.Warning + counts.Pass;
+  // Accepted risks count apart, not as not in order or attention.
+  const open = openCounts(summary.summary);
   const tone = scoreTone(score);
   const comparison = summary.comparison;
   const delta = score !== null && comparison?.previousScore != null ? score - comparison.previousScore : null;
   // Lowest score first; categories without applicable checks last.
   const categories = [...summary.summary.categories].sort((a, b) => (a.score ?? 101) - (b.score ?? 101));
   const parts = [
-    { status: 'Fail', label: 'Niet in orde', count: counts.Fail, bar: 'bg-risk-destructive', text: 'text-risk-destructive', icon: CircleX },
-    { status: 'Warning', label: 'Aandacht', count: counts.Warning, bar: 'bg-risk-change', text: 'text-risk-change', icon: TriangleAlert },
+    { status: 'Fail', label: 'Niet in orde', count: open.fail, bar: 'bg-risk-destructive', text: 'text-risk-destructive', icon: CircleX },
+    { status: 'Warning', label: 'Aandacht', count: open.warning, bar: 'bg-risk-change', text: 'text-risk-change', icon: TriangleAlert },
     { status: 'Pass', label: 'In orde', count: counts.Pass, bar: 'bg-risk-read', text: 'text-risk-read', icon: CircleCheck },
   ] as const;
   const verdict = { good: 'Op orde', warn: 'Vraagt aandacht', bad: 'Kwetsbaar', default: 'Geen score' }[tone];
@@ -542,7 +546,10 @@ function SecurityPosture({
               <div
                 className="grow-x flex h-2.5 gap-1 overflow-hidden rounded-full"
                 role="img"
-                aria-label={parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ')}
+                aria-label={
+                  parts.map((part) => `${part.count} ${part.label.toLowerCase()}`).join(', ') +
+                  (open.accepted > 0 ? `, ${open.accepted} geaccepteerd` : '')
+                }
               >
                 {parts.map(
                   (part) =>
@@ -554,6 +561,7 @@ function SecurityPosture({
                       />
                     ),
                 )}
+                {open.accepted > 0 && <span className="rounded-full bg-subtle" style={{ width: `${(open.accepted / total) * 100}%` }} />}
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {parts.map((part) => (
@@ -574,6 +582,7 @@ function SecurityPosture({
                   </button>
                 ))}
               </div>
+              {open.accepted > 0 && <p className="mt-2 text-meta text-muted">Geaccepteerd: {open.accepted}</p>}
             </div>
           )}
         </div>
