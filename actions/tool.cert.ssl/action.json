@@ -1,0 +1,23 @@
+{
+  "id": "tool.cert.ssl",
+  "name": "SSL-certificaatcheck",
+  "description": "Controleert het TLS-certificaat van een host: geldigheid en verloopdatum, of de naam klopt, de keten (ook ontbrekende tussencertificaten en intrekking waar mogelijk) en welke TLS-versies de server accepteert.",
+  "product": "Toolbox",
+  "category": "Certificaten",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "lock",
+  "timeoutMinutes": 2,
+  "parameters": [
+    { "name": "Target", "type": "host", "label": "Host", "required": true, "placeholder": "www.contoso.nl" },
+    { "name": "Port", "type": "int", "label": "Poort", "default": 443, "min": 1, "max": 65535 }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 5280: X.509 Certificate and CRL Profile", "url": "https://www.rfc-editor.org/rfc/rfc5280" },
+    { "title": "RFC 8446: TLS 1.3", "url": "https://www.rfc-editor.org/rfc/rfc8446" },
+    { "title": "RFC 8996: Deprecating TLS 1.0 and TLS 1.1", "url": "https://www.rfc-editor.org/rfc/rfc8996" }
+  ]
+}

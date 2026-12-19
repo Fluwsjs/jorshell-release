@@ -1,5 +1,6 @@
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Pester shares variables between BeforeAll and It blocks.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helpers that build objects in memory.')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '', Justification = 'Mock bodies cannot see the variables of this file.')]
 param()
 
 # The Toolbox (fase 2, levering 2.1): the helpers of JorShell.Toolbox and the tools IP-calculator,
@@ -45,9 +46,9 @@ Describe 'Tools of the Toolbox in JorShell' {
         Get-Module JorShell.Toolbox | Should -Not -BeNullOrEmpty
     }
 
-    It 'lists the four tools with their sources' {
+    It 'lists the tools with their sources' {
         $tools = (Invoke-JorApiHandler -Name ToolList).Body.tools
-        foreach ($id in 'tool.network.ipcalc', 'tool.dns.lookup', 'tool.network.ports', 'tool.web.http') {
+        foreach ($id in 'tool.network.ipcalc', 'tool.dns.lookup', 'tool.network.ports', 'tool.web.http', 'tool.network.ping', 'tool.network.traceroute', 'tool.dns.mx', 'tool.cert.ssl', 'tool.network.local', 'tool.network.wifi') {
             $tool = $tools | Where-Object id -EQ $id
             $tool | Should -Not -BeNullOrEmpty -Because $id
             $tool.output.type | Should -Be 'checks'
@@ -332,5 +333,160 @@ Describe 'The tool scripts' {
             $checks[0].status | Should -Be 'Error'
             $checks[0].summary | Should -Match 'Geen antwoord'
         }
+    }
+
+
+    Context 'Ping' {
+        It 'reports loss, times and jitter: <Name>' -ForEach @(
+            @{ Name = 'all answered'; Times = @(10, 12, 14); Status = 'Pass'; Summary = 'Alle 3 pakketten beantwoord. Tijd 10/12/14 ms (min/gem/max), jitter 2 ms.' }
+            @{ Name = 'one lost'; Times = @(10, $null, 14); Status = 'Warning'; Summary = '1 van de 3 pakketten verloren (33.3%)*' }
+            @{ Name = 'none answered'; Times = @($null, $null); Status = 'Fail'; Summary = '*gaf op geen van de 2 pakketten antwoord*' }
+        ) {
+            $global:JorTestTimes = $Times
+            Mock Send-JorPing { for ($i = 0; $i -lt $global:JorTestTimes.Count; $i++) { [pscustomobject]@{ sequence = $i + 1; status = $(if ($null -ne $global:JorTestTimes[$i]) { 'Success' } else { 'TimedOut' }); address = '203.0.113.1'; rttMs = $global:JorTestTimes[$i]; elapsedMs = 1; message = $null } } }
+            Mock Write-JorLog { }
+            $check = @(Invoke-Tool 'tool.network.ping' @{ Target = 'contoso.nl'; Count = $Times.Count; IntervalMs = 100 } 'contoso.nl')[0]
+            $check.status | Should -Be $Status
+            $check.summary | Should -BeLike $Summary
+            Remove-Variable -Name JorTestTimes -Scope Global
+        }
+    }
+
+    Context 'Traceroute' {
+        It 'lists the hops until the host answers, with silent routers as *' {
+            Mock Send-JorPing {
+                switch ($Ttl) {
+                    1 { [pscustomobject]@{ sequence = 1; status = 'TtlExpired'; address = '192.168.1.1'; rttMs = $null; elapsedMs = 1; message = $null } }
+                    2 { [pscustomobject]@{ sequence = 1; status = 'TimedOut'; address = $null; rttMs = $null; elapsedMs = 1500; message = $null } }
+                    default { [pscustomobject]@{ sequence = 1; status = 'Success'; address = '203.0.113.1'; rttMs = 9; elapsedMs = 9; message = $null } }
+                }
+            }
+            Mock Write-JorLog { }
+            $check = @(Invoke-Tool 'tool.network.traceroute' @{ Target = 'contoso.nl' } 'contoso.nl')[0]
+            $check.status | Should -Be 'Pass'
+            $check.summary | Should -BeLike '*bereikt in 3 hops; 1 router(s) gaven geen antwoord*'
+            @($check.evidence.hops | ForEach-Object { $_['address'] }) | Should -Be @('192.168.1.1', $null, '203.0.113.1')
+            Should -Invoke Send-JorPing -Times 3 -Exactly
+        }
+
+        It 'warns when the host is not reached within the hops' {
+            Mock Send-JorPing { [pscustomobject]@{ sequence = 1; status = 'TimedOut'; address = $null; rttMs = $null; elapsedMs = 1500; message = $null } }
+            Mock Write-JorLog { }
+            $check = @(Invoke-Tool 'tool.network.traceroute' @{ Target = 'contoso.nl'; MaxHops = 3 } 'contoso.nl')[0]
+            $check.status | Should -Be 'Warning'
+            Should -Invoke Send-JorPing -Times 3 -Exactly
+        }
+    }
+
+    Context 'MX lookup' {
+        It 'orders the mail servers and recognises the provider' {
+            Mock Resolve-JorDns { [pscustomobject]@{ name = 'contoso.nl'; type = 'MX'; resolver = 'Systeem'; status = 'ok'; message = $null; durationMs = 3; records = @(
+                        [pscustomobject]@{ name = 'contoso.nl'; type = 'MX'; ttl = 300; data = '20 backup.contoso.nl' }
+                        [pscustomobject]@{ name = 'contoso.nl'; type = 'MX'; ttl = 300; data = '10 contoso-nl.mail.protection.outlook.com' }) } }
+            Mock Write-JorLog { }
+            $checks = Invoke-Tool 'tool.dns.mx' @{ Domain = 'contoso.nl' } 'contoso.nl'
+            $checks[0].summary | Should -Be '2 mailserver(s): 10 contoso-nl.mail.protection.outlook.com; 20 backup.contoso.nl.'
+            $checks[1].summary | Should -BeLike 'Mail komt binnen bij Exchange Online (Microsoft 365).*'
+        }
+
+        It 'fails a domain without MX records' {
+            Mock Resolve-JorDns { [pscustomobject]@{ name = 'contoso.nl'; type = 'MX'; resolver = 'Systeem'; status = 'nodata'; message = 'x'; durationMs = 3; records = @() } }
+            $checks = @(Invoke-Tool 'tool.dns.mx' @{ Domain = 'contoso.nl' } 'contoso.nl')
+            $checks.Count | Should -Be 1
+            $checks[0].status | Should -Be 'Fail'
+        }
+    }
+
+    Context 'SSL-certificaatcheck' {
+        BeforeAll {
+            function New-TlsAnswer([int]$DaysLeft = 200, [bool]$Match = $true, [string[]]$Chain = @(), [hashtable]$Protocols = @{ 'TLS 1.0' = $false; 'TLS 1.1' = $false; 'TLS 1.2' = $true; 'TLS 1.3' = $true }) {
+                $ordered = [ordered]@{}
+                foreach ($name in 'TLS 1.0', 'TLS 1.1', 'TLS 1.2', 'TLS 1.3') { $ordered[$name] = $Protocols[$name] }
+                [pscustomobject]@{ host = 'contoso.nl'; port = 443; ok = $true; message = $null; subject = 'CN=contoso.nl'; issuer = 'CN=CA'
+                    notBefore = [datetime]::UtcNow.AddDays(-10).ToString('o'); notAfter = [datetime]::UtcNow.AddDays($DaysLeft).ToString('o'); daysLeft = $DaysLeft
+                    names = @('contoso.nl'); hostnameMatch = $Match; chainOk = $Chain.Count -eq 0; chainStatus = $Chain; chain = @('CN=contoso.nl', 'CN=CA'); protocols = $ordered; durationMs = 20 }
+            }
+        }
+
+        It 'passes a good certificate' {
+            Mock Get-JorTlsCertificate { New-TlsAnswer }
+            Mock Write-JorLog { }
+            $checks = Invoke-Tool 'tool.cert.ssl' @{ Target = 'contoso.nl' } 'contoso.nl'
+            @($checks.check) | Should -Be @('tls.validity', 'tls.hostname', 'tls.chain', 'tls.protocols')
+            @($checks.status) | Should -Be @('Pass', 'Pass', 'Pass', 'Pass')
+        }
+
+        It 'reports an expiring certificate, a wrong name, a missing intermediate and old TLS' {
+            Mock Get-JorTlsCertificate { New-TlsAnswer -DaysLeft 12 -Match $false -Chain 'PartialChain' -Protocols @{ 'TLS 1.0' = $true; 'TLS 1.1' = $false; 'TLS 1.2' = $true; 'TLS 1.3' = $false } }
+            Mock Write-JorLog { }
+            $checks = Invoke-Tool 'tool.cert.ssl' @{ Target = 'contoso.nl' } 'contoso.nl'
+            @($checks.status) | Should -Be @('Warning', 'Fail', 'Fail', 'Warning')
+            $checks[2].summary | Should -Match 'tussencertificaat'
+        }
+
+        It 'warns when revocation could not be checked, and reports a host without TLS' {
+            Mock Get-JorTlsCertificate { New-TlsAnswer -Chain 'RevocationStatusUnknown', 'OfflineRevocation' }
+            Mock Write-JorLog { }
+            (Invoke-Tool 'tool.cert.ssl' @{ Target = 'contoso.nl' } 'contoso.nl')[2].status | Should -Be 'Warning'
+            Mock Get-JorTlsCertificate { [pscustomobject]@{ host = 'contoso.nl'; port = 443; ok = $false; message = 'Geen antwoord binnen de tijdslimiet.'; durationMs = 8000 } }
+            $checks = @(Invoke-Tool 'tool.cert.ssl' @{ Target = 'contoso.nl' } 'contoso.nl')
+            $checks.Count | Should -Be 1
+            $checks[0].status | Should -Be 'Error'
+        }
+    }
+
+    Context 'Lokale netwerkdiagnose' {
+        It 'checks adapters, gateway, DNS, proxy, VPN and MTU' {
+            Mock Get-JorLocalNetwork {
+                [pscustomobject]@{
+                    adapters = @([pscustomobject]@{ name = 'Wi-Fi'; type = 'Wireless80211'; speedMbps = 300; addresses = @('192.168.1.20/24'); gateways = @('192.168.1.1'); dns = @('192.168.1.1'); mtu = 1400; vpn = $false })
+                    gateways = @([pscustomobject]@{ address = '192.168.1.1'; reachable = $false; rttMs = $null })
+                    dns      = [pscustomobject]@{ ok = $true; message = 'ok' }
+                    proxy    = 'http://proxy.contoso.nl:8080/'
+                }
+            }
+            $checks = Invoke-Tool 'tool.network.local' @{} @()
+            @($checks.check) | Should -Be @('net.adapters', 'net.gateway', 'net.dns', 'net.proxy', 'net.vpn', 'net.mtu')
+            @($checks.status) | Should -Be @('Info', 'Fail', 'Pass', 'Info', 'Info', 'Warning')
+            $checks[3].summary | Should -Match 'proxy.contoso.nl'
+        }
+    }
+
+    Context 'Wi-Fi-diagnose' {
+        It 'judges signal, security and a busy 2,4 GHz channel' {
+            Mock Get-JorWifiStatus { [pscustomobject]@{ adapter = 'Wi-Fi'; state = 'verbonden'; ssid = 'Kantoor'; bssid = 'aa:bb'; signalQuality = 60; rssi = -72; channel = 6; band = '2,4 GHz'; standard = '802.11n (Wi-Fi 4)'; receiveMbps = 72; transmitMbps = 72; authentication = 'WPA-PSK'; cipher = 'TKIP'; networksOnChannel = 9 } }
+            $checks = Invoke-Tool 'tool.network.wifi' @{} @()
+            @($checks.check) | Should -Be @('wifi.connection', 'wifi.signal', 'wifi.security', 'wifi.channel')
+            @($checks.status) | Should -Be @('Pass', 'Warning', 'Fail', 'Warning')
+        }
+
+        It 'says so when Wi-Fi is not connected' {
+            Mock Get-JorWifiStatus { [pscustomobject]@{ adapter = 'Wi-Fi'; state = 'niet verbonden'; ssid = $null } }
+            $checks = @(Invoke-Tool 'tool.network.wifi' @{} @())
+            $checks.Count | Should -Be 1
+            $checks[0].summary | Should -Match 'niet verbonden'
+        }
+    }
+}
+
+Describe 'Toolbox helpers 2.2' {
+    BeforeAll {
+        Import-Module (Join-Path $repoRoot 'src' 'JorShell.Toolbox' 'JorShell.Toolbox.psd1') -Force
+    }
+
+    It 'pings only a target of the run, with the TTL, and measures the time' {
+        Mock -ModuleName JorShell.Toolbox Invoke-JorPingProbe { @{ Status = 'TtlExpired'; Address = '192.168.1.1'; RoundtripMs = 0 } }
+        { Send-JorPing -JorContext (New-Context 'contoso.nl') -HostName 'fabrikam.com' } | Should -Throw '*geen verbinding maken*'
+        $reply = @(Send-JorPing -JorContext (New-Context 'contoso.nl') -HostName 'contoso.nl' -Count 1 -Ttl 3)[0]
+        $reply.status | Should -Be 'TtlExpired'
+        $reply.rttMs | Should -BeNullOrEmpty
+        $reply.elapsedMs | Should -BeGreaterOrEqual 0
+        Should -Invoke -ModuleName JorShell.Toolbox Invoke-JorPingProbe -ParameterFilter { $Ttl -eq 3 -and $HostName -eq 'contoso.nl' } -Times 1 -Exactly
+    }
+
+    It 'refuses a certificate check of another host' {
+        Mock -ModuleName JorShell.Toolbox Invoke-JorTlsHandshake { throw 'no network' }
+        { Get-JorTlsCertificate -JorContext (New-Context 'contoso.nl') -HostName 'fabrikam.com' } | Should -Throw '*geen verbinding maken*'
+        Should -Invoke -ModuleName JorShell.Toolbox Invoke-JorTlsHandshake -Times 0
     }
 }

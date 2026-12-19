@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { targetProblem } from './targets';
-import { addRecent, RECENT_MAX, ticketText } from './toolbox';
+import { addRecent, pingSeries, RECENT_MAX, ticketText } from './toolbox';
+import type { CheckResult } from '../types';
 
 describe('targetProblem', () => {
   it.each([
@@ -68,5 +69,22 @@ describe('ticketText', () => {
     expect(text).toContain('[Goed] 1 MX-record');
     expect(text).toContain('[Info] Geen CAA-records');
     expect(text).not.toContain('geheim');
+  });
+});
+
+describe('pingSeries', () => {
+  const check = (evidence: unknown, name = 'ping.summary'): CheckResult => ({
+    check: name,
+    target: 'x',
+    status: 'Pass',
+    summary: 's',
+    evidence,
+    durationMs: 0,
+  });
+  it('draws the round trip times of a ping with at least two answers', () => {
+    expect(pingSeries(check({ rtts: [4, 5, 7] }))).toEqual([4, 5, 7]);
+    expect(pingSeries(check({ rtts: [4] }))).toBeNull();
+    expect(pingSeries(check({ rtts: [4, 5] }, 'dns.a'))).toBeNull();
+    expect(pingSeries(check(null))).toBeNull();
   });
 });

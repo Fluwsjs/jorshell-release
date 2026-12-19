@@ -21,10 +21,21 @@ import { api, ApiError, LOCAL_TENANT } from '../api';
 import { EmptyState } from '../components/EmptyState';
 import { ParameterField } from '../components/ParameterField';
 import { RunLog } from '../components/RunLog';
-import { badgeClass, Banner, buttonClass, Card, IconTile, PageContainer, PageHeader, RunStatusBadge, toneClass } from '../components/ui';
+import {
+  badgeClass,
+  Banner,
+  buttonClass,
+  Card,
+  IconTile,
+  PageContainer,
+  PageHeader,
+  RunStatusBadge,
+  Sparkline,
+  toneClass,
+} from '../components/ui';
 import { actionIcon } from '../lib/products';
 import { isTargetType, targetProblem } from '../lib/targets';
-import { addRecent, CHECK_STATUS_LABEL, ticketText } from '../lib/toolbox';
+import { addRecent, CHECK_STATUS_LABEL, pingSeries, ticketText } from '../lib/toolbox';
 import { useLocalStorage } from '../lib/useLocalStorage';
 import { useRun } from '../lib/useRun';
 import { cx } from '../lib/util';
@@ -498,6 +509,7 @@ function ToolPanel({ tool, recent, onUsed, onBack }: PanelProps) {
 function CheckItem({ check }: { check: CheckResult }) {
   const meta = STATUS_META[check.status] ?? STATUS_META.Info;
   const StatusIcon = meta.icon;
+  const series = pingSeries(check);
   return (
     <li className="py-3">
       <div className="flex items-start gap-3">
@@ -510,6 +522,15 @@ function CheckItem({ check }: { check: CheckResult }) {
           <p className="mt-0.5 font-mono text-xs break-all text-subtle">
             {check.check} · {check.target}
           </p>
+          {series && (
+            <div className="mt-2 flex items-end gap-2">
+              <Sparkline values={series} width={240} height={44} />
+              <span className="text-meta text-subtle tabular-nums">
+                {Math.min(...series)}–{Math.max(...series)} ms
+              </span>
+              <span className="sr-only">Tijd per pakket in milliseconden: {series.join(', ')}</span>
+            </div>
+          )}
           {check.evidence !== null && check.evidence !== undefined && (
             <details className="mt-2">
               <summary className="cursor-pointer text-xs text-muted hover:text-fg-2">Ruwe gegevens</summary>

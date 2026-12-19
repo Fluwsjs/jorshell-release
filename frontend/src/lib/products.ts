@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   Calculator,
   ClipboardCheck,
@@ -12,9 +13,11 @@ import {
   LockOpen,
   Mail,
   Mailbox,
+  Network,
   MessagesSquare,
   MonitorSmartphone,
   Plug,
+  Route,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -22,6 +25,7 @@ import {
   UserPlus,
   UserRound,
   Users,
+  Wifi,
   Workflow,
   type LucideIcon,
 } from 'lucide-react';
@@ -53,6 +57,7 @@ export function productInfo(name: string): ProductInfo | undefined {
  * shortcut: a fixed list to keep the bundle small, add a name here when an action needs another icon.
  */
 const ACTION_ICONS: Record<string, LucideIcon> = {
+  activity: Activity,
   calculator: Calculator,
   globe: Globe,
   key: Key,
@@ -62,13 +67,16 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   'lock-open': LockOpen,
   mail: Mail,
   mailbox: Mailbox,
+  network: Network,
   plug: Plug,
+  route: Route,
   'shield-alert': ShieldAlert,
   'shield-check': ShieldCheck,
   user: UserRound,
   'user-minus': UserMinus,
   'user-plus': UserPlus,
   users: Users,
+  wifi: Wifi,
 };
 
 /** The icon of an action: its own from action.json, else the icon of its product. */

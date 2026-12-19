@@ -1,0 +1,18 @@
+{
+  "id": "tool.network.local",
+  "name": "Lokale netwerkdiagnose",
+  "description": "Controleert het netwerk van deze computer: actieve adapters met adressen en MTU, of de gateway antwoordt, of DNS werkt, de proxy en VPN-adapters.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["local"],
+  "icon": "network",
+  "timeoutMinutes": 2,
+  "parameters": [],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "Microsoft Learn: NetworkInterface (.NET)", "url": "https://learn.microsoft.com/dotnet/api/system.net.networkinformation.networkinterface" },
+    { "title": "Microsoft Learn: problemen met de netwerkverbinding oplossen", "url": "https://learn.microsoft.com/troubleshoot/windows-client/networking/tcpip-and-nbt-configuration-parameters" }
+  ]
+}

@@ -3,6 +3,18 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.35.0
+
+- Zes nieuwe tools in de Toolbox:
+  - **Ping**: tijd per pakket (live in het logboek), verlies, minimum, gemiddelde, maximum en jitter,
+    met een kleine grafiek;
+  - **Traceroute**: de routers op weg naar een host, met per hop de tijd, zonder adminrechten;
+  - **MX lookup**: de mailservers van een domein, met de herkende mailprovider;
+  - **SSL-certificaatcheck**: geldigheid, naam, keten (ook een ontbrekend tussencertificaat) en welke
+    TLS-versies de server accepteert;
+  - **Lokale netwerkdiagnose**: adapters, gateway, DNS, proxy, VPN en MTU van deze computer;
+  - **Wi-Fi-diagnose**: signaal, kanaal, standaard, snelheid en beveiliging van de Wi-Fi-verbinding.
+
 ## 0.34.0
 
 - Nieuw: de **Ochtendcheck**. In **Alle tenants** (of op **Start** als je één tenant hebt) zie je met

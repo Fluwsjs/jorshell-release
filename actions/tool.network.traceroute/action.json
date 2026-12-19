@@ -1,0 +1,22 @@
+{
+  "id": "tool.network.traceroute",
+  "name": "Traceroute",
+  "description": "Toont de routers op weg naar een host, met per hop de tijd. Werkt met ping en een oplopende TTL, zonder adminrechten. Maximaal 30 hops.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "route",
+  "timeoutMinutes": 5,
+  "parameters": [
+    { "name": "Target", "type": "host", "label": "Host of IP-adres", "required": true, "placeholder": "contoso.nl" },
+    { "name": "MaxHops", "type": "int", "label": "Maximaal aantal hops", "default": 30, "min": 1, "max": 30, "advanced": true }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 1393: Traceroute Using an IP Option", "url": "https://www.rfc-editor.org/rfc/rfc1393" },
+    { "title": "RFC 792: Internet Control Message Protocol (Time Exceeded)", "url": "https://www.rfc-editor.org/rfc/rfc792" }
+  ]
+}

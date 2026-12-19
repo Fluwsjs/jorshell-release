@@ -5,7 +5,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0, 0.33.0 (Assessment fase 2 en 3) en 0.34.0 (ochtendcheck).
+- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0, 0.33.0 (Assessment fase 2 en 3) 0.34.0 (ochtendcheck) en 0.35.0 (Toolbox 2.2).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -16,6 +16,23 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
+
+## Toolbox levering 2.2 (0.35.0): af, lokaal gecommit
+
+- Tools: ping (met grafiek), traceroute, MX lookup, SSL-certificaatcheck, lokale netwerkdiagnose, Wi-Fi-diagnose.
+  Nieuwe helpers in `JorShell.Toolbox`: `Send-JorPing`, `Get-JorTlsCertificate`, `Get-JorLocalNetwork`, `Get-JorWifiStatus`
+  (wlanapi, taalonafhankelijk).
+- **Bewust niet gebouwd in 2.2:**
+  - het WLAN-rapport via netsh en UAC (verhoging werkt alleen voor wijzigende uitvoeringen, niet voor een
+    leestool);
+  - ASN bij traceroute (optioneel in het plan);
+  - een poort-25-test vanuit MX lookup (de MX-hosts zijn geen doel van de run; de tool verwijst naar de
+    TCP-poortdiagnose).
+- **Niet getest:** een verbonden Wi-Fi-adapter (de testcomputer zat op Ethernet). De tools zijn wel echt gedraaid
+  tegen publieke doelen.
+- **Opstarttijd** (3×, mediaan, koud): 0.35.0 21,94 s tegen 0.34.0 21,20 s, direct na elkaar gemeten. De machine was
+  vandaag trager dan eerder (0.34.0 gaf toen 19,56 s); het verschil valt binnen de spreiding. De Toolbox laadt niet bij het starten.
+- **Volgende:** levering 2.3 (e-mailauthenticatie, NDR-uitleg, mailheader-analyse, M365-connectiviteit, VoIP/SIP).
 
 ## Ochtendcheck (0.34.0, spec 002): af, lokaal gecommit
 
@@ -74,8 +91,8 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Volgende stap
 
-Levering **2.2** (ping, traceroute, MX lookup, SSL-certificaatcheck, lokale netwerk- en
-Wi-Fi-diagnose).
+Jordy: de lokale commits 0.32.0 t/m 0.35.0 pushen (release). Daarna Toolbox-levering **2.3**, of de
+configuratie-back-up afmaken.
 
 ## Wat er al is (fase 0 en 1)
 

@@ -32,3 +32,11 @@ export function ticketText(tool: string, target: string, startedAt: string, chec
     ...checks.map((check) => `[${CHECK_STATUS_LABEL[check.status] ?? check.status}] ${check.summary}`),
   ].join('\n');
 }
+
+/** The round trip times of a ping result to draw as a line; null below 2 answers. */
+export function pingSeries(check: CheckResult): number[] | null {
+  if (check.check !== 'ping.summary' || typeof check.evidence !== 'object' || check.evidence === null) return null;
+  const rtts = (check.evidence as { rtts?: unknown }).rtts;
+  const values = Array.isArray(rtts) ? rtts.filter((value): value is number => typeof value === 'number') : [];
+  return values.length >= 2 ? values : null;
+}

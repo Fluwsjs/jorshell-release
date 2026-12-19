@@ -569,3 +569,391 @@ function Invoke-JorHttpProbe {
     }
     [pscustomobject][ordered]@{ url = ([uri]$Url).AbsoluteUri; hops = $hops.ToArray(); stoppedReason = $stopped }
 }
+
+function Invoke-JorPingProbe {
+    # One echo request; a function of its own so tests can answer without a network.
+    param([string]$HostName, [int]$TimeoutMs, [int]$Size, [int]$Ttl)
+
+    $ping = [System.Net.NetworkInformation.Ping]::new()
+    try {
+        $options = [System.Net.NetworkInformation.PingOptions]::new($Ttl, $true)
+        $reply = $ping.Send($HostName, $TimeoutMs, [byte[]]::new($Size), $options)
+        @{ Status = [string]$reply.Status; Address = if ($reply.Address) { [string]$reply.Address } else { $null }; RoundtripMs = [int]$reply.RoundtripTime }
+    }
+    catch {
+        @{ Status = 'Error'; Address = $null; RoundtripMs = 0; Message = $_.Exception.GetBaseException().Message }
+    }
+    finally {
+        $ping.Dispose()
+    }
+}
+
+function Send-JorPing {
+    <#
+    .SYNOPSIS
+        Sends ICMP echo requests to one host, at most 100, at least 100 ms apart.
+    .DESCRIPTION
+        Checks the host as destination first. With -Ttl the packets stop after that many hops:
+        the router there answers TtlExpired (that is how traceroute works, without admin rights).
+        Stops when the run is cancelled (the run process ends).
+    .OUTPUTS
+        One PSCustomObject per packet: sequence, status (Success, TimedOut, TtlExpired, ...),
+        address, rttMs, elapsedMs and message.
+    .EXAMPLE
+        Send-JorPing -JorContext $JorContext -HostName contoso.nl -Count 4
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [PSTypeName('JorShell.Context')]
+        $JorContext,
+
+        [Parameter(Mandatory)]
+        [string]
+        $HostName,
+
+        [ValidateRange(1, 100)]
+        [int]
+        $Count = 4,
+
+        [ValidateRange(0, 1472)]
+        [int]
+        $Size = 32,
+
+        [ValidateRange(100, 5000)]
+        [int]
+        $IntervalMs = 1000,
+
+        [ValidateRange(1, 255)]
+        [int]
+        $Ttl = 128,
+
+        [ValidateRange(100, 5000)]
+        [int]
+        $TimeoutMs = 2000
+    )
+
+    $target = Assert-JorToolDestination -JorContext $JorContext -Destination $HostName
+    for ($i = 1; $i -le $Count; $i++) {
+        if ($i -gt 1) { Start-Sleep -Milliseconds $IntervalMs }
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        $reply = Invoke-JorPingProbe -HostName $target -TimeoutMs $TimeoutMs -Size $Size -Ttl $Ttl
+        [pscustomobject][ordered]@{
+            sequence  = $i
+            status    = [string]$reply.Status
+            address   = $reply.Address
+            rttMs     = if ($reply.Status -eq 'Success') { [int]$reply.RoundtripMs } else { $null }
+            # A router that answers TtlExpired gives no round trip time of its own: measure it here.
+            elapsedMs = [int]$watch.ElapsedMilliseconds
+            message   = if ($reply.ContainsKey('Message')) { $reply.Message } else { $null }
+        }
+    }
+}
+
+function Invoke-JorTlsHandshake {
+    # One TLS handshake; returns the certificate, the chain errors and the protocol, or an error.
+    # Synchronous on purpose: the validation callback then runs on this thread, which has a runspace.
+    param([string]$HostName, [int]$Port, [System.Security.Authentication.SslProtocols]$Protocol, [int]$TimeoutMs)
+
+    $client = [System.Net.Sockets.TcpClient]::new()
+    $state = @{ Errors = 'None'; Certificate = $null }
+    try {
+        if (-not $client.ConnectAsync($HostName, $Port).Wait($TimeoutMs)) { return @{ Ok = $false; Message = 'Geen antwoord binnen de tijdslimiet.' } }
+        $client.ReceiveTimeout = $TimeoutMs
+        $client.SendTimeout = $TimeoutMs
+        $callback = [System.Net.Security.RemoteCertificateValidationCallback] {
+            # Arguments: sender, certificate, chain, errors.
+            $state.Errors = [string]$args[3]
+            if ($args[1]) { $state.Certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($args[1]) }
+            $true
+        }
+        $ssl = [System.Net.Security.SslStream]::new($client.GetStream(), $false, $callback)
+        try {
+            $ssl.AuthenticateAsClient($HostName, $null, $Protocol, $false)
+            @{ Ok = $true; Protocol = [string]$ssl.SslProtocol; Errors = $state.Errors; Certificate = $state.Certificate }
+        }
+        finally { $ssl.Dispose() }
+    }
+    catch {
+        @{ Ok = $false; Message = $_.Exception.GetBaseException().Message }
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
+function Get-JorTlsCertificate {
+    <#
+    .SYNOPSIS
+        Reads the TLS certificate of a host and port, checks chain, host name and validity, and tries
+        TLS 1.0 to 1.3 one by one.
+    .DESCRIPTION
+        Checks the host as destination first. The chain is built by .NET with revocation checked
+        online where possible (OCSP/CRL); a revocation that cannot be checked is reported as such.
+    .OUTPUTS
+        PSCustomObject with host, port, ok, message, subject, issuer, notBefore, notAfter, daysLeft,
+        names (SAN), hostnameMatch, chainOk, chainStatus, chain, protocols and durationMs.
+    .EXAMPLE
+        Get-JorTlsCertificate -JorContext $JorContext -HostName mail.contoso.nl -Port 443
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [PSTypeName('JorShell.Context')]
+        $JorContext,
+
+        [Parameter(Mandatory)]
+        [string]
+        $HostName,
+
+        [ValidateRange(1, 65535)]
+        [int]
+        $Port = 443
+    )
+
+    $target = Assert-JorToolDestination -JorContext $JorContext -Destination $HostName
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $result = [ordered]@{ host = $target; port = $Port; ok = $false; message = $null; subject = $null; issuer = $null; notBefore = $null; notAfter = $null; daysLeft = $null
+        names = @(); hostnameMatch = $false; chainOk = $false; chainStatus = @(); chain = @(); protocols = [ordered]@{}; durationMs = 0 }
+    $first = Invoke-JorTlsHandshake -HostName $target -Port $Port -Protocol ([System.Security.Authentication.SslProtocols]::None) -TimeoutMs 8000
+    if (-not $first.Ok -or -not $first.Certificate) {
+        $result.message = if ($first.Message) { $first.Message } else { 'De server stuurde geen certificaat.' }
+        $result.durationMs = [int]$watch.ElapsedMilliseconds
+        return [pscustomobject]$result
+    }
+    $certificate = $first.Certificate
+    $result.ok = $true
+    $result.subject = $certificate.Subject
+    $result.issuer = $certificate.Issuer
+    $result.notBefore = $certificate.NotBefore.ToUniversalTime().ToString('o')
+    $result.notAfter = $certificate.NotAfter.ToUniversalTime().ToString('o')
+    $result.daysLeft = [int][math]::Floor(($certificate.NotAfter.ToUniversalTime() - [datetime]::UtcNow).TotalDays)
+    $san = $certificate.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' } | Select-Object -First 1
+    $result.names = @(if ($san) { ($san.Format($false) -split ',\s*') | ForEach-Object { $_ -replace '^(DNS[- ]Name|IP Address)=', '' } })
+    $result.hostnameMatch = [bool]$certificate.MatchesHostname($target)
+    $chain = [System.Security.Cryptography.X509Certificates.X509Chain]::new()
+    try {
+        $chain.ChainPolicy.RevocationMode = [System.Security.Cryptography.X509Certificates.X509RevocationMode]::Online
+        $chain.ChainPolicy.UrlRetrievalTimeout = [timespan]::FromSeconds(5)
+        $result.chainOk = $chain.Build($certificate)
+        $result.chainStatus = @($chain.ChainStatus | ForEach-Object { [string]$_.Status } | Select-Object -Unique)
+        $result.chain = @($chain.ChainElements | ForEach-Object { $_.Certificate.Subject })
+    }
+    finally { $chain.Dispose() }
+    foreach ($protocol in @(@('TLS 1.0', 'Tls'), @('TLS 1.1', 'Tls11'), @('TLS 1.2', 'Tls12'), @('TLS 1.3', 'Tls13'))) {
+        $answer = Invoke-JorTlsHandshake -HostName $target -Port $Port -Protocol ([System.Security.Authentication.SslProtocols]$protocol[1]) -TimeoutMs 5000
+        $result.protocols[$protocol[0]] = [bool]$answer.Ok
+    }
+    $result.durationMs = [int]$watch.ElapsedMilliseconds
+    [pscustomobject]$result
+}
+
+function Get-JorLocalNetwork {
+    <#
+    .SYNOPSIS
+        The network of this computer: active adapters with addresses, gateway, DNS servers and MTU,
+        VPN adapters, whether the gateways answer, whether DNS works, and the proxy.
+    .DESCRIPTION
+        Pings only the default gateways of this computer (not a destination of the user) and asks the
+        system resolver for one well-known name. Reads the proxy that .NET uses for an https site.
+    .OUTPUTS
+        PSCustomObject with adapters, gateways (address, reachable, rttMs), dns (ok, message) and proxy.
+    .EXAMPLE
+        Get-JorLocalNetwork
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param()
+
+    $adapters = @([System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
+            Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | ForEach-Object {
+                $properties = $_.GetIPProperties()
+                $mtu = $null
+                try { $mtu = $properties.GetIPv4Properties().Mtu } catch { $mtu = $null }
+                [pscustomobject][ordered]@{
+                    name      = $_.Name
+                    type      = [string]$_.NetworkInterfaceType
+                    speedMbps = [long]($_.Speed / 1000000)
+                    addresses = @($properties.UnicastAddresses | ForEach-Object { "$($_.Address)/$($_.PrefixLength)" })
+                    gateways  = @($properties.GatewayAddresses | ForEach-Object { [string]$_.Address } | Where-Object { $_ -and $_ -ne '0.0.0.0' -and $_ -ne '::' })
+                    dns       = @($properties.DnsAddresses | ForEach-Object { [string]$_ })
+                    mtu       = $mtu
+                    vpn       = $_.NetworkInterfaceType -in 'Ppp', 'Tunnel' -or "$($_.Name) $($_.Description)" -match 'VPN|TAP-|WireGuard|AnyConnect|GlobalProtect|Fortinet|OpenVPN|Zscaler'
+                }
+            })
+    $gateways = @($adapters.gateways | Select-Object -Unique | ForEach-Object {
+            $reply = Invoke-JorPingProbe -HostName $_ -TimeoutMs 1500 -Size 32 -Ttl 64
+            [pscustomobject][ordered]@{ address = $_; reachable = $reply.Status -eq 'Success'; rttMs = if ($reply.Status -eq 'Success') { [int]$reply.RoundtripMs } else { $null } }
+        })
+    $dns = try {
+        $null = Resolve-DnsName -Name 'www.microsoft.com' -Type A -DnsOnly -QuickTimeout -ErrorAction Stop
+        [pscustomobject]@{ ok = $true; message = 'www.microsoft.com is opgezocht via de DNS-servers van deze computer.' }
+    }
+    catch {
+        [pscustomobject]@{ ok = $false; message = $_.Exception.Message }
+    }
+    $site = [uri]'https://www.microsoft.com/'
+    $proxy = [System.Net.Http.HttpClient]::DefaultProxy.GetProxy($site)
+    [pscustomobject][ordered]@{
+        adapters = $adapters
+        gateways = $gateways
+        dns      = $dns
+        proxy    = if ($proxy -and $proxy -ne $site) { [string]$proxy } else { $null }
+    }
+}
+
+$script:JorWlanApi = @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+namespace JorShell {
+public static class WlanApi {
+    [DllImport("wlanapi.dll")] static extern uint WlanOpenHandle(uint version, IntPtr reserved, out uint negotiated, out IntPtr handle);
+    [DllImport("wlanapi.dll")] static extern uint WlanCloseHandle(IntPtr handle, IntPtr reserved);
+    [DllImport("wlanapi.dll")] static extern uint WlanEnumInterfaces(IntPtr handle, IntPtr reserved, out IntPtr list);
+    [DllImport("wlanapi.dll")] static extern uint WlanQueryInterface(IntPtr handle, ref Guid iface, int opCode, IntPtr reserved, out int size, out IntPtr data, IntPtr type);
+    [DllImport("wlanapi.dll")] static extern uint WlanGetNetworkBssList(IntPtr handle, ref Guid iface, IntPtr ssid, int bssType, bool secure, IntPtr reserved, out IntPtr list);
+    [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memory);
+
+    public class Status {
+        public string Interface; public string State; public string Ssid; public string Bssid; public int SignalQuality;
+        public int Rssi; public int Channel; public int FrequencyMHz; public string PhyType; public uint RxRateKbps; public uint TxRateKbps;
+        public string Authentication; public string Cipher; public int NetworksOnChannel;
+    }
+
+    static readonly string[] States = { "niet gereed", "verbonden", "ad-hoc", "verbinding verbreken", "niet verbonden", "verbinden", "zoeken", "authenticeren" };
+    static readonly Dictionary<int, string> Phy = new Dictionary<int, string> { {4, "802.11a"}, {5, "802.11b"}, {6, "802.11g"}, {7, "802.11n (Wi-Fi 4)"}, {8, "802.11ac (Wi-Fi 5)"}, {10, "802.11ax (Wi-Fi 6/6E)"}, {11, "802.11be (Wi-Fi 7)"} };
+    static readonly Dictionary<int, string> Auth = new Dictionary<int, string> { {1, "Open"}, {2, "Gedeelde sleutel"}, {3, "WPA"}, {4, "WPA-PSK"}, {6, "WPA2"}, {7, "WPA2-PSK"}, {8, "WPA3"}, {9, "WPA3-SAE"}, {10, "OWE"} };
+    static readonly Dictionary<int, string> Ciphers = new Dictionary<int, string> { {0, "Geen"}, {1, "WEP-40"}, {2, "TKIP"}, {4, "CCMP (AES)"}, {5, "WEP-104"}, {8, "GCMP (AES)"}, {9, "GCMP-256"} };
+
+    static int ChannelOf(int mhz) {
+        if (mhz >= 2412 && mhz <= 2472) return (mhz - 2407) / 5;
+        if (mhz == 2484) return 14;
+        if (mhz >= 5955) return (mhz - 5950) / 5;
+        if (mhz >= 5000) return (mhz - 5000) / 5;
+        return 0;
+    }
+
+    public static List<Status> Read() {
+        var result = new List<Status>();
+        IntPtr handle; uint negotiated;
+        uint error = WlanOpenHandle(2, IntPtr.Zero, out negotiated, out handle);
+        if (error != 0) throw new System.ComponentModel.Win32Exception((int)error);
+        try {
+            IntPtr list;
+            error = WlanEnumInterfaces(handle, IntPtr.Zero, out list);
+            if (error != 0) throw new System.ComponentModel.Win32Exception((int)error);
+            try {
+                int count = Marshal.ReadInt32(list);
+                for (int i = 0; i < count; i++) {
+                    // WLAN_INTERFACE_INFO: GUID (16), description (256 WCHAR), state (4).
+                    IntPtr item = list + 8 + i * (16 + 512 + 4);
+                    var guid = Marshal.PtrToStructure<Guid>(item);
+                    var status = new Status { Interface = Marshal.PtrToStringUni(item + 16), State = States[Math.Min(Marshal.ReadInt32(item + 16 + 512), States.Length - 1)] };
+                    result.Add(status);
+                    int size; IntPtr data;
+                    // wlan_intf_opcode_current_connection = 7
+                    if (WlanQueryInterface(handle, ref guid, 7, IntPtr.Zero, out size, out data, IntPtr.Zero) != 0) continue;
+                    try {
+                        // WLAN_CONNECTION_ATTRIBUTES: state 4, mode 4, profile 512, then WLAN_ASSOCIATION_ATTRIBUTES.
+                        IntPtr assoc = data + 4 + 4 + 512;
+                        int ssidLength = Marshal.ReadInt32(assoc);
+                        byte[] ssid = new byte[Math.Min(ssidLength, 32)];
+                        Marshal.Copy(assoc + 4, ssid, 0, ssid.Length);
+                        status.Ssid = System.Text.Encoding.UTF8.GetString(ssid);
+                        IntPtr afterSsid = assoc + 36;
+                        // bssType 4, then BSSID 6 bytes, then 2 bytes padding.
+                        byte[] bssid = new byte[6];
+                        Marshal.Copy(afterSsid + 4, bssid, 0, 6);
+                        status.Bssid = BitConverter.ToString(bssid).Replace('-', ':').ToLowerInvariant();
+                        int phy = Marshal.ReadInt32(afterSsid + 12);
+                        status.PhyType = Phy.ContainsKey(phy) ? Phy[phy] : "type " + phy;
+                        status.SignalQuality = Marshal.ReadInt32(afterSsid + 20);
+                        status.RxRateKbps = (uint)Marshal.ReadInt32(afterSsid + 24);
+                        status.TxRateKbps = (uint)Marshal.ReadInt32(afterSsid + 28);
+                        // WLAN_SECURITY_ATTRIBUTES after the association: enabled 4, 802.1X 4, auth 4, cipher 4.
+                        IntPtr security = afterSsid + 32;
+                        int auth = Marshal.ReadInt32(security + 8);
+                        int cipher = Marshal.ReadInt32(security + 12);
+                        status.Authentication = Auth.ContainsKey(auth) ? Auth[auth] : "type " + auth;
+                        status.Cipher = Ciphers.ContainsKey(cipher) ? Ciphers[cipher] : "type " + cipher;
+                    }
+                    finally { WlanFreeMemory(data); }
+                    IntPtr bssList;
+                    if (WlanGetNetworkBssList(handle, ref guid, IntPtr.Zero, 3, false, IntPtr.Zero, out bssList) != 0) continue;
+                    try {
+                        // WLAN_BSS_LIST: total size 4, count 4, then WLAN_BSS_ENTRY of 360 bytes each:
+                        // SSID 36, PHY id 4, BSSID 6 at 40, BSS type at 48, PHY type 52, RSSI 56, ..., centre frequency (kHz) at 92.
+                        int entries = Marshal.ReadInt32(bssList + 4);
+                        var frequencies = new List<int>();
+                        for (int e = 0; e < entries; e++) {
+                            IntPtr entry = bssList + 8 + e * 360;
+                            byte[] mac = new byte[6];
+                            Marshal.Copy(entry + 40, mac, 0, 6);
+                            int mhz = Marshal.ReadInt32(entry + 92) / 1000;
+                            frequencies.Add(mhz);
+                            if (BitConverter.ToString(mac).Replace('-', ':').ToLowerInvariant() == status.Bssid) {
+                                status.Rssi = Marshal.ReadInt32(entry + 56);
+                                status.FrequencyMHz = mhz;
+                                status.Channel = ChannelOf(mhz);
+                            }
+                        }
+                        foreach (int mhz in frequencies) if (status.Channel > 0 && ChannelOf(mhz) == status.Channel) status.NetworksOnChannel++;
+                    }
+                    finally { WlanFreeMemory(bssList); }
+                }
+            }
+            finally { WlanFreeMemory(list); }
+        }
+        finally { WlanCloseHandle(handle, IntPtr.Zero); }
+        return result;
+    }
+}
+}
+'@
+
+function Get-JorWifiStatus {
+    <#
+    .SYNOPSIS
+        The Wi-Fi adapters of this computer and their connection: network, signal (quality and
+        RSSI), channel and band, standard, speeds, security, and networks on the same channel.
+    .DESCRIPTION
+        Reads the Native Wifi API (wlanapi.dll), the same in every Windows language. Throws a clear
+        message when there is no Wi-Fi adapter or the WLAN service is off.
+    .OUTPUTS
+        One PSCustomObject per adapter.
+    .EXAMPLE
+        Get-JorWifiStatus
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param()
+
+    if (-not ('JorShell.WlanApi' -as [type])) { Add-Type -TypeDefinition $script:JorWlanApi -Language CSharp }
+    try {
+        $adapters = [JorShell.WlanApi]::Read()
+    }
+    catch {
+        throw "Wi-Fi is niet uit te lezen: geen Wi-Fi-adapter, of de WLAN-service (WLAN AutoConfig) staat uit. ($($_.Exception.GetBaseException().Message))"
+    }
+    foreach ($adapter in $adapters) {
+        [pscustomobject][ordered]@{
+            adapter           = $adapter.Interface
+            state             = $adapter.State
+            ssid              = $adapter.Ssid
+            bssid             = $adapter.Bssid
+            signalQuality     = $adapter.SignalQuality
+            rssi              = if ($adapter.Rssi) { $adapter.Rssi } else { $null }
+            channel           = if ($adapter.Channel) { $adapter.Channel } else { $null }
+            band              = if ($adapter.FrequencyMHz -ge 5925) { '6 GHz' } elseif ($adapter.FrequencyMHz -ge 4900) { '5 GHz' } elseif ($adapter.FrequencyMHz -gt 0) { '2,4 GHz' } else { $null }
+            standard          = $adapter.PhyType
+            receiveMbps       = [math]::Round($adapter.RxRateKbps / 1000, 1)
+            transmitMbps      = [math]::Round($adapter.TxRateKbps / 1000, 1)
+            authentication    = $adapter.Authentication
+            cipher            = $adapter.Cipher
+            networksOnChannel = $adapter.NetworksOnChannel
+        }
+    }
+}

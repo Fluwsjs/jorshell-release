@@ -1,0 +1,24 @@
+{
+  "id": "tool.network.ping",
+  "name": "Ping",
+  "description": "Stuurt ICMP-echoverzoeken naar een host en toont per pakket de tijd, plus verlies, minimum, gemiddelde, maximum en jitter. Maximaal 100 pakketten, minstens 100 ms ertussen.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "activity",
+  "timeoutMinutes": 5,
+  "parameters": [
+    { "name": "Target", "type": "host", "label": "Host of IP-adres", "required": true, "placeholder": "contoso.nl" },
+    { "name": "Count", "type": "int", "label": "Aantal pakketten", "default": 4, "min": 1, "max": 100 },
+    { "name": "Size", "type": "int", "label": "Grootte (bytes)", "default": 32, "min": 0, "max": 1472, "advanced": true, "help": "1472 bytes past precies in een pakket van 1500 (Ethernet-MTU); groter wordt niet gefragmenteerd en faalt dan." },
+    { "name": "IntervalMs", "type": "int", "label": "Tijd tussen pakketten (ms)", "default": 1000, "min": 100, "max": 5000, "advanced": true }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 792: Internet Control Message Protocol", "url": "https://www.rfc-editor.org/rfc/rfc792" },
+    { "title": "RFC 3550: RTP (berekening van jitter)", "url": "https://www.rfc-editor.org/rfc/rfc3550#section-6.4.1" }
+  ]
+}

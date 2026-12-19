@@ -1,0 +1,18 @@
+{
+  "id": "tool.network.wifi",
+  "name": "Wi-Fi-diagnose",
+  "description": "Leest de Wi-Fi-verbinding van deze computer: netwerk, signaalsterkte, kanaal en band, standaard, snelheid, beveiliging en hoeveel netwerken hetzelfde kanaal gebruiken. Werkt in elke Windows-taal.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["local"],
+  "icon": "wifi",
+  "timeoutMinutes": 2,
+  "parameters": [],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "Microsoft Learn: Native Wifi API (wlanapi)", "url": "https://learn.microsoft.com/windows/win32/nativewifi/portal" },
+    { "title": "Microsoft Learn: WLAN_ASSOCIATION_ATTRIBUTES", "url": "https://learn.microsoft.com/windows/win32/api/wlanapi/ns-wlanapi-wlan_association_attributes" }
+  ]
+}

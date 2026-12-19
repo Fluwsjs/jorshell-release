@@ -527,6 +527,13 @@
     "Title": "System.String",
     "User": "System.String"
   },
+  "JorShell.Toolbox\\Get-JorLocalNetwork": {},
+  "JorShell.Toolbox\\Get-JorTlsCertificate": {
+    "HostName": "System.String (verplicht)",
+    "JorContext": "System.Object (verplicht)",
+    "Port": "System.Int32"
+  },
+  "JorShell.Toolbox\\Get-JorWifiStatus": {},
   "JorShell.Toolbox\\Invoke-JorHttpProbe": {
     "JorContext": "System.Object (verplicht)",
     "MaxRedirects": "System.Int32",
@@ -540,6 +547,15 @@
     "Resolver": "System.String",
     "TimeoutSeconds": "System.Int32",
     "Type": "System.String (verplicht)"
+  },
+  "JorShell.Toolbox\\Send-JorPing": {
+    "Count": "System.Int32",
+    "HostName": "System.String (verplicht)",
+    "IntervalMs": "System.Int32",
+    "JorContext": "System.Object (verplicht)",
+    "Size": "System.Int32",
+    "TimeoutMs": "System.Int32",
+    "Ttl": "System.Int32"
   },
   "JorShell.Toolbox\\Test-JorTcpPort": {
     "Banner": "System.Management.Automation.SwitchParameter",

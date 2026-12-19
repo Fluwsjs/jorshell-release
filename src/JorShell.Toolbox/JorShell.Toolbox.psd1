@@ -12,6 +12,10 @@
         'Resolve-JorDns'
         'Test-JorTcpPort'
         'Invoke-JorHttpProbe'
+        'Send-JorPing'
+        'Get-JorTlsCertificate'
+        'Get-JorLocalNetwork'
+        'Get-JorWifiStatus'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()

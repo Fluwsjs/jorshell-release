@@ -1,0 +1,22 @@
+{
+  "id": "tool.dns.mx",
+  "name": "MX lookup",
+  "description": "Toont de mailservers (MX) van een domein in volgorde van voorkeur en herkent de mailprovider, zoals Exchange Online, Google of een spamfilter.",
+  "product": "Toolbox",
+  "category": "Mail",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": "target" },
+  "icon": "mail",
+  "timeoutMinutes": 2,
+  "parameters": [
+    { "name": "Domain", "type": "host", "label": "Domein", "required": true, "placeholder": "contoso.nl" }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "RFC 5321: Simple Mail Transfer Protocol (MX)", "url": "https://www.rfc-editor.org/rfc/rfc5321#section-5.1" },
+    { "title": "RFC 7505: A \"Null MX\" No Service Resource Record", "url": "https://www.rfc-editor.org/rfc/rfc7505" },
+    { "title": "Microsoft Learn: DNS-records voor Microsoft 365", "url": "https://learn.microsoft.com/microsoft-365/enterprise/external-domain-name-system-records" }
+  ]
+}
