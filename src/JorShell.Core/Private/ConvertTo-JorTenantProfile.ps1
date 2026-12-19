@@ -58,5 +58,11 @@ function ConvertTo-JorTenantProfile {
         exchangeHybrid         = ConvertTo-JorBool (& $value 'exchangeHybrid')
         exchangeServer         = & $lower (ConvertTo-JorTrimmedString (& $value 'exchangeServer'))
         notes                  = ConvertTo-JorTrimmedString (& $value 'notes')
+        # Months to keep assessments; $null = retention.assessmentMonths of config/jorshell.json.
+        retentionMonths        = $(
+            $raw = & $value 'retentionMonths'
+            $months = 0
+            if ($null -eq $raw -or [string]$raw -eq '') { $null } elseif ([int]::TryParse([string]$raw, [ref]$months)) { $months } else { [string]$raw }
+        )
     }
 }

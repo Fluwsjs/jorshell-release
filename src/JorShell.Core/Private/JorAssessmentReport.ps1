@@ -1,12 +1,18 @@
 ﻿# Reports of the tenant assessment (spec 003, phase 3): one self-contained HTML report (light,
-# interactive), a print version for the PDF, and an Excel workbook with six sheets. Both start from
+# interactive), a print version for the PDF, and an Excel workbook with seven sheets. Both start from
 # Get-JorReportModel, so they always tell the same story.
 
 $script:JorSeverityLabels = [ordered]@{ Critical = 'Kritiek'; High = 'Hoog'; Medium = 'Gemiddeld'; Low = 'Laag'; Info = 'Info' }
-$script:JorStatusLabels = [ordered]@{ Fail = 'Niet in orde'; Warning = 'Aandachtspunt'; Pass = 'In orde'; NotApplicable = 'Niet van toepassing'; Error = 'Fout' }
+$script:JorStatusLabels = [ordered]@{
+    Fail = 'Niet in orde'; Warning = 'Aandachtspunt'; Partial = 'Gedeeltelijk'; Pass = 'In orde'; NotApplicable = 'Niet van toepassing'
+    NotLicensed = 'Geen licentie'; PermissionDenied = 'Geen recht'; Skipped = 'Overgeslagen'; Unsupported = 'Niet ondersteund'; Error = 'Fout'
+}
 # Fixed colours per severity and status (always with their label, never colour alone).
 $script:JorSeverityColors = @{ Critical = '#B42318'; High = '#C2410C'; Medium = '#8A5A00'; Low = '#2563EB'; Info = '#64748B' }
-$script:JorStatusColors = @{ Fail = '#B42318'; Warning = '#8A5A00'; Pass = '#15803D'; NotApplicable = '#64748B'; Error = '#B42318' }
+$script:JorStatusColors = @{
+    Fail = '#B42318'; Warning = '#8A5A00'; Partial = '#8A5A00'; Pass = '#15803D'; NotApplicable = '#64748B'
+    NotLicensed = '#64748B'; PermissionDenied = '#64748B'; Skipped = '#64748B'; Unsupported = '#64748B'; Error = '#B42318'
+}
 $script:JorReportDefaultAccent = '#2563EB'
 # Objects per check in the appendix of the report; the Excel has them all.
 $script:JorReportObjectLimit = 25
@@ -160,7 +166,7 @@ function Get-JorReportModel {
     $findings = @(& $m $Record 'findings' | Where-Object { $null -ne $_ })
     $accepted = { param($Finding) $exception = & $m $Finding 'exception'; [bool]($exception -and -not (& $m $exception 'expired')) }
     $rank = { param($Finding) [array]::IndexOf(@('Critical', 'High', 'Medium', 'Low', 'Info'), [string]$Finding.severity) * 2 + $(if ($Finding.status -eq 'Fail') { 0 } else { 1 }) }
-    $open = @($findings | Where-Object { $_.status -in 'Fail', 'Warning' -and -not (& $accepted $_) } | Sort-Object -Property @{ Expression = { & $rank $_ } }, id)
+    $open = @($findings | Where-Object { $_.status -in 'Fail', 'Warning', 'Partial' -and -not (& $accepted $_) } | Sort-Object -Property @{ Expression = { & $rank $_ } }, id)
     $groups = [ordered]@{ QuickWin = 'Snelle winst'; ShortTerm = 'Korte termijn'; Project = 'Project'; Other = 'Overig' }
     $plan = [ordered]@{}
     foreach ($key in $groups.Keys) {
@@ -169,6 +175,14 @@ function Get-JorReportModel {
     }
     $summary = & $m $Record 'summary'
     $tenant = & $m $Record 'tenant'
+    # Coverage reasons as one line, for example "2 geen licentie, 1 geen recht".
+    $gapText = {
+        param($Gaps)
+        (@('NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error') | Where-Object { [int](& $m $Gaps $_) -gt 0 } |
+            ForEach-Object { '{0} {1}' -f [int](& $m $Gaps $_), $script:JorStatusLabels[$_].ToLowerInvariant() }) -join ', '
+    }
+    $features = & $m $Record 'features'
+    $missing = @(@('EntraP1', 'EntraP2', 'Intune', 'DefenderO365') | Where-Object { $false -eq (& $m $features $_) } | ForEach-Object { Get-JorAssessmentFeatureLabel -Name $_ })
     $started = [datetime]::Parse([string](& $m $Record 'startedAt'), [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime()
     [pscustomobject]@{
         Client     = [string](& $m $tenant 'displayName')
@@ -188,6 +202,10 @@ function Get-JorReportModel {
         Partial    = [bool](& $m $Record 'partial')
         Categories = @(& $m $Record 'categories' | Where-Object { $null -ne $_ })
         Comparison = & $m $Record 'comparison'
+        Coverage   = & $m $Record 'coverage'
+        GapText    = $gapText
+        Missing    = $missing
+        Exchange   = & $m $Record 'exchange'
         Style      = Get-JorReportStyle
         IsAccepted = $accepted
     }
@@ -399,18 +417,20 @@ body { background: #FFFFFF; font-size: 10.5pt; } main { max-width: none; padding
     & $add '<section class="chapter"><h2>Bevindingen</h2>'
     foreach ($category in @($summary.categories)) {
         $items = @($model.Findings | Where-Object { $_.category -eq $category.name })
-        $checked = @($items | Where-Object { $_.status -in 'Fail', 'Warning', 'Pass' })
-        $skipped = @($items | Where-Object { $_.status -notin 'Fail', 'Warning', 'Pass' })
+        $checked = @($items | Where-Object { $_.status -in 'Fail', 'Warning', 'Partial', 'Pass' })
+        $skipped = @($items | Where-Object { $_.status -notin 'Fail', 'Warning', 'Partial', 'Pass' })
         & $add "<h3>$(& $e $category.name)$(if ($null -ne $category.score) { " &middot; $($category.score)%" })</h3>"
         foreach ($finding in $checked) {
             $tag = if ($Print) { 'div' } else { 'details' }
             $head = if ($Print) { 'div class="head"' } else { 'summary' }
             $headEnd = if ($Print) { 'div' } else { 'summary' }
-            $openAttr = if (-not $Print -and $finding.status -in 'Fail', 'Warning') { ' open' } else { '' }
+            $openAttr = if (-not $Print -and $finding.status -in 'Fail', 'Warning', 'Partial') { ' open' } else { '' }
             $was = if (& $m $finding 'defaultSeverity') { " <span class=`"muted small`">(was $($script:JorSeverityLabels[[string](& $m $finding 'defaultSeverity')].ToLowerInvariant()))</span>" } else { '' }
             & $add "<$tag class=`"finding`" id=`"$(& $e $finding.id)`"$openAttr><$head><span class=`"id`">$(& $e $finding.id)</span>$(& $severity $finding.severity)<span class=`"title`">$(& $e $finding.title)$was</span>$(& $status $finding.status)</$headEnd><div class=`"body`">"
             if ($finding.detail) { & $add "<p>$(& $e $finding.detail)</p>" }
-            if ($finding.status -in 'Fail', 'Warning') {
+            $evidence = & $m $finding 'evidence'
+            if ($evidence) { & $add "<p class=`"small`"><strong>Gemeten:</strong> $(& $e (& $m $evidence 'observed'))<br><strong>Verwacht:</strong> $(& $e (& $m $evidence 'expected'))</p>" }
+            if ($finding.status -in 'Fail', 'Warning', 'Partial') {
                 $impact = & $m $finding 'impact'
                 if ($impact) { & $add "<p class=`"small`"><strong>Waarom dit ertoe doet:</strong> $(& $e $impact)</p>" }
                 if ($finding.recommendation) { & $add "<p class=`"small`"><strong>Advies:</strong> $(& $e $finding.recommendation)</p>" }
@@ -463,9 +483,28 @@ body { background: #FFFFFF; font-size: 10.5pt; } main { max-width: none; padding
     }
     & $add '</section>'
 
+    # Coverage: what could be judged, and why the rest could not.
+    & $add '<section class="chapter"><h2>Dekking en beperkingen</h2>'
+    $coverage = $model.Coverage
+    if (-not $coverage) {
+        & $add '<p class="muted">Dit assessment is gemaakt met een versie van JorShell die de dekking nog niet vastlegde. Zie bij de bevindingen welke controles niet zijn uitgevoerd.</p>'
+    }
+    else {
+        & $add "<p>JorShell kon $([int]$coverage.assessed) van de $([int]$coverage.total) controles beoordelen ($(if ($null -ne $coverage.percent) { "$($coverage.percent)%" } else { '-' })). Niet beoordeelde controles tellen niet mee in de score.</p>"
+        & $add '<table><tr><th>Categorie</th><th>Controles</th><th>Beoordeeld</th><th>Dekking</th><th>Niet beoordeeld</th></tr>'
+        foreach ($category in @($coverage.categories | Where-Object { $null -ne $_ })) {
+            $gaps = & $model.GapText $category.notAssessed
+            & $add "<tr><td>$(& $e $category.name)</td><td>$([int]$category.total)</td><td>$([int]$category.assessed)</td><td>$(if ($null -ne $category.percent) { "$($category.percent)%" } else { '-' })</td><td class=`"small`">$(if ($gaps) { & $e $gaps } else { '<span class="muted">-</span>' })</td></tr>"
+        }
+        & $add '</table>'
+    }
+    & $add "<p class=`"small`"><strong>Ontbrekende licenties:</strong> $(if ($model.Missing.Count -gt 0) { & $e ($model.Missing -join ', ') } else { 'geen' })<br><strong>Exchange Online:</strong> $(if ($model.Exchange) { 'verbonden' } else { 'niet verbonden; de Exchange-controles zijn overgeslagen' })</p>"
+    & $add '<p class="muted small">Geen licentie: de tenant heeft de licentie niet. Geen recht: het account of de Reader-app mist een recht of rol. Overgeslagen: de dienst was niet verbonden. Fout: een technische fout.</p>'
+    & $add '</section>'
+
     # Appendix: affected objects, at most 25 per check.
     & $add '<section class="chapter"><h2>Bijlage: getroffen objecten</h2>'
-    $withObjects = @($model.Findings | Where-Object { @($_.affectedObjects).Count -gt 0 -and $_.status -in 'Fail', 'Warning' })
+    $withObjects = @($model.Findings | Where-Object { @($_.affectedObjects).Count -gt 0 -and $_.status -in 'Fail', 'Warning', 'Partial' })
     if ($withObjects.Count -eq 0) { & $add '<p class="muted">Geen getroffen objecten.</p>' }
     foreach ($finding in $withObjects) {
         $objects = @($finding.affectedObjects | Select-Object -First $script:JorReportObjectLimit)
@@ -614,8 +653,8 @@ function Write-JorFileAtomic {
 function ConvertTo-JorAssessmentExcel {
     <#
     .SYNOPSIS
-        The report as an .xlsx with always the same six sheets: Samenvatting (with charts),
-        Actieplan, Bevindingen, Getroffen objecten, Vergelijking and Uitzonderingen. Cells are
+        The report as an .xlsx with always the same seven sheets: Samenvatting (with charts),
+        Actieplan, Bevindingen, Getroffen objecten, Vergelijking, Uitzonderingen and Dekking. Cells are
         filled one by one through EPPlus: text never becomes a formula.
     #>
     [CmdletBinding()]
@@ -687,7 +726,7 @@ function ConvertTo-JorAssessmentExcel {
             $index = [array]::IndexOf($Header, $column) + 1
             if ($index -lt 1) { continue }
             $range = $sheet.Cells[2, $index, $r, $index]
-            $colors = if ($column -like '*rnst*') { @{ 'Kritiek' = $script:JorSeverityColors.Critical; 'Hoog' = $script:JorSeverityColors.High; 'Gemiddeld' = $script:JorSeverityColors.Medium } } else { @{ 'Niet in orde' = $script:JorStatusColors.Fail; 'Aandachtspunt' = $script:JorStatusColors.Warning; 'In orde' = $script:JorStatusColors.Pass } }
+            $colors = if ($column -like '*rnst*') { @{ 'Kritiek' = $script:JorSeverityColors.Critical; 'Hoog' = $script:JorSeverityColors.High; 'Gemiddeld' = $script:JorSeverityColors.Medium } } else { @{ 'Niet in orde' = $script:JorStatusColors.Fail; 'Aandachtspunt' = $script:JorStatusColors.Warning; 'Gedeeltelijk' = $script:JorStatusColors.Partial; 'In orde' = $script:JorStatusColors.Pass } }
             foreach ($text in $colors.Keys) {
                 $rule = $sheet.ConditionalFormatting.AddEqual($range)
                 $rule.Formula = '"{0}"' -f $text
@@ -796,9 +835,10 @@ function ConvertTo-JorAssessmentExcel {
             $effort = [string](& $m $finding 'effort')
             $rows.Add(@([string]$finding.id, [string]$finding.category, [string]$finding.title, (& $severityText $finding.severity), (& $severityText (& $m $finding 'defaultSeverity')),
                     (& $statusText $finding.status), $(if ($effort) { $script:JorEffortLabels[$effort] } else { '' }), (& $tags $finding 'CIS'), (& $tags $finding 'SCuBA'),
-                    [string]$finding.detail, [string]$finding.recommendation, [string]$finding.reference, [int]$finding.affectedCount))
+                    [string]$finding.detail, [string]$finding.recommendation, [string]$finding.reference, [int]$finding.affectedCount,
+                    [string](& $m (& $m $finding 'evidence') 'observed'), [string](& $m (& $m $finding 'evidence') 'expected')))
         }
-        & $table 'Bevindingen' @('Id', 'Categorie', 'Titel', 'Ernst', 'Oorspronkelijke ernst', 'Status', 'Inspanning', 'CIS', 'SCuBA', 'Detail', 'Advies', 'Link', 'Aantal getroffen') $rows.ToArray() 'Geen bevindingen' @('Ernst', 'Status')
+        & $table 'Bevindingen' @('Id', 'Categorie', 'Titel', 'Ernst', 'Oorspronkelijke ernst', 'Status', 'Inspanning', 'CIS', 'SCuBA', 'Detail', 'Advies', 'Link', 'Aantal getroffen', 'Gemeten', 'Verwacht') $rows.ToArray() 'Geen bevindingen' @('Ernst', 'Status')
 
         # Getroffen objecten: one row per stored object.
         $rows = [System.Collections.Generic.List[object]]::new()
@@ -830,6 +870,20 @@ function ConvertTo-JorAssessmentExcel {
             $rows.Add(@([string]$finding.id, [string]$finding.title, 'Ernst aangepast', '', ''))
         }
         & $table 'Uitzonderingen' @('Id', 'Titel', 'Soort', 'Reden', 'Tot en met') $rows.ToArray() 'Geen uitzonderingen' @()
+
+        # Dekking: per category what could be judged, then the checks that were not, with their reason.
+        $rows = [System.Collections.Generic.List[object]]::new()
+        $coverage = $model.Coverage
+        if ($coverage) {
+            foreach ($category in @($coverage.categories | Where-Object { $null -ne $_ })) {
+                $rows.Add(@([string]$category.name, '', [int]$category.total, [int]$category.assessed, $(if ($null -ne $category.percent) { [int]$category.percent } else { '' }), (& $model.GapText $category.notAssessed)))
+            }
+            $rows.Add(@('Totaal', '', [int]$coverage.total, [int]$coverage.assessed, $(if ($null -ne $coverage.percent) { [int]$coverage.percent } else { '' }), (& $model.GapText $coverage.notAssessed)))
+            foreach ($finding in @($model.Findings | Where-Object { $_.status -in 'NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error' })) {
+                $rows.Add(@([string]$finding.category, "$($finding.id) $($finding.title)", '', '', '', "$(& $statusText $finding.status): $($finding.detail)"))
+            }
+        }
+        & $table 'Dekking' @('Categorie', 'Controle', 'Controles', 'Beoordeeld', 'Dekking (%)', 'Niet beoordeeld') $rows.ToArray() 'Dekking niet vastgelegd (assessment van een oudere versie)' @()
 
         , $package.GetAsByteArray()
     }

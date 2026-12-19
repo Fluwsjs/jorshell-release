@@ -95,6 +95,7 @@ function Get-AssessmentUser {
     <#
     .SYNOPSIS
         All users, with sign-in activity when the tenant allows it (Entra ID P1). Read once.
+        Without sign-in activity, SignInStatus says why: NotLicensed or PermissionDenied.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -104,13 +105,14 @@ function Get-AssessmentUser {
         $select = 'id,displayName,userPrincipalName,accountEnabled,userType,createdDateTime,onPremisesSyncEnabled,assignedLicenses'
         try {
             $users = @(Invoke-JorGraph -JorContext $JorContext -Uri "users?`$select=$select,signInActivity&`$top=999" -All)
-            [pscustomobject]@{ Users = $users; HasSignIn = $true }
+            [pscustomobject]@{ Users = $users; HasSignIn = $true; SignInStatus = $null }
         }
         catch {
             if ($_.Exception.Message -notmatch 'NonPremium|licen|Premium|Graph-fout 403') { throw }
+            $signInStatus = if ((Get-JorCheckErrorKind -Message $_.Exception.Message) -eq 'NoAccess') { 'PermissionDenied' } else { 'NotLicensed' }
             Write-JorLog -Level Warn -Message 'Aanmeldgegevens van gebruikers zijn niet leesbaar (Entra ID P1 en AuditLog.Read.All nodig); controles op inactiviteit worden overgeslagen.'
             $users = @(Invoke-JorGraph -JorContext $JorContext -Uri "users?`$select=$select&`$top=999" -All)
-            [pscustomobject]@{ Users = $users; HasSignIn = $false }
+            [pscustomobject]@{ Users = $users; HasSignIn = $false; SignInStatus = $signInStatus }
         }
     }
 }
@@ -294,6 +296,14 @@ function Get-AssessmentAdmin {
 
     Get-JorAssessmentData -Assessment $Assessment -Name 'admins' -ScriptBlock {
         $roles = Get-AssessmentRole
+        # $expand=principal does not return onPremisesSyncEnabled: take it from the user list (ID-06, ID-19).
+        $syncedIds = @{}
+        try {
+            foreach ($user in @((Get-AssessmentUser).Users)) { if ($user.onPremisesSyncEnabled) { $syncedIds[[string]$user.id] = $true } }
+        }
+        catch {
+            Write-JorLog -Level Warn -Message "Synchronisatiestatus van beheerders niet leesbaar uit de gebruikerslijst: $($_.Exception.Message)"
+        }
         $admins = [ordered]@{}
         $groupMembers = @{}
         $add = {
@@ -318,7 +328,7 @@ function Get-AssessmentAdmin {
                         DisplayName       = [string]$user.displayName
                         UserPrincipalName = [string]$user.userPrincipalName
                         AccountEnabled    = $user.accountEnabled
-                        Synced            = [bool]$user.onPremisesSyncEnabled
+                        Synced            = [bool]$user.onPremisesSyncEnabled -or $syncedIds.ContainsKey($id)
                         Roles             = [System.Collections.Generic.List[string]]::new()
                         Permanent         = [System.Collections.Generic.List[string]]::new()
                         Eligible          = [System.Collections.Generic.List[string]]::new()

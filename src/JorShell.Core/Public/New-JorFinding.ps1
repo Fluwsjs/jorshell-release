@@ -4,7 +4,7 @@ function New-JorFinding {
         Creates one finding of the tenant assessment.
     .DESCRIPTION
         The findings model of JorShell: Id, Category, Title, Severity, Status, Detail,
-        Recommendation, AffectedObjects, Reference, Tags, Effort and Impact. Collectors normally use Invoke-JorCheck,
+        Recommendation, AffectedObjects, Reference, Tags, Effort, Impact and Evidence. Collectors normally use Invoke-JorCheck,
         which calls this. AffectedObjects become text; only the first maxAffectedObjects
         (config/assessment.json, default 500) are kept, affectedCount is always complete.
     .PARAMETER Id
@@ -12,11 +12,14 @@ function New-JorFinding {
     .PARAMETER Severity
         Critical, High, Medium, Low or Info.
     .PARAMETER Status
-        Pass, Fail, Warning, NotApplicable or Error.
+        Pass, Fail, Warning, Partial, NotApplicable, NotLicensed, PermissionDenied, Skipped, Unsupported
+        or Error (docs/adr/0009-statusmodel.md).
     .PARAMETER AffectedObjects
         The users, groups, apps, devices or domains the finding is about.
     .PARAMETER Reference
         Link to Microsoft documentation.
+    .PARAMETER Evidence
+        What was measured and what was expected: a hashtable with observed and expected (text).
     .EXAMPLE
         New-JorFinding -Id 'ID-03' -Category 'Identiteit' -Title 'Aantal Global Administrators' -Severity High -Status Fail -Detail '7 Global Administrators.'
     #>
@@ -45,7 +48,7 @@ function New-JorFinding {
         $Severity,
 
         [Parameter(Mandatory)]
-        [ValidateSet('Pass', 'Fail', 'Warning', 'NotApplicable', 'Error')]
+        [ValidateSet('Pass', 'Fail', 'Warning', 'Partial', 'NotApplicable', 'NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error')]
         [string]
         $Status,
 
@@ -73,7 +76,10 @@ function New-JorFinding {
         $Effort,
 
         [string]
-        $Impact
+        $Impact,
+
+        [System.Collections.IDictionary]
+        $Evidence
     )
 
     $limit = [int](Get-JorAssessmentSetting).maxAffectedObjects
@@ -96,5 +102,6 @@ function New-JorFinding {
         tags            = [string[]]@($Tags)
         effort          = if ($Effort) { $Effort } else { $null }
         impact          = if ($Impact) { $Impact } else { $null }
+        evidence        = if ($Evidence) { [ordered]@{ observed = [string]$Evidence['observed']; expected = [string]$Evidence['expected'] } } else { $null }
     }
 }

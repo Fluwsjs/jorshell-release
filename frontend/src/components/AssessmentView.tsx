@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Ban,
   ChevronDown,
   ChevronRight,
   CircleCheck,
+  CircleDot,
   CircleMinus,
+  CircleSlash,
   CircleX,
   ClipboardCheck,
   Download,
   ExternalLink,
+  KeyRound,
   LoaderCircle,
   Play,
   RefreshCw,
   Search,
   ShieldCheck,
+  SkipForward,
   TriangleAlert,
   X,
   type LucideIcon,
@@ -25,9 +30,11 @@ import type {
   AssessmentReportFormat,
   AssessmentSummary,
   ComparisonItem,
+  Assessment as AssessmentRecord,
   Finding,
   FindingSeverity,
   FindingStatus,
+  NotAssessedStatus,
   Tenant,
 } from '../types';
 import { cx, flash, formatDuration } from '../lib/util';
@@ -71,12 +78,42 @@ export const SEVERITIES: Record<FindingSeverity, { label: string; className: str
 export const STATUSES: Record<FindingStatus, { label: string; icon: LucideIcon; className: string }> = {
   Fail: { label: 'Niet in orde', icon: CircleX, className: 'text-risk-destructive' },
   Warning: { label: 'Aandachtspunt', icon: TriangleAlert, className: 'text-risk-change' },
+  Partial: { label: 'Gedeeltelijk', icon: CircleDot, className: 'text-risk-change' },
   Pass: { label: 'In orde', icon: CircleCheck, className: 'text-risk-read' },
   NotApplicable: { label: 'Niet van toepassing', icon: CircleMinus, className: 'text-subtle' },
+  NotLicensed: { label: 'Geen licentie', icon: Ban, className: 'text-subtle' },
+  PermissionDenied: { label: 'Geen recht', icon: KeyRound, className: 'text-subtle' },
+  Skipped: { label: 'Overgeslagen', icon: SkipForward, className: 'text-subtle' },
+  Unsupported: { label: 'Niet ondersteund', icon: CircleSlash, className: 'text-subtle' },
   Error: { label: 'Fout', icon: TriangleAlert, className: 'text-risk-destructive' },
 };
 
-const STATUS_ORDER: FindingStatus[] = ['Fail', 'Warning', 'Pass', 'NotApplicable', 'Error'];
+const STATUS_ORDER: FindingStatus[] = [
+  'Fail',
+  'Warning',
+  'Partial',
+  'Pass',
+  'NotApplicable',
+  'NotLicensed',
+  'PermissionDenied',
+  'Skipped',
+  'Unsupported',
+  'Error',
+];
+// Always shown as a filter; the other statuses only when the assessment has them.
+const MAIN_STATUSES: FindingStatus[] = ['Fail', 'Warning', 'Pass'];
+const NOT_ASSESSED: NotAssessedStatus[] = ['NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error'];
+
+/** "2 geen licentie, 1 geen recht": why checks of a coverage count could not judge the tenant. */
+export function coverageGaps(notAssessed: Record<NotAssessedStatus, number> | undefined): string {
+  return NOT_ASSESSED.filter((status) => (notAssessed?.[status] ?? 0) > 0)
+    .map((status) => `${notAssessed?.[status]} ${STATUSES[status].label.toLowerCase()}`)
+    .join(', ');
+}
+
+function categoryCoverage(assessment: AssessmentRecord, key: string) {
+  return assessment.coverage?.categories.find((item) => item.key === key) ?? null;
+}
 
 const dateTime = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
 const shortDate = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -355,7 +392,8 @@ function AssessmentReport({
 
   const counts = assessment.summary.counts;
   const open = openCounts(assessment.summary);
-  const shownCount = (status: FindingStatus) => (status === 'Fail' ? open.fail : status === 'Warning' ? open.warning : counts[status]);
+  const shownCount = (status: FindingStatus) =>
+    status === 'Fail' ? open.fail : status === 'Warning' ? open.warning : (counts[status] ?? 0);
   const needle = search.trim().toLowerCase();
   const visible = useMemo(
     () =>
@@ -486,6 +524,14 @@ function AssessmentReport({
               {assessment.summary.score - assessment.comparison.previousScore})
             </div>
           )}
+          {assessment.coverage && assessment.coverage.percent !== null && (
+            <div className="mt-1 text-center text-meta text-muted" title={coverageGaps(assessment.coverage.notAssessed) || undefined}>
+              Dekking {assessment.coverage.percent}%
+              <span className="sr-only">
+                : {assessment.coverage.assessed} van {assessment.coverage.total} controles beoordeeld
+              </span>
+            </div>
+          )}
           {trend && (
             <div className="mt-2 flex flex-col items-center">
               <Sparkline values={trend} tone={scoreTone(assessment.summary.score) === 'bad' ? 'bad' : 'accent'} />
@@ -509,6 +555,10 @@ function AssessmentReport({
                   ? 'Niet van toepassing'
                   : `${category.counts.Fail} niet in orde · ${category.counts.Warning} aandacht`}
               </div>
+              {(() => {
+                const gaps = coverageGaps(categoryCoverage(assessment, category.key)?.notAssessed);
+                return gaps ? <div className="mt-0.5 text-meta text-subtle">Niet beoordeeld: {gaps}</div> : null;
+              })()}
             </div>
           ))}
         </div>
@@ -565,23 +615,25 @@ function AssessmentReport({
       <div ref={findingsRef} className="scroll-mt-4">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h3 className="eyebrow mr-2">Bevindingen</h3>
-          {STATUS_ORDER.map((status) => {
-            const active = statusFilter.includes(status);
-            const meta = STATUSES[status];
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setStatusFilter((current) => (active ? current.filter((s) => s !== status) : [...current, status]))}
-                className={chipClass(active)}
-              >
-                <meta.icon className={cx('size-3.5', meta.className)} aria-hidden="true" />
-                {meta.label}
-                <span className="text-subtle tabular-nums">{shownCount(status)}</span>
-              </button>
-            );
-          })}
+          {STATUS_ORDER.filter((status) => MAIN_STATUSES.includes(status) || shownCount(status) > 0 || statusFilter.includes(status)).map(
+            (status) => {
+              const active = statusFilter.includes(status);
+              const meta = STATUSES[status];
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatusFilter((current) => (active ? current.filter((s) => s !== status) : [...current, status]))}
+                  className={chipClass(active)}
+                >
+                  <meta.icon className={cx('size-3.5', meta.className)} aria-hidden="true" />
+                  {meta.label}
+                  <span className="text-subtle tabular-nums">{shownCount(status)}</span>
+                </button>
+              );
+            },
+          )}
           {open.accepted > 0 && <span className="text-xs text-muted">Geaccepteerd: {open.accepted}</span>}
           {frameworks.length > 0 && (
             <div role="radiogroup" aria-label="Filter op framework" className={cx(segmentedClass, 'h-7')}>
@@ -794,6 +846,14 @@ function FindingRow({
           )}
           {finding.impact && <p className="text-fg-3">{finding.impact}</p>}
           {finding.detail && <p className="text-fg-2">{finding.detail}</p>}
+          {finding.evidence && (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-fg-3">
+              <dt className="text-subtle">Gemeten</dt>
+              <dd className="font-mono text-meta break-words">{finding.evidence.observed}</dd>
+              <dt className="text-subtle">Verwacht</dt>
+              <dd className="font-mono text-meta break-words">{finding.evidence.expected}</dd>
+            </dl>
+          )}
           {finding.exception && <p className="text-fg-3">Reden van de uitzondering: {finding.exception.reason}</p>}
           {finding.recommendation && (finding.status === 'Fail' || finding.status === 'Warning') && (
             <p className="text-fg-3">

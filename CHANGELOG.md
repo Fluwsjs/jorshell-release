@@ -3,6 +3,25 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.36.0
+
+- Het assessment zegt nu eerlijk wat het kon beoordelen. Een controle die niet kon, krijgt de reden als
+  status: **Geen licentie**, **Geen recht**, **Overgeslagen** (Exchange niet verbonden) of **Fout**.
+  **Niet van toepassing** betekent voortaan echt niet van toepassing, bijvoorbeeld geen apparaten.
+  De score verandert niet: deze controles telden al niet mee.
+- Nieuw: de **dekking**. Bij de score staat "Dekking x%", per categorie zie je wat niet is beoordeeld en
+  waarom. Het rapport (PDF en HTML) heeft een hoofdstuk **Dekking en beperkingen**, met ontbrekende
+  licenties en of Exchange verbonden was; de Excel heeft een zevende tabblad **Dekking**.
+- Bij een aantal controles staat nu wat er **gemeten** is en wat er **verwacht** werd.
+- Elk assessment legt vast welke gegevens het heeft opgehaald en met welke uitkomst (`snapshots` in de
+  datamap). Dat is het begin van opnieuw beoordelen zonder tenant.
+- Opgelost: de controle op break-glass-accounts herkent nu ook een gesynchroniseerd noodaccount dat
+  direct Global Administrator is.
+- **Let op:** assessments worden nu 12 maanden bewaard. Bij de eerste start van deze versie verdwijnen
+  oudere assessments, behalve het nieuwste volledige assessment per tenant. Wil je ze houden, zet dan
+  `"retention": { "assessmentMonths": 0 }` in `config/jorshell.json` vóór je bijwerkt. Per tenant kan
+  het ook, met `retentionMonths` in het tenantprofiel.
+
 ## 0.35.0
 
 - Zes nieuwe tools in de Toolbox:

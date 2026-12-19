@@ -132,5 +132,8 @@ function Test-JorTenantProfile {
         if ($tenantProfile.notes -and $tenantProfile.notes.Length -gt 500) {
             & $problem 'notes' 'Notities mogen maximaal 500 tekens zijn.'
         }
+        if ($null -ne $tenantProfile.retentionMonths -and ($tenantProfile.retentionMonths -isnot [int] -or $tenantProfile.retentionMonths -lt 0 -or $tenantProfile.retentionMonths -gt 120)) {
+            & $problem 'retentionMonths' 'Bewaartermijn van assessments: 0 (nooit opruimen) tot en met 120 maanden, of leeg voor de standaard.'
+        }
     }
 }

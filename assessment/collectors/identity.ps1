@@ -79,6 +79,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-04' -Title 'Aantal Global Admini
     @{
         Status          = $status
         Detail          = $detail
+        Evidence        = @{ observed = "$count Global Administrator(s)"; expected = "$($settings.globalAdminMin) tot $($settings.globalAdminMax)" }
         AffectedObjects = @($globals | ForEach-Object { '{0} ({1}){2}' -f $_.DisplayName, $_.UserPrincipalName, $(if ($_.Eligible -contains $globalName) { ', in aanmerking' } else { '' }) })
     }
 }
@@ -122,7 +123,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-07' -Title 'Inactieve gebruikers
     -Recommendation 'Schakel inactieve accounts uit en verwijder ze na controle; ontneem ze licenties. Overweeg toegangsbeoordelingen voor accounts zonder eigenaar.' `
     -Reference 'https://learn.microsoft.com/entra/identity/monitoring-health/howto-manage-inactive-user-accounts' -ScriptBlock {
     $data = Get-AssessmentUser
-    if (-not $data.HasSignIn) { return @{ Status = 'NotApplicable'; Detail = 'Aanmeldgegevens zijn niet leesbaar (Entra ID P1 en het recht AuditLog.Read.All zijn nodig).' } }
+    if (-not $data.HasSignIn) { return @{ Status = $data.SignInStatus; Detail = 'Aanmeldgegevens zijn niet leesbaar (Entra ID P1 en het recht AuditLog.Read.All zijn nodig).' } }
     $limit = $now.AddDays(-[int]$settings.inactiveDays)
     $inactive = @($data.Users | Where-Object {
             $_.accountEnabled -and $_.userType -ne 'Guest' -and (ConvertTo-AssessmentDate $_.createdDateTime) -lt $limit -and
@@ -151,7 +152,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-09' -Title 'Inactieve gastgebrui
     -Recommendation 'Verwijder gasten die de tenant niet meer gebruiken, of laat eigenaren ze periodiek beoordelen met toegangsbeoordelingen.' `
     -Reference 'https://learn.microsoft.com/entra/id-governance/access-reviews-external-users' -ScriptBlock {
     $data = Get-AssessmentUser
-    if (-not $data.HasSignIn) { return @{ Status = 'NotApplicable'; Detail = 'Aanmeldgegevens zijn niet leesbaar (Entra ID P1 en het recht AuditLog.Read.All zijn nodig).' } }
+    if (-not $data.HasSignIn) { return @{ Status = $data.SignInStatus; Detail = 'Aanmeldgegevens zijn niet leesbaar (Entra ID P1 en het recht AuditLog.Read.All zijn nodig).' } }
     $limit = $now.AddDays(-[int]$settings.guestInactiveDays)
     $inactive = @($data.Users | Where-Object {
             $_.userType -eq 'Guest' -and $_.accountEnabled -and (ConvertTo-AssessmentDate $_.createdDateTime) -lt $limit -and -not ((Get-AssessmentLastSignIn $_) -gt $limit)
@@ -220,11 +221,13 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-11' -Title 'Gebruikers mogen ten
     -Effort QuickWin -Impact 'Gebruikers kunnen eigen tenants maken waar bedrijfsgegevens buiten het zicht van IT terechtkomen.' `
     -Recommendation 'Zet "Beperk niet-beheerders in het maken van tenants" aan in de gebruikersinstellingen van Entra ID.' `
     -Reference 'https://learn.microsoft.com/entra/fundamentals/users-default-permissions' -ScriptBlock {
-    if ((Get-AuthorizationPolicy).defaultUserRolePermissions.allowedToCreateTenants) {
-        @{ Status = 'Fail'; Detail = 'Iedere gebruiker mag een nieuwe tenant maken.' }
+    $allowed = [bool](Get-AuthorizationPolicy).defaultUserRolePermissions.allowedToCreateTenants
+    $evidence = @{ observed = "allowedToCreateTenants = $($allowed.ToString().ToLowerInvariant())"; expected = 'allowedToCreateTenants = false' }
+    if ($allowed) {
+        @{ Status = 'Fail'; Detail = 'Iedere gebruiker mag een nieuwe tenant maken.'; Evidence = $evidence }
     }
     else {
-        @{ Status = 'Pass'; Detail = 'Alleen beheerders mogen tenants maken.' }
+        @{ Status = 'Pass'; Detail = 'Alleen beheerders mogen tenants maken.'; Evidence = $evidence }
     }
 }
 
@@ -233,10 +236,11 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-12' -Title 'Wie gasten mag uitno
     -Recommendation 'Laat alleen beheerders en gebruikers met de rol Guest Inviter gasten uitnodigen (instellingen voor externe samenwerking).' `
     -Reference 'https://learn.microsoft.com/entra/external-id/external-collaboration-settings-configure' -ScriptBlock {
     $from = [string](Get-AuthorizationPolicy).allowInvitesFrom
+    $evidence = @{ observed = "allowInvitesFrom = $from"; expected = 'allowInvitesFrom = adminsAndGuestInviters of none' }
     switch ($from) {
-        'everyone' { @{ Status = 'Fail'; Detail = 'Iedereen, ook gasten, mag gasten uitnodigen.' } }
-        'adminsGuestInvitersAndAllMembers' { @{ Status = 'Warning'; Detail = 'Alle leden mogen gasten uitnodigen.' } }
-        default { @{ Status = 'Pass'; Detail = "Gasten uitnodigen is beperkt ($from)." } }
+        'everyone' { @{ Status = 'Fail'; Detail = 'Iedereen, ook gasten, mag gasten uitnodigen.'; Evidence = $evidence } }
+        'adminsGuestInvitersAndAllMembers' { @{ Status = 'Warning'; Detail = 'Alle leden mogen gasten uitnodigen.'; Evidence = $evidence } }
+        default { @{ Status = 'Pass'; Detail = "Gasten uitnodigen is beperkt ($from)."; Evidence = $evidence } }
     }
 }
 
@@ -246,12 +250,13 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-13' -Title 'Rechten van gasten i
     -Reference 'https://learn.microsoft.com/entra/identity/users/users-restrict-guest-permissions' -ScriptBlock {
     $restricted = '2af84b1e-32c8-42b7-82bc-daa82404023b'
     $role = [string](Get-AuthorizationPolicy).guestUserRoleId
+    $evidence = @{ observed = "guestUserRoleId = $role"; expected = "guestUserRoleId = $restricted (meest beperkt)" }
     if ($role -eq $restricted) {
-        @{ Status = 'Pass'; Detail = 'Gasten hebben de meest beperkte toegang tot de directory.' }
+        @{ Status = 'Pass'; Detail = 'Gasten hebben de meest beperkte toegang tot de directory.'; Evidence = $evidence }
     }
     else {
         $label = switch ($role) { 'a0b1b346-4d3e-4e8b-98f8-753987be4970' { 'dezelfde toegang als leden' } '10dae51f-b6af-4016-8d66-8c2a99b929b3' { 'beperkte toegang (standaard)' } default { "rol $role" } }
-        @{ Status = 'Warning'; Detail = "Gasten hebben $label tot de directory, niet de meest beperkte." }
+        @{ Status = 'Warning'; Detail = "Gasten hebben $label tot de directory, niet de meest beperkte."; Evidence = $evidence }
     }
 }
 
@@ -323,6 +328,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-18' -Title 'Wachtwoorden verlope
     @{
         Status          = if ($expiring.Count -gt 0) { 'Warning' } else { 'Pass' }
         Detail          = '{0} van de {1} beheerde domein(en) laten wachtwoorden periodiek verlopen.' -f $expiring.Count, $domains.Count
+        Evidence        = @{ observed = '{0} domein(en) met passwordValidityPeriodInDays ingesteld' -f $expiring.Count; expected = 'Geen verloop (passwordValidityPeriodInDays leeg of 2147483647)' }
         AffectedObjects = @($expiring | ForEach-Object { '{0}: na {1} dagen' -f $_.id, $_.passwordValidityPeriodInDays })
     }
 }
@@ -331,10 +337,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'ID-19' -Title 'Beheerders gesynchro
     -Effort ShortTerm -Tags 'SCuBA:MS.AAD.7.3v1' -Impact 'Wie de lokale Active Directory overneemt, krijgt via een gesynchroniseerd beheerdersaccount ook de cloud in handen.' `
     -Recommendation 'Geef beheerrollen alleen aan aparte cloud-only accounts, niet aan accounts die uit de lokale Active Directory komen.' `
     -Reference 'https://learn.microsoft.com/entra/architecture/protect-m365-from-on-premises-attacks' -ScriptBlock {
-    # $expand=principal does not return onPremisesSyncEnabled, so read it from the user list.
-    $users = @{}
-    foreach ($user in @((Get-AssessmentUser).Users)) { $users[[string]$user.id] = $user }
-    $synced = @((Get-AssessmentAdmin).Users | Where-Object { $_.Synced -or ($users[[string]$_.Id] -and $users[[string]$_.Id].onPremisesSyncEnabled) })
+    $synced = @((Get-AssessmentAdmin).Users | Where-Object { $_.Synced })
     @{
         Status          = if ($synced.Count -gt 0) { 'Fail' } else { 'Pass' }
         Detail          = '{0} beheerder(s) met een account dat uit de lokale Active Directory wordt gesynchroniseerd.' -f $synced.Count

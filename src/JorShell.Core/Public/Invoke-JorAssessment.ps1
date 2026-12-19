@@ -17,6 +17,8 @@
         - rapport.html, one self-contained file;
         - rapport.xlsx, one sheet per category;
         - summary.json, for the list in the web app.
+        The manifest of the data it read goes to data/<tenant>/snapshots/<id>/snapshot.json
+        (docs/adr/0008-snapshot-opslag.md); with keepRawData (config/assessment.json) also the data.
         -OutputPath puts a copy of the three reports in another folder as well.
     .PARAMETER Tenant
         Id of the tenant profile (headless).
@@ -102,6 +104,7 @@
         Category   = $null
         Findings   = [System.Collections.Generic.List[object]]::new()
         Cache      = @{}
+        Datasets   = [System.Collections.Generic.List[object]]::new()
     }
     $assessment.Features = Get-JorAssessmentFeature -Assessment $assessment
     $known = @($assessment.Features.Keys | Where-Object { $null -ne $assessment.Features[$_] })
@@ -148,6 +151,7 @@
     # Exceptions as a snapshot of this run, on the local date it started.
     Resolve-JorAssessmentExceptionFinding -Findings $findings -Exceptions (Read-JorAssessmentException -Tenant $tenantProfile.id) -RunDate $started.ToLocalTime().Date
     $summary = Measure-JorAssessmentScore -Findings $findings
+    $coverage = Measure-JorAssessmentCoverage -Findings $findings
     $partial = $keys.Count -lt $script:JorAssessmentCategories.Count
     $history = @(Get-JorAssessment -Tenant $tenantProfile.id)
     $previous = $history | Select-Object -First 1
@@ -156,6 +160,8 @@
         if ($full) { Compare-JorAssessmentFinding -Current $findings -Previous $full }
     }
 
+    $finished = [datetime]::UtcNow
+    $null = Save-JorAssessmentSnapshot -Assessment $assessment -Scope $keys -StartedAt $started -FinishedAt $finished -Version $config.Version
     $account = if ($context.Account) { [string]$context.Account } elseif ($context.AppId) { "app $($context.AppId) (JorShell-Reader)" } else { $null }
     $record = [ordered]@{
         schema     = 1
@@ -168,7 +174,7 @@
             primaryDomain = $tenantProfile.primaryDomain
         }
         startedAt  = $started.ToString('o')
-        finishedAt = [datetime]::UtcNow.ToString('o')
+        finishedAt = $finished.ToString('o')
         durationMs = $stopwatch.ElapsedMilliseconds
         user       = $identity.User
         computer   = $identity.Computer
@@ -180,6 +186,8 @@
         exchange   = [bool]$context.Services.Contains('Exchange')
         settings   = $assessment.Settings
         summary    = $summary
+        coverage   = $coverage
+        snapshotId = $id
         frameworks = @(Measure-JorFrameworkScore -Findings $findings)
         trend      = @(Get-JorAssessmentTrend -History $history -Id $id -StartedAt $started.ToString('o') -Score $summary.score -Partial $partial)
         comparison = $comparison
@@ -188,8 +196,9 @@
     $folder = Save-JorAssessment -Record $record
 
     $counts = $summary.counts
-    Write-JorLog -Message ('Score {0}: {1} niet in orde, {2} aandachtspunt(en), {3} in orde, {4} niet van toepassing, {5} fout(en).' -f `
-        $(if ($null -ne $summary.score) { "$($summary.score)%" } else { 'onbekend' }), $counts.Fail, $counts.Warning, $counts.Pass, $counts.NotApplicable, $counts.Error)
+    Write-JorLog -Message ('Score {0}: {1} niet in orde, {2} aandachtspunt(en), {3} in orde, {4} niet van toepassing, {5} fout(en). Dekking {6}.' -f `
+        $(if ($null -ne $summary.score) { "$($summary.score)%" } else { 'onbekend' }), $counts.Fail, $counts.Warning, $counts.Pass, $counts.NotApplicable, $counts.Error,
+        $(if ($coverage -and $null -ne $coverage.percent) { "$($coverage.percent)%" } else { 'onbekend' }))
     if ($comparison) {
         Write-JorLog -Message ('Sinds {0}: {1} nieuw, {2} opgelost, {3} ongewijzigd.' -f $comparison.previousId, @($comparison.new).Count, @($comparison.resolved).Count, @($comparison.unchanged).Count)
     }

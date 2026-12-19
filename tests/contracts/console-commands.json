@@ -7,6 +7,7 @@
     "JorContext": "System.Object (verplicht)"
   },
   "JorShell.Core\\Clear-JorRunHistory": {
+    "AssessmentMonths": "System.Int32",
     "OffboardingDays": "System.Int32",
     "RunDays": "System.Int32",
     "Tenant": "System.String"
@@ -279,6 +280,7 @@
     "Category": "System.String (verplicht)",
     "Detail": "System.String",
     "Effort": "System.String",
+    "Evidence": "System.Collections.IDictionary",
     "Id": "System.String (verplicht)",
     "Impact": "System.String",
     "Recommendation": "System.String",

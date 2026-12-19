@@ -97,6 +97,7 @@
           "isHybrid": "boolean",
           "notes": "null",
           "primaryDomain": "string",
+          "retentionMonths": "null",
           "session": "null",
           "signInAccount": "null",
           "tenantId": "string"
@@ -205,6 +206,7 @@
               "note?": "string",
               "notes?": "null",
               "primaryDomain?": "string",
+              "retentionMonths?": "null",
               "runId?": "string",
               "signInAccount?": "null",
               "SleepSeconds?": "number",
@@ -427,6 +429,7 @@
             "isHybrid": "boolean",
             "notes": "null",
             "primaryDomain": "string",
+            "retentionMonths": "null",
             "session": "null",
             "signInAccount": "null",
             "tenantId": "string"
@@ -1704,6 +1707,7 @@
           "isHybrid": "boolean",
           "notes": "null",
           "primaryDomain": "string",
+          "retentionMonths": "null",
           "session": "null",
           "signInAccount": "null",
           "tenantId": "string"
@@ -2304,6 +2308,7 @@
           "isHybrid": "boolean",
           "notes": "null",
           "primaryDomain": "string",
+          "retentionMonths": "null",
           "session": "null",
           "signInAccount": "null",
           "tenantId": "string"

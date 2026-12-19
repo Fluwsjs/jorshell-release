@@ -99,3 +99,13 @@ describe('exception dialog', () => {
     expect(initialExceptionForm(undefined, '2027-06-19')).toEqual({ severity: '', accept: false, until: '2027-06-19', reason: '' });
   });
 });
+
+describe('coverageGaps', () => {
+  it('names the reasons with their counts, and nothing for an old assessment', async () => {
+    const { coverageGaps } = await import('../components/AssessmentView');
+    expect(coverageGaps({ NotLicensed: 2, PermissionDenied: 1, Skipped: 0, Unsupported: 0, Error: 0 })).toBe(
+      '2 geen licentie, 1 geen recht',
+    );
+    expect(coverageGaps(undefined)).toBe('');
+  });
+});

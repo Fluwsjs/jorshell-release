@@ -77,7 +77,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'LIC-03' -Title 'Licenties van gebru
     -Recommendation 'Ga na of deze gebruikers hun licentie nog nodig hebben; haal hem anders weg of schakel het account uit.' `
     -Reference 'https://learn.microsoft.com/entra/identity/monitoring-health/howto-manage-inactive-user-accounts' -ScriptBlock {
     $data = Get-AssessmentUser
-    if (-not $data.HasSignIn) { return @{ Status = 'NotApplicable'; Detail = 'Aanmeldgegevens zijn niet leesbaar (Entra ID P1 en het recht AuditLog.Read.All zijn nodig).' } }
+    if (-not $data.HasSignIn) { return @{ Status = $data.SignInStatus; Detail = 'Aanmeldgegevens zijn niet leesbaar (Entra ID P1 en het recht AuditLog.Read.All zijn nodig).' } }
     $limit = $now.AddDays(-[int]$settings.inactiveDays)
     $idle = @($data.Users | Where-Object {
             $_.accountEnabled -and @($_.assignedLicenses | Where-Object { $_ }).Count -gt 0 -and (ConvertTo-AssessmentDate $_.createdDateTime) -lt $limit -and -not ((Get-AssessmentLastSignIn $_) -gt $limit)

@@ -5,7 +5,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0, 0.33.0 (Assessment fase 2 en 3) 0.34.0 (ochtendcheck) en 0.35.0 (Toolbox 2.2).
+- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0, 0.33.0 (Assessment fase 2 en 3) 0.34.0 (ochtendcheck), 0.35.0 (Toolbox 2.2) en 0.36.0 (nulmeting fase 1).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -16,6 +16,23 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
+
+## Nulmeting fase 1 (0.36.0): af, lokaal gecommit, wacht op akkoord voor de push
+
+- Plan: [NULMETING_FASE_1_PLAN.md](NULMETING_FASE_1_PLAN.md). ADR 0008 (snapshot-opslag) en 0009 (statusmodel).
+- Tien statussen; `coverage` in `assessment.json`, hoofdstuk "Dekking en beperkingen" (PDF/HTML), Excel-tab
+  Dekking (7 tabbladen), dekkingsregel in het scherm; `evidence` voor ID-04, 11, 12, 13, 18, EXO-15, 16, CA-13;
+  `snapshots/<id>/snapshot.json` met datasets (ruw alleen met `keepRawData`); bewaartermijn 12 maanden
+  (`retention.assessmentMonths`, `retentionMonths` per tenant); ID-06-fix in `Get-AssessmentAdmin`.
+- **Let op bij de release:** bij de eerste start verdwijnen assessments ouder dan 12 maanden (behalve het
+  nieuwste volledige per tenant). Staat in de CHANGELOG.
+- **Niet getest:** een echte tenant (alles tegen de nep-tenant van de tests). `Partial` en `Unsupported`
+  worden nog nergens gezet (gereserveerd voor fase 2). Dataset-`count` telt objecten op het hoogste niveau.
+- **Opstarttijd** (3×, mediaan, server / UI): koud 19,84 / 20,62 s, warm 19,30 / 20,03 s; binnen de spreiding van
+  0.34.0 en 0.35.0. Collectors en rapporten laden niet bij het starten.
+- **Getest:** 767 Pester-tests en PSScriptAnalyzer (`Invoke-JorQualityCheck.ps1`), lint, typecheck, Vitest, e2e (12),
+  rollback naar 0.26; het scherm is met een 0.36-assessment bekeken in de browser.
+- **Volgende:** fase 2 (collectorlaag, genormaliseerde datasets, hervatten).
 
 ## Toolbox levering 2.2 (0.35.0): af, lokaal gecommit
 

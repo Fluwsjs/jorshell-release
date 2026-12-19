@@ -39,10 +39,12 @@ function Get-JorConfig {
         server    = @{
             port = 8765
         }
-        # Days before Clear-JorRunHistory removes runs and logs, and offboarding snapshots (0 = never).
+        # Days before Clear-JorRunHistory removes runs and logs, and offboarding snapshots; months for
+        # assessments and their snapshots (0 = never).
         retention = @{
-            runDays         = 90
-            offboardingDays = 365
+            runDays          = 90
+            offboardingDays  = 365
+            assessmentMonths = 12
         }
         # Release channel of the updater (docs/adr/0001-releasekanalen.md).
         updates   = @{
@@ -77,6 +79,10 @@ function Get-JorConfig {
             throw "Ongeldige waarde retention.$key '$($settings.retention[$key])' in '$settingsFile'. Gebruik 0 (nooit opruimen) tot en met 3650 dagen."
         }
         $retention[$key] = $days
+    }
+    $months = 0
+    if (-not [int]::TryParse([string]$settings.retention['assessmentMonths'], [ref]$months) -or $months -lt 0 -or $months -gt 120) {
+        throw "Ongeldige waarde retention.assessmentMonths '$($settings.retention['assessmentMonths'])' in '$settingsFile'. Gebruik 0 (nooit opruimen) tot en met 120 maanden."
     }
 
     $channel = if ($settings.updates -is [System.Collections.IDictionary]) { [string]$settings.updates['channel'] } else { '' }
@@ -118,6 +124,7 @@ function Get-JorConfig {
         Retention   = [pscustomobject]@{
             RunDays         = $retention.runDays
             OffboardingDays = $retention.offboardingDays
+            AssessmentMonths = $months
         }
         Updates     = [pscustomobject]@{
             Channel = $channel

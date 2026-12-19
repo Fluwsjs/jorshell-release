@@ -4,16 +4,18 @@ function Invoke-JorCheck {
         Runs one check of the tenant assessment and records its finding.
     .DESCRIPTION
         For collectors (assessment/collectors). The script block reads what it needs and returns
-        a hashtable with Status (Pass, Fail, Warning, NotApplicable) and optionally Detail,
-        Recommendation, AffectedObjects and Severity (to override the default).
+        a hashtable with Status (Pass, Fail, Warning, NotApplicable, NotLicensed, PermissionDenied)
+        and optionally Detail, Recommendation, AffectedObjects, Severity (to override the default)
+        and Evidence (@{ observed = '...'; expected = '...' }).
 
         Invoke-JorCheck takes care of the rest:
-        - a check whose licence (-Requires) the tenant lacks gets NotApplicable with an
+        - a check whose licence (-Requires) the tenant lacks gets NotLicensed with an
           explanation, without running;
         - a check that needs Exchange Online (-Service Exchange) without a connection gets
-          NotApplicable;
-        - an error in the script block becomes Error, or NotApplicable when Graph says a
-          licence is missing. One failing check never stops the assessment.
+          Skipped;
+        - an error in the script block becomes NotLicensed when Graph says a licence is missing,
+          PermissionDenied when a permission or role is missing, and Error otherwise. One failing
+          check never stops the assessment.
         The finding is added to the assessment; nothing is returned.
     .PARAMETER Assessment
         The assessment the collector received (-Assessment).
@@ -116,11 +118,11 @@ function Invoke-JorCheck {
     $serviceMissing = @($Service | Where-Object { -not $Assessment.Context.Services.Contains($_) })
     if ($missing.Count -gt 0) {
         $labels = ($missing | ForEach-Object { (Get-JorAssessmentFeatureLabel -Name $_) }) -join ' en '
-        $finding.Status = 'NotApplicable'
+        $finding.Status = 'NotLicensed'
         $finding.Detail = "Vereist $labels; deze tenant heeft die licentie niet."
     }
     elseif ($serviceMissing.Count -gt 0) {
-        $finding.Status = 'NotApplicable'
+        $finding.Status = 'Skipped'
         $finding.Detail = 'Exchange Online was niet verbonden tijdens dit assessment. Meld je aan met Exchange Online en draai het opnieuw.'
     }
     else {
@@ -130,7 +132,7 @@ function Invoke-JorCheck {
             if (-not $result -or -not $result.Contains('Status')) {
                 throw "controle $Id gaf geen Status terug."
             }
-            foreach ($key in 'Status', 'Detail', 'Recommendation', 'AffectedObjects', 'Severity') {
+            foreach ($key in 'Status', 'Detail', 'Recommendation', 'AffectedObjects', 'Severity', 'Evidence') {
                 if ($result.Contains($key) -and $null -ne $result[$key]) {
                     $finding[$key] = $result[$key]
                 }
@@ -141,6 +143,7 @@ function Invoke-JorCheck {
             $finding.Status = $resolved.Status
             $finding.Detail = $resolved.Detail
             $finding.Remove('AffectedObjects')
+            $finding.Remove('Evidence')
             $level = if ($resolved.Status -eq 'Error') { 'Warn' } else { 'Info' }
             Write-JorLog -Level $level -Message "Controle ${Id}: $($resolved.Detail)"
         }

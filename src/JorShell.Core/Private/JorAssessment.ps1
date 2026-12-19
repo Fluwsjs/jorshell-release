@@ -12,7 +12,11 @@ $script:JorAssessmentCategories = [ordered]@{
     'other'              = @{ Label = 'Overig'; Prefix = 'OTH' }
 }
 $script:JorFindingSeverities = @('Critical', 'High', 'Medium', 'Low', 'Info')
-$script:JorFindingStatuses = @('Pass', 'Fail', 'Warning', 'NotApplicable', 'Error')
+# Statuses of a finding (docs/adr/0009-statusmodel.md). Pass, Fail and Warning count in the score, Partial counts
+# as Warning (reserved, not set yet); the rest do not count. Old assessments only have the first five.
+$script:JorFindingStatuses = @('Pass', 'Fail', 'Warning', 'Partial', 'NotApplicable', 'NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error')
+# Statuses that mean the check could not judge the tenant: a gap in the coverage.
+$script:JorNotAssessedStatuses = @('NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error')
 # Weight of a check in the score. Info checks inform and do not count.
 $script:JorSeverityWeight = @{ Critical = 10; High = 5; Medium = 3; Low = 1; Info = 0 }
 # Dutch names of the effort of a finding; the frontend has its own copy.
@@ -74,6 +78,8 @@ function Get-JorAssessmentSetting {
         )
         # Objects listed per finding; the count is always complete.
         maxAffectedObjects    = 500
+        # Debug: also store the data of every dataset in the snapshot folder (<dataset>.json).
+        keepRawData           = $false
     }
     $file = Join-Path (Get-JorConfig).ConfigPath 'assessment.json'
     if (Test-Path -LiteralPath $file) {
@@ -137,8 +143,8 @@ function Get-JorAssessmentFeature {
 function Resolve-JorCheckError {
     <#
     .SYNOPSIS
-        Status and Dutch text for an error inside a check: a missing licence is NotApplicable,
-        anything else is Error.
+        Status and Dutch text for an error inside a check: a missing licence is NotLicensed, a
+        missing permission or role PermissionDenied, anything else Error.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -150,10 +156,10 @@ function Resolve-JorCheckError {
 
     $kind = Get-JorCheckErrorKind -Message $Message
     if ($kind -eq 'NotLicensed') {
-        return @{ Status = 'NotApplicable'; Detail = "Vereist een licentie die deze tenant niet heeft. ($Message)" }
+        return @{ Status = 'NotLicensed'; Detail = "Vereist een licentie die deze tenant niet heeft. ($Message)" }
     }
     if ($kind -eq 'NoAccess') {
-        return @{ Status = 'Error'; Detail = "Geen toegang tot deze gegevens: het account of de Reader-app mist een recht of rol. ($Message)" }
+        return @{ Status = 'PermissionDenied'; Detail = "Geen toegang tot deze gegevens: het account of de Reader-app mist een recht of rol. ($Message)" }
     }
     @{ Status = 'Error'; Detail = "De controle kon niet worden uitgevoerd: $Message" }
 }
@@ -164,7 +170,7 @@ function Measure-JorAssessmentScore {
         Score (0-100) per category and in total, plus counts per status.
     .DESCRIPTION
         A check weighs by severity (Critical 10, High 5, Medium 3, Low 1, Info 0). Pass counts
-        fully, Warning half, Fail not. NotApplicable and Error do not count, and neither does an
+        fully, Warning and Partial half, Fail not. The other statuses do not count, and neither does an
         accepted risk that has not expired. A category without checks that count has no score
         ($null). Counts stay per status; accepted and acceptedByStatus count the accepted risks.
     #>
@@ -185,7 +191,7 @@ function Measure-JorAssessmentScore {
             $weight = $script:JorSeverityWeight[[string]$finding.severity]
             switch ([string]$finding.status) {
                 'Pass' { $total += $weight; $earned += $weight }
-                'Warning' { $total += $weight; $earned += $weight / 2 }
+                { $_ -in 'Warning', 'Partial' } { $total += $weight; $earned += $weight / 2 }
                 'Fail' { $total += $weight }
             }
         }
@@ -218,6 +224,48 @@ function Measure-JorAssessmentScore {
         }
         categories       = $categories.ToArray()
     }
+}
+
+function Measure-JorAssessmentCoverage {
+    <#
+    .SYNOPSIS
+        Which part of the checks judged the tenant, per category and in total.
+    .DESCRIPTION
+        assessed = Pass + Fail + Warning + Partial + NotApplicable (a deliberate verdict);
+        percent = assessed / total, rounded down. notAssessed counts the gaps per reason:
+        NotLicensed, PermissionDenied, Skipped, Unsupported and Error. $null without findings.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [object[]]
+        $Findings
+    )
+
+    $measure = {
+        param($Items)
+        $gaps = [ordered]@{}
+        foreach ($status in $script:JorNotAssessedStatuses) { $gaps[$status] = @($Items | Where-Object { $_.status -eq $status }).Count }
+        $total = @($Items).Count
+        $assessed = @($Items | Where-Object { $_.status -notin $script:JorNotAssessedStatuses }).Count
+        [ordered]@{ total = $total; assessed = $assessed; percent = $(if ($total -gt 0) { [int][Math]::Floor(100 * $assessed / $total) } else { $null }); notAssessed = $gaps }
+    }
+    if (@($Findings).Count -eq 0) { return $null }
+    $categories = [System.Collections.Generic.List[object]]::new()
+    foreach ($key in $script:JorAssessmentCategories.Keys) {
+        $label = $script:JorAssessmentCategories[$key].Label
+        $items = @($Findings | Where-Object { $_.category -eq $label })
+        if ($items.Count -eq 0) { continue }
+        $entry = [ordered]@{ key = $key; name = $label }
+        $measured = & $measure $items
+        foreach ($name in $measured.Keys) { $entry[$name] = $measured[$name] }
+        $categories.Add($entry)
+    }
+    $result = & $measure $Findings
+    $result['categories'] = $categories.ToArray()
+    $result
 }
 
 function Test-JorFindingAccepted {
@@ -254,7 +302,7 @@ function Measure-JorFrameworkScore {
 
     foreach ($framework in @(@{ Key = 'CIS'; Label = 'CIS Microsoft 365 v7.0.0' }, @{ Key = 'SCuBA'; Label = 'CISA SCuBA' })) {
         $counted = @($Findings | Where-Object {
-                $_.status -in 'Pass', 'Warning', 'Fail' -and -not (Test-JorFindingAccepted -Finding $_) -and
+                $_.status -in 'Pass', 'Warning', 'Partial', 'Fail' -and -not (Test-JorFindingAccepted -Finding $_) -and
                 @(@(Get-JorMemberValue -InputObject $_ -Name 'tags') | Where-Object { ([string]$_).StartsWith("$($framework.Key):") }).Count -gt 0
             })
         if ($counted.Count -eq 0) { continue }
@@ -322,9 +370,9 @@ function Compare-JorAssessmentFinding {
     .SYNOPSIS
         New, resolved and unchanged findings compared with an earlier assessment.
     .DESCRIPTION
-        A finding is open when its status is Fail or Warning. New: open now, not open before.
+        A finding is open when its status is Fail, Warning or Partial. New: open now, not open before.
         Resolved: open before, Pass now. Unchanged: open in both. Checks that only ran in one
-        of the two, or are NotApplicable or Error now, are left out.
+        of the two, or did not judge the tenant now (NotApplicable, Error and the like), are left out.
     #>
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
@@ -338,7 +386,7 @@ function Compare-JorAssessmentFinding {
         $Previous
     )
 
-    $open = @('Fail', 'Warning')
+    $open = @('Fail', 'Warning', 'Partial')
     $before = @{}
     foreach ($finding in @($Previous.findings)) { $before[[string]$finding.id] = $finding }
     $entry = {
@@ -467,6 +515,65 @@ function Save-JorAssessment {
     }
     catch {
         Write-JorLog -Level Warn -Message "$($_.Exception.Message) HTML en Excel zijn wel gemaakt."
+    }
+    $folder
+}
+
+function Save-JorAssessmentSnapshot {
+    <#
+    .SYNOPSIS
+        Writes the snapshot manifest of an assessment to data/<tenant>/snapshots/<id>/snapshot.json:
+        what was read, with which result (docs/adr/0008-snapshot-opslag.md). With keepRawData the
+        data of every dataset that was read as well (<dataset>.json). Returns the folder.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Writes JorShell data files only; the assessment itself reads.')]
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        $Assessment,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]]
+        $Scope,
+
+        [Parameter(Mandatory)]
+        [datetime]
+        $StartedAt,
+
+        [Parameter(Mandatory)]
+        [datetime]
+        $FinishedAt,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Version
+    )
+
+    $folder = Get-JorTenantDataPath -Tenant $Assessment.Tenant.id -ChildPath (Join-Path 'snapshots' $Assessment.Id) -Create
+    $manifest = [ordered]@{
+        schemaVersion   = 1
+        snapshotId      = $Assessment.Id
+        tenantId        = $Assessment.Tenant.id
+        tenantGuid      = $Assessment.Tenant.tenantId
+        startedAt       = $StartedAt.ToString('o')
+        finishedAt      = $FinishedAt.ToString('o')
+        jorshellVersion = $Version
+        scope           = @($Scope)
+        services        = @($Assessment.Context.Services.Keys | ForEach-Object { [string]$_ })
+        licences        = $Assessment.Features
+        rawData         = [bool]$Assessment.Settings.keepRawData
+        datasets        = @($Assessment.Datasets)
+    }
+    Write-JorJsonFile -Path (Join-Path $folder 'snapshot.json') -Value $manifest -Depth 10
+    if ($Assessment.Settings.keepRawData) {
+        foreach ($name in @($Assessment.Cache.Keys)) {
+            $entry = $Assessment.Cache[$name]
+            if ($entry.Error) { continue }
+            $file = ($name -replace '[^A-Za-z0-9_-]', '_') + '.json'
+            Write-JorJsonFile -Path (Join-Path $folder $file) -Value @($entry.Value) -Depth 20
+        }
     }
     $folder
 }

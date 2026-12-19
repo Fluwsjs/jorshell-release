@@ -57,7 +57,7 @@ AfterAll {
 Describe 'HTML report' {
     It 'has the chapters in order, the CSP and escaped names' {
         $html = Get-TestHtml
-        $order = @('Beveiligingsassessment Microsoft 365', 'Managementsamenvatting', 'Actieplan', '<h2>Bevindingen', 'Geaccepteerde risico', 'Vergelijking met het vorige assessment', 'Bijlage: getroffen objecten')
+        $order = @('Beveiligingsassessment Microsoft 365', 'Managementsamenvatting', 'Actieplan', '<h2>Bevindingen', 'Geaccepteerde risico', 'Vergelijking met het vorige assessment', 'Dekking en beperkingen', 'Bijlage: getroffen objecten')
         $positions = @($order | ForEach-Object { $html.IndexOf($_) })
         $positions | Should -Not -Contain -1
         ($positions | Sort-Object) | Should -Be $positions
@@ -67,6 +67,8 @@ Describe 'HTML report' {
         $html | Should -Match 'Waarom dit ertoe doet:</strong> Een aanvaller komt zo binnen.'
         $html | Should -Match 'CISA SCuBA'
         $html | Should -Match '<details class="finding"'
+        # A record from before 0.36: no coverage, said so honestly.
+        $html | Should -Match 'die de dekking nog niet vastlegde'
     }
 
     It 'has no script in the print version, with page numbers and the client name escaped in the CSS' {
@@ -94,13 +96,15 @@ Describe 'HTML report' {
 }
 
 Describe 'Excel report' {
-    It 'always has the six sheets, also without a previous assessment or exceptions, keeps = as text and has a chart' {
+    It 'always has the seven sheets, also without a previous assessment or exceptions, keeps = as text and has a chart' {
         $record = Get-TestRecord
         $record['comparison'] = $null
         $bytes = InModuleScope JorShell.Core -Parameters @{ R = $record; C = $context } { param($R, $C) ConvertTo-JorAssessmentExcel -Record $R -Context $C }
         $package = Open-TestWorkbook $bytes
         try {
-            @($package.Workbook.Worksheets | ForEach-Object Name) | Should -Be @('Samenvatting', 'Actieplan', 'Bevindingen', 'Getroffen objecten', 'Vergelijking', 'Uitzonderingen')
+            @($package.Workbook.Worksheets | ForEach-Object Name) | Should -Be @('Samenvatting', 'Actieplan', 'Bevindingen', 'Getroffen objecten', 'Vergelijking', 'Uitzonderingen', 'Dekking')
+            # A record from before 0.36 has no coverage.
+            $package.Workbook.Worksheets['Dekking'].Cells[2, 1].Value | Should -BeLike 'Dekking niet vastgelegd*'
             $package.Workbook.Worksheets['Vergelijking'].Cells[2, 1].Value | Should -Be 'Geen vorig assessment'
             $package.Workbook.Worksheets['Uitzonderingen'].Cells[2, 1].Value | Should -Be 'Geen uitzonderingen'
             $findings = $package.Workbook.Worksheets['Bevindingen']

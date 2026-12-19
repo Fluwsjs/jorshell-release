@@ -368,11 +368,13 @@ Invoke-JorCheck -Assessment $Assessment -Id 'EXO-15' -Title 'Unified audit log' 
     -Effort QuickWin -Tags 'SCuBA:MS.SECURITYSUITE.5.1v1' -Impact 'Zonder auditlog is na een incident niet na te gaan wat een aanvaller heeft gedaan.' `
     -Recommendation 'Zet de auditlog aan in Microsoft Purview (Audit, "Start recording user and admin activity").' `
     -Reference 'https://learn.microsoft.com/purview/audit-log-enable-disable' -ScriptBlock {
-    if ((Get-AdminAuditLogConfig -ErrorAction Stop).UnifiedAuditLogIngestionEnabled) {
-        @{ Status = 'Pass'; Detail = 'De unified audit log staat aan.' }
+    $enabled = [bool](Get-AdminAuditLogConfig -ErrorAction Stop).UnifiedAuditLogIngestionEnabled
+    $evidence = @{ observed = "UnifiedAuditLogIngestionEnabled = $enabled"; expected = 'UnifiedAuditLogIngestionEnabled = True' }
+    if ($enabled) {
+        @{ Status = 'Pass'; Detail = 'De unified audit log staat aan.'; Evidence = $evidence }
     }
     else {
-        @{ Status = 'Fail'; Detail = 'De unified audit log staat uit: activiteiten van gebruikers en beheerders worden niet vastgelegd.' }
+        @{ Status = 'Fail'; Detail = 'De unified audit log staat uit: activiteiten van gebruikers en beheerders worden niet vastgelegd.'; Evidence = $evidence }
     }
 }
 
@@ -380,10 +382,12 @@ Invoke-JorCheck -Assessment $Assessment -Id 'EXO-16' -Title 'SMTP AUTH uit op or
     -Effort ShortTerm -Tags 'SCuBA:MS.EXO.5.1v1' -Impact 'SMTP AUTH werkt zonder MFA en wordt misbruikt om met gestolen wachtwoorden mail te versturen.' `
     -Recommendation 'Zet SMTP AUTH uit voor de organisatie (Set-TransportConfig -SmtpClientAuthenticationDisabled $true) en sta het alleen per mailbox toe waar een printer of applicatie het nodig heeft.' `
     -Reference 'https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission' -ScriptBlock {
-    if ((Get-TransportConfig -ErrorAction Stop).SmtpClientAuthenticationDisabled) {
-        @{ Status = 'Pass'; Detail = 'SMTP AUTH staat uit voor de organisatie.' }
+    $disabled = [bool](Get-TransportConfig -ErrorAction Stop).SmtpClientAuthenticationDisabled
+    $evidence = @{ observed = "SmtpClientAuthenticationDisabled = $disabled"; expected = 'SmtpClientAuthenticationDisabled = True' }
+    if ($disabled) {
+        @{ Status = 'Pass'; Detail = 'SMTP AUTH staat uit voor de organisatie.'; Evidence = $evidence }
     }
     else {
-        @{ Status = 'Fail'; Detail = 'SMTP AUTH staat aan voor de organisatie.' }
+        @{ Status = 'Fail'; Detail = 'SMTP AUTH staat aan voor de organisatie.'; Evidence = $evidence }
     }
 }

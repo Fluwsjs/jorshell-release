@@ -109,7 +109,13 @@ Describe 'Clear-JorRunHistory' {
         foreach ($snapshot in ($now.AddDays(-400).ToLocalTime().ToString('yyyy-MM-dd_HHmmss') + '-piet'), ($now.AddDays(-100).ToLocalTime().ToString('yyyy-MM-dd_HHmmss') + '-kees')) {
             $null = New-Item -ItemType Directory -Path (Join-Path $env:JORSHELL_DATA_PATH 'contoso' 'offboarding' $snapshot) -Force
         }
-        $null = New-Item -ItemType Directory -Path (Join-Path $env:JORSHELL_DATA_PATH 'contoso' 'assessments' '2024-01-01_100000') -Force
+        # Assessments: two old complete ones (the newest of them stays), an old partial one and a recent one.
+        foreach ($item in @(@('2024-01-01_100000', $false), @('2024-06-01_100000', $false), @('2024-07-01_100000', $true), @($now.AddDays(-30).ToLocalTime().ToString('yyyy-MM-dd_HHmmss'), $true))) {
+            $folder = Join-Path $env:JORSHELL_DATA_PATH 'contoso' 'assessments' $item[0]
+            $null = New-Item -ItemType Directory -Path $folder -Force
+            @{ id = $item[0]; partial = $item[1] } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'summary.json')
+            $null = New-Item -ItemType Directory -Path (Join-Path $env:JORSHELL_DATA_PATH 'contoso' 'snapshots' $item[0]) -Force
+        }
         $null = New-Item -ItemType Directory -Path (Join-Path $env:JORSHELL_DATA_PATH 'logs') -Force
         foreach ($day in -200, -5) {
             Set-Content -LiteralPath (Join-Path $env:JORSHELL_DATA_PATH 'logs' "jorshell-$($now.AddDays($day).ToString('yyyy-MM-dd')).jsonl") -Value '{}'
@@ -126,7 +132,15 @@ Describe 'Clear-JorRunHistory' {
         Join-Path $data 'contoso' 'runs' '20250102-100000-cccccc' | Should -Exist -Because 'a running run is never removed'
         Join-Path $data 'contoso' 'runs' '20250103-100000-dddddd' | Should -Exist -Because 'a run with an active marker is never removed'
         @(Get-ChildItem (Join-Path $data 'contoso' 'offboarding')).Name | Should -Match '-kees$'
-        Join-Path $data 'contoso' 'assessments' '2024-01-01_100000' | Should -Exist
+        @($removed | Where-Object Kind -EQ 'Assessment' | ForEach-Object Name) | Should -Be @('2024-01-01_100000', '2024-07-01_100000')
+        Join-Path $data 'contoso' 'assessments' '2024-01-01_100000' | Should -Not -Exist
+        Join-Path $data 'contoso' 'snapshots' '2024-01-01_100000' | Should -Not -Exist
+        Join-Path $data 'contoso' 'assessments' '2024-06-01_100000' | Should -Exist -Because 'the newest complete assessment is always kept'
+        Join-Path $data 'contoso' 'snapshots' '2024-06-01_100000' | Should -Exist
+        @(Get-ChildItem (Join-Path $data 'contoso' 'assessments')).Count | Should -Be 2
+        $assessmentAudit = @(Get-AuditRecord | Where-Object action -EQ 'jorshell.retention.assessment')
+        $assessmentAudit.Count | Should -Be 2
+        $assessmentAudit[0].detail | Should -BeLike 'Assessment 2024-01-01_100000 van 2024-01-01 opgeruimd (bewaartermijn 12 maanden)*'
         $audit = @(Get-AuditRecord | Where-Object action -EQ 'jorshell.retention.cleanup')
         @($audit.tenant | Sort-Object) | Should -Be @('contoso', 'fabrikam')
         ($audit | Where-Object tenant -EQ 'contoso').detail | Should -Be 'Opgeruimd: 1 run(s) en 1 offboardingsnapshot(s).'
@@ -134,7 +148,7 @@ Describe 'Clear-JorRunHistory' {
 
     It 'removes nothing with -WhatIf or with 0 days' {
         @(Clear-JorRunHistory -WhatIf) | Should -BeNullOrEmpty
-        @(Clear-JorRunHistory -RunDays 0 -OffboardingDays 0 -Confirm:$false) | Should -BeNullOrEmpty
+        @(Clear-JorRunHistory -RunDays 0 -OffboardingDays 0 -AssessmentMonths 0 -Confirm:$false) | Should -BeNullOrEmpty
         Join-Path $env:JORSHELL_DATA_PATH 'contoso' 'runs' '20250101-100000-aaaaaa' | Should -Exist
         Get-AuditRecord | Should -BeNullOrEmpty
     }
@@ -147,14 +161,38 @@ Describe 'Clear-JorRunHistory' {
             $removed = @(Clear-JorRunHistory -Tenant fabrikam -Confirm:$false)
             $removed | Should -BeNullOrEmpty -Because 'the fabrikam run is 120 days old'
             $removed = @(Clear-JorRunHistory -Tenant contoso -Confirm:$false)
-            @($removed.Kind | Select-Object -Unique) | Should -Be @('Run', 'Offboarding') -Because 'logs are only cleaned without -Tenant'
+            @($removed.Kind | Select-Object -Unique) | Should -Be @('Run', 'Offboarding', 'Assessment') -Because 'logs are only cleaned without -Tenant'
         }
         finally {
             Remove-Item -LiteralPath (Join-Path $env:JORSHELL_CONFIG_PATH 'jorshell.json')
         }
     }
 
+    It 'follows retentionMonths of the tenant profile and retention.assessmentMonths' {
+        Mock Get-JorTenant -ModuleName JorShell.Core { [pscustomobject]@{ id = 'contoso'; retentionMonths = 0 } }
+        @(Clear-JorRunHistory -Tenant contoso -Confirm:$false | Where-Object Kind -EQ 'Assessment') | Should -BeNullOrEmpty -Because 'retentionMonths 0 keeps everything'
+        Mock Get-JorTenant -ModuleName JorShell.Core { [pscustomobject]@{ id = 'contoso'; retentionMonths = $null } }
+        Set-Content -LiteralPath (Join-Path $env:JORSHELL_CONFIG_PATH 'jorshell.json') -Value '{ "retention": { "assessmentMonths": 120 } }'
+        try {
+            (Get-JorConfig).Retention.AssessmentMonths | Should -Be 120
+            @(Clear-JorRunHistory -Tenant contoso -Confirm:$false | Where-Object Kind -EQ 'Assessment') | Should -BeNullOrEmpty
+        }
+        finally {
+            Remove-Item -LiteralPath (Join-Path $env:JORSHELL_CONFIG_PATH 'jorshell.json')
+        }
+        @(Clear-JorRunHistory -Tenant contoso -AssessmentMonths 12 -WhatIf) | Should -BeNullOrEmpty
+        Join-Path $env:JORSHELL_DATA_PATH 'contoso' 'assessments' '2024-01-01_100000' | Should -Exist
+        (Test-JorTenantProfile -InputObject @{ id = 'contoso'; retentionMonths = 200 }).Field | Should -Contain 'retentionMonths'
+    }
+
     It 'refuses a wrong retention value' {
+        Set-Content -LiteralPath (Join-Path $env:JORSHELL_CONFIG_PATH 'jorshell.json') -Value '{ "retention": { "assessmentMonths": 121 } }'
+        try {
+            { Get-JorConfig } | Should -Throw '*retention.assessmentMonths*'
+        }
+        finally {
+            Remove-Item -LiteralPath (Join-Path $env:JORSHELL_CONFIG_PATH 'jorshell.json')
+        }
         Set-Content -LiteralPath (Join-Path $env:JORSHELL_CONFIG_PATH 'jorshell.json') -Value '{ "retention": { "runDays": -1 } }'
         try {
             { Get-JorConfig } | Should -Throw '*retention.runDays*'

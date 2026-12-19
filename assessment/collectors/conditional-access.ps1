@@ -405,8 +405,9 @@ Invoke-JorCheck -Assessment $Assessment -Id 'CA-13' -Title 'Device code flow blo
             @(([string]$_.conditions.authenticationFlows.transferMethods) -split ',') -contains 'deviceCodeFlow' -and
             @($_.grantControls.builtInControls) -contains 'block'
         })
-    if ($blocking.Count -gt 0) { @{ Status = 'Pass'; Detail = "Geblokkeerd door: $(@($blocking.displayName) -join ', ')."; AffectedObjects = @($blocking | ForEach-Object { Format-CaPolicy $_ }) } }
-    else { @{ Status = 'Fail'; Detail = 'Geen actief beleid blokkeert de device code flow.' } }
+    $evidence = @{ observed = "$($blocking.Count) actief beleid blokkeert deviceCodeFlow"; expected = 'Minstens 1 actief beleid met transferMethods deviceCodeFlow en Block' }
+    if ($blocking.Count -gt 0) { @{ Status = 'Pass'; Detail = "Geblokkeerd door: $(@($blocking.displayName) -join ', ')."; Evidence = $evidence; AffectedObjects = @($blocking | ForEach-Object { Format-CaPolicy $_ }) } }
+    else { @{ Status = 'Fail'; Detail = 'Geen actief beleid blokkeert de device code flow.'; Evidence = $evidence } }
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'CA-14' -Title 'MFA voor Azure-beheer' -Severity High -Requires EntraP1 `

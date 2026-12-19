@@ -161,6 +161,8 @@ export interface TenantProfile {
   exchangeHybrid: boolean;
   exchangeServer: string | null;
   notes: string | null;
+  /** Months to keep assessments; null = the default of config/jorshell.json (from 0.36). */
+  retentionMonths?: number | null;
 }
 
 /** Details of a tenant read after signing in, before it has a profile (see Find-JorTenant). */
@@ -491,7 +493,12 @@ export type View =
   | { kind: 'cases' };
 
 export type FindingSeverity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Info';
-export type FindingStatus = 'Pass' | 'Fail' | 'Warning' | 'NotApplicable' | 'Error';
+/** Statuses of a finding (docs/adr/0009-statusmodel.md); assessments before 0.36 only have Pass, Fail, Warning, NotApplicable and Error. */
+export type FindingStatus =
+  'Pass' | 'Fail' | 'Warning' | 'Partial' | 'NotApplicable' | 'NotLicensed' | 'PermissionDenied' | 'Skipped' | 'Unsupported' | 'Error';
+
+/** Statuses for which a check could not judge the tenant. */
+export type NotAssessedStatus = 'NotLicensed' | 'PermissionDenied' | 'Skipped' | 'Unsupported' | 'Error';
 
 /** One check of the tenant assessment. */
 export interface Finding {
@@ -515,6 +522,8 @@ export interface Finding {
   defaultSeverity?: FindingSeverity | null;
   /** An accepted risk, as it was when the assessment ran. */
   exception?: FindingException | null;
+  /** What was measured and what was expected (from 0.36, for some checks). */
+  evidence?: { observed: string; expected: string } | null;
 }
 
 export type FindingEffort = 'QuickWin' | 'ShortTerm' | 'Project';
@@ -556,7 +565,22 @@ export interface TrendPoint {
   score: number | null;
 }
 
-export type FindingCounts = Record<FindingStatus, number>;
+/** Counts per status; assessments before 0.36 lack the new statuses. */
+export type FindingCounts = Partial<Record<FindingStatus, number>> &
+  Record<'Pass' | 'Fail' | 'Warning' | 'NotApplicable' | 'Error', number>;
+
+export interface CoverageCount {
+  total: number;
+  assessed: number;
+  /** assessed / total, rounded down; null without checks. */
+  percent: number | null;
+  notAssessed: Record<NotAssessedStatus, number>;
+}
+
+/** Which part of the checks judged the tenant (from 0.36). */
+export interface AssessmentCoverage extends CoverageCount {
+  categories: (CoverageCount & { key: string; name: string })[];
+}
 
 export interface CategoryScore {
   key: string;
@@ -652,6 +676,10 @@ export interface Assessment {
   findings: Finding[];
   frameworks?: FrameworkScore[];
   trend?: TrendPoint[];
+  /** From 0.36; null or absent for older assessments. */
+  coverage?: AssessmentCoverage | null;
+  /** The snapshot of this assessment (data/<tenant>/snapshots/<id>), from 0.36. */
+  snapshotId?: string;
 }
 
 export type AssessmentReportFormat = 'pdf' | 'html' | 'xlsx' | 'json';

@@ -25,7 +25,8 @@ BeforeAll {
     $env:JORSHELL_ACTIONS_PATH = $environment.ActionsPath
     @{ server = @{ port = 8765 }; updates = @{ channel = 'beta' }; features = @{ toolbox = $true } } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $environment.ConfigPath 'jorshell.json')
     $null = Invoke-JorAction -Tenant 'contoso-test' -Action 'test.demo.rows' -Parameters @{ Count = 2 }
-    # An assessment with the fields of Assessment 2.0, and an exceptions file (0.26 must leave it alone).
+    # An assessment with the fields of Assessment 2.0 and of 0.36 (statuses, coverage, evidence, snapshot), and an
+    # exceptions file (0.26 must leave it alone).
     $null = Set-JorAssessmentException -Tenant 'contoso-test' -CheckId 'CA-03' -Severity Low -Reason 'Rollbacktest' -Confirm:$false
     InModuleScope JorShell.Core {
         $record = Get-Content -LiteralPath (Join-Path (Get-JorAssessmentFolder -Tenant 'contoso-test') '2026-12-13_154453' 'assessment.json') -Raw | ConvertFrom-Json -AsHashtable
@@ -34,11 +35,17 @@ BeforeAll {
         $record['trend'] = @([ordered]@{ id = '2026-12-19_100000'; startedAt = '2026-12-19T09:00:00Z'; score = 70 })
         $record['summary']['accepted'] = 1
         $record['summary']['acceptedByStatus'] = [ordered]@{ Fail = 1; Warning = 0 }
+        $record['coverage'] = Measure-JorAssessmentCoverage -Findings @($record['findings'] | ForEach-Object { [pscustomobject]$_ })
+        $record['snapshotId'] = '2026-12-19_100000'
+        $record['findings'][0]['status'] = 'NotLicensed'
+        foreach ($status in $script:JorFindingStatuses) { if (-not $record['summary']['counts'].Contains($status)) { $record['summary']['counts'][$status] = 0 } }
         foreach ($finding in $record['findings']) {
             $finding['tags'] = @('SCuBA:MS.AAD.1.1v1'); $finding['effort'] = 'QuickWin'; $finding['impact'] = 'Test.'
             $finding['defaultSeverity'] = 'High'; $finding['exception'] = [ordered]@{ reason = 'r'; until = '2027-01-31'; expired = $false }
+            $finding['evidence'] = [ordered]@{ observed = 'a'; expected = 'b' }
         }
         $null = Save-JorAssessment -Record $record
+        Write-JorJsonFile -Path (Join-Path (Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath 'snapshots/2026-12-19_100000' -Create) 'snapshot.json') -Value ([ordered]@{ schemaVersion = 1; snapshotId = '2026-12-19_100000'; datasets = @() })
     }
     $exceptions = [System.IO.File]::ReadAllBytes((Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath 'assessment-exceptions.json'))
 

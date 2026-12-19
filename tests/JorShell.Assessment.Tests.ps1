@@ -193,14 +193,14 @@ Describe 'Invoke-JorAssessment' {
             'ID-02'  = 'Fail'           # Anna is Global Admin without MFA
             'ID-03'  = 'Warning'
             'ID-04'  = 'Pass'           # 2 Global Admins
-            'ID-05'  = 'NotApplicable'  # no Entra ID P2
+            'ID-05'  = 'NotLicensed'    # no Entra ID P2
             'ID-06'  = 'Pass'           # break-glass found
             'ID-07'  = 'Warning'        # Oud never signed in
             'ID-10'  = 'Pass'
             'CA-02'  = 'Pass'
             'CA-03'  = 'Warning'        # report-only
             'CA-04'  = 'Pass'           # all users covers admins
-            'CA-05'  = 'NotApplicable'
+            'CA-05'  = 'NotLicensed'
             'CA-06'  = 'Warning'
             'APP-01' = 'Warning'
             'APP-02' = 'Warning'
@@ -208,7 +208,7 @@ Describe 'Invoke-JorAssessment' {
             'APP-04' = 'Fail'
             'LIC-01' = 'Warning'
             'LIC-02' = 'Warning'
-            'EXO-01' = 'NotApplicable'  # Exchange not connected
+            'EXO-01' = 'Skipped'        # Exchange not connected
             'EXO-05' = 'Pass'           # SPF via DNS needs no Exchange
             'EXO-07' = 'Fail'           # no DMARC
             'INT-01' = 'Fail'
@@ -234,6 +234,102 @@ Describe 'Invoke-JorAssessment' {
         (Get-TestFinding $assessment 'INT-02').affectedObjects.Count | Should -Be 2
     }
 
+    It 'keeps the score of 0.35.0: the new statuses do not change what counts' {
+        # Scores of this fake tenant measured with 0.35.0 (before the status model of 0.36.0).
+        $golden = { param($Assessment) "$($Assessment.summary.score)|$(@($Assessment.summary.categories | ForEach-Object { "$($_.key)=$($_.score)" }) -join ',')" }
+        & $golden (Invoke-TestAssessment) | Should -Be '51|identity=48,conditional-access=74,apps=38,licenses=50,exchange=62,intune=31,sharepoint=57,other=0'
+        & $golden (Invoke-TestAssessment -Exchange) | Should -Be '52|identity=48,conditional-access=74,apps=38,licenses=50,exchange=58,intune=31,sharepoint=57,other=0'
+        $script:tenant.Skus = @([pscustomobject]@{ skuId = 's2'; skuPartNumber = 'O365_BUSINESS_ESSENTIALS'; capabilityStatus = 'Enabled'; consumedUnits = 1; prepaidUnits = [pscustomobject]@{ enabled = 1 }; servicePlans = @() })
+        $assessment = Invoke-TestAssessment
+        & $golden $assessment | Should -Be '45|identity=43,conditional-access=,apps=38,licenses=62,exchange=62,intune=,sharepoint=57,other=0'
+        # The old telling: every new status back to NotApplicable or Error gives the same score.
+        InModuleScope JorShell.Core -Parameters @{ Findings = @($assessment.findings) } {
+            param($Findings)
+            $old = @($Findings | ForEach-Object {
+                    $item = $_.PSObject.Copy()
+                    $item.status = switch ($_.status) { { $_ -in 'NotLicensed', 'Skipped', 'Unsupported' } { 'NotApplicable' } 'PermissionDenied' { 'Error' } default { $_ } }
+                    $item
+                })
+            $before = Measure-JorAssessmentScore -Findings $old
+            $after = Measure-JorAssessmentScore -Findings $Findings
+            $after.score | Should -Be $before.score
+            @($after.categories.score) | Should -Be @($before.categories.score)
+        }
+    }
+
+    It 'records the coverage per category and in total' {
+        $assessment = Invoke-TestAssessment
+        $coverage = $assessment.coverage
+        $all = @($assessment.findings)
+        $gaps = @($all | Where-Object { $_.status -in 'NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error' })
+        $coverage.total | Should -Be $all.Count
+        $coverage.assessed | Should -Be ($all.Count - $gaps.Count)
+        $coverage.percent | Should -Be ([Math]::Floor(100 * $coverage.assessed / $coverage.total))
+        $coverage.notAssessed.Skipped | Should -Be @($all | Where-Object status -EQ 'Skipped').Count
+        $exchange = $coverage.categories | Where-Object key -EQ 'exchange'
+        $exoAll = @($all | Where-Object category -EQ 'Exchange')
+        $exchange.total | Should -Be $exoAll.Count
+        $exchange.notAssessed.Skipped | Should -Be @($exoAll | Where-Object status -EQ 'Skipped').Count
+        $exchange.notAssessed.Skipped | Should -BeGreaterThan 0
+        $exchange.assessed + $exchange.notAssessed.Skipped + $exchange.notAssessed.NotLicensed + $exchange.notAssessed.PermissionDenied + $exchange.notAssessed.Error | Should -Be $exchange.total
+        ($assessment.summary.counts.PSObject.Properties.Name) | Should -Be @('Pass', 'Fail', 'Warning', 'Partial', 'NotApplicable', 'NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported', 'Error')
+    }
+
+    It 'writes the snapshot manifest, and the raw datasets only with keepRawData' {
+        $assessment = Invoke-TestAssessment
+        $assessment.snapshotId | Should -Be $assessment.id
+        $folder = Join-Path $env:JORSHELL_DATA_PATH 'contoso-test' 'snapshots' $assessment.id
+        $manifest = Get-Content -LiteralPath (Join-Path $folder 'snapshot.json') -Raw | ConvertFrom-Json
+        $manifest.schemaVersion | Should -Be 1
+        $manifest.snapshotId | Should -Be $assessment.id
+        $manifest.tenantGuid | Should -Be '22222222-2222-2222-2222-222222222222'
+        $manifest.scope | Should -Contain 'identity'
+        $manifest.services | Should -Be @('Graph')
+        $manifest.licences.EntraP1 | Should -BeTrue
+        $users = $manifest.datasets | Where-Object name -EQ 'users'
+        $users.status | Should -Be 'Success'
+        $users.source | Should -Be 'users'
+        $users.durationMs | Should -BeGreaterOrEqual 0
+        @(Get-ChildItem -LiteralPath $folder -File).Name | Should -Be @('snapshot.json')
+
+        Set-Content -Path (Join-Path $env:JORSHELL_CONFIG_PATH 'assessment.json') -Value '{ "keepRawData": true }'
+        try { $raw = Invoke-TestAssessment -Parameters @{ Category = 'apps' } }
+        finally { Remove-Item (Join-Path $env:JORSHELL_CONFIG_PATH 'assessment.json') }
+        $rawFolder = Join-Path $env:JORSHELL_DATA_PATH 'contoso-test' 'snapshots' $raw.id
+        (Get-Content -LiteralPath (Join-Path $rawFolder 'snapshot.json') -Raw | ConvertFrom-Json).rawData | Should -BeTrue
+        Join-Path $rawFolder 'skus.json' | Should -Exist
+    }
+
+    It 'records a failing dataset with its status in the manifest' {
+        Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'identity/conditionalAccess/policies*' } { throw 'Graph-fout 403 op identity/conditionalAccess/policies (Authorization_RequestDenied): Insufficient privileges' }
+        $assessment = Invoke-TestAssessment -Parameters @{ Category = 'conditional-access' }
+        $manifest = Get-Content -LiteralPath (Join-Path $env:JORSHELL_DATA_PATH 'contoso-test' 'snapshots' $assessment.id 'snapshot.json') -Raw | ConvertFrom-Json
+        $policies = $manifest.datasets | Where-Object name -EQ 'ca-policies'
+        $policies.status | Should -Be 'PermissionDenied'
+        $policies.reason | Should -Match 'Insufficient privileges'
+        (Get-TestFinding $assessment 'CA-02').status | Should -Be 'PermissionDenied'
+        $assessment.coverage.notAssessed.PermissionDenied | Should -BeGreaterThan 0
+    }
+
+    It 'gives PermissionDenied when sign-in activity is refused, and evidence for the identity checks' {
+        Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'users?*signInActivity*' } { throw 'Graph-fout 403 op users (Authorization_RequestDenied): Insufficient privileges' }
+        $assessment = Invoke-TestAssessment -Parameters @{ Category = 'identity' }
+        foreach ($id in 'ID-07', 'ID-09') { "${id}: $((Get-TestFinding $assessment $id).status)" | Should -Be "${id}: PermissionDenied" }
+        $evidence = (Get-TestFinding $assessment 'ID-04').evidence
+        $evidence.observed | Should -Be '2 Global Administrator(s)'
+        $evidence.expected | Should -Be '2 tot 4'
+        foreach ($id in 'ID-11', 'ID-12', 'ID-13', 'ID-18') { (Get-TestFinding $assessment $id).evidence.expected | Should -Not -BeNullOrEmpty -Because $id }
+        (Get-TestFinding $assessment 'ID-01').evidence | Should -BeNullOrEmpty
+    }
+
+    It 'recognises a synced break-glass account (ID-06) and a synced admin (ID-19)' {
+        ($script:tenant.Users | Where-Object id -EQ '0b0b0b0b-0000-4000-8000-00000000b0b0') | Add-Member -NotePropertyName onPremisesSyncEnabled -NotePropertyValue $true -Force
+        $assessment = Invoke-TestAssessment -Parameters @{ Category = 'identity' }
+        (Get-TestFinding $assessment 'ID-06').status | Should -Be 'Warning'
+        (Get-TestFinding $assessment 'ID-06').detail | Should -Match 'waarvan 1 gesynchroniseerd'
+        (Get-TestFinding $assessment 'ID-19').status | Should -Be 'Fail'
+    }
+
     It 'reads shared data once per assessment' {
         $null = Invoke-TestAssessment
         Should -Invoke Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'users?*' } -Times 1 -Exactly
@@ -252,7 +348,7 @@ Describe 'Invoke-JorAssessment' {
         $assessment = Invoke-TestAssessment
         foreach ($id in 'ID-01', 'ID-07', 'CA-01', 'CA-02', 'INT-01', 'INT-05') {
             $finding = Get-TestFinding $assessment $id
-            "${id}: $($finding.status)" | Should -Be "${id}: NotApplicable"
+            "${id}: $($finding.status)" | Should -Be "${id}: NotLicensed"
             $finding.detail | Should -Match 'Vereist Microsoft (Entra ID P1|Intune)'
         }
         Should -Invoke Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'identity/conditionalAccess*' } -Times 0 -Exactly
@@ -261,16 +357,16 @@ Describe 'Invoke-JorAssessment' {
         (Get-TestFinding $assessment 'ID-10').status | Should -Be 'Fail'
     }
 
-    It 'turns errors into Error or NotApplicable findings and goes on' {
+    It 'turns errors into Error, PermissionDenied or NotLicensed findings and goes on' {
         Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'admin/sharepoint/settings*' } { throw 'Graph-fout 403 op admin/sharepoint/settings (accessDenied): Access denied.' }
         Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'security/secureScores*' } { throw 'Graph-fout 500 op security/secureScores (generalException): kapot' }
         Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'deviceManagement/windowsAutopilot*' } { throw 'Graph-fout 400 op x (BadRequest): Tenant is not licensed for this feature' }
         $assessment = Invoke-TestAssessment
-        (Get-TestFinding $assessment 'SPO-01').status | Should -Be 'Error'
+        (Get-TestFinding $assessment 'SPO-01').status | Should -Be 'PermissionDenied'
         (Get-TestFinding $assessment 'SPO-01').detail | Should -Match '^Geen toegang'
         (Get-TestFinding $assessment 'OTH-01').status | Should -Be 'Error'
         (Get-TestFinding $assessment 'OTH-02').detail | Should -Match 'kapot'
-        (Get-TestFinding $assessment 'INT-04').status | Should -Be 'NotApplicable'
+        (Get-TestFinding $assessment 'INT-04').status | Should -Be 'NotLicensed'
         (Get-TestFinding $assessment 'OTH-03').status | Should -Be 'NotApplicable'
     }
 
@@ -349,17 +445,24 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity L
         $html | Should -Not -Match '<script|<link|src='
         $html | Should -Match 'Managementsamenvatting'
         $html | Should -Match 'id="ID-02"'
+        $html | Should -Match 'Dekking en beperkingen'
+        $html | Should -Match 'Gemeten:</strong> 2 Global Administrator'
+        $html | Should -Match 'Exchange Online:</strong> niet verbonden'
         # Only links to Microsoft documentation.
         @([regex]::Matches($html, 'href="(https?://[^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notlike 'https://learn.microsoft.com/*' }) | Should -BeNullOrEmpty
     }
 
-    It 'writes an Excel workbook with the six sheets of the report' {
+    It 'writes an Excel workbook with the seven sheets of the report' {
         $assessment = Invoke-TestAssessment
         Import-Module ImportExcel
         $sheets = @(Get-ExcelSheetInfo -Path $assessment.files.'rapport.xlsx' | ForEach-Object Name)
-        $sheets | Should -Be @('Samenvatting', 'Actieplan', 'Bevindingen', 'Getroffen objecten', 'Vergelijking', 'Uitzonderingen')
+        $sheets | Should -Be @('Samenvatting', 'Actieplan', 'Bevindingen', 'Getroffen objecten', 'Vergelijking', 'Uitzonderingen', 'Dekking')
         $rows = @(Import-Excel -Path $assessment.files.'rapport.xlsx' -WorksheetName 'Bevindingen')
         ($rows | Where-Object Id -EQ 'ID-02').Status | Should -Be 'Niet in orde'
+        ($rows | Where-Object Id -EQ 'ID-04').Verwacht | Should -Be '2 tot 4'
+        $coverage = @(Import-Excel -Path $assessment.files.'rapport.xlsx' -WorksheetName 'Dekking')
+        ($coverage | Where-Object Categorie -EQ 'Totaal').Beoordeeld | Should -Be $assessment.coverage.assessed
+        ($coverage | Where-Object Controle -Like 'EXO-01 *').'Niet beoordeeld' | Should -BeLike 'Overgeslagen: Exchange Online*'
     }
 
     It 'runs headless through the action, with its sign-in, run record and audit' {
@@ -387,7 +490,10 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity L
 Describe 'Assessment model' {
     It 'creates findings with the fields of the findings model' {
         $finding = New-JorFinding -Id 'ID-99' -Category 'Identiteit' -Title 'Test' -Severity High -Status Fail -Detail 'd' -Recommendation 'r' -AffectedObjects @('a', $null, '', 'b') -Reference 'https://learn.microsoft.com/x'
-        @($finding.PSObject.Properties.Name) | Should -Be @('id', 'category', 'title', 'severity', 'status', 'detail', 'recommendation', 'affectedObjects', 'affectedCount', 'reference', 'tags', 'effort', 'impact')
+        @($finding.PSObject.Properties.Name) | Should -Be @('id', 'category', 'title', 'severity', 'status', 'detail', 'recommendation', 'affectedObjects', 'affectedCount', 'reference', 'tags', 'effort', 'impact', 'evidence')
+        $finding.evidence | Should -BeNullOrEmpty
+        (New-JorFinding -Id 'ID-99' -Category 'c' -Title 't' -Severity Low -Status Pass -Evidence @{ observed = 'a'; expected = 'b' }).evidence.expected | Should -Be 'b'
+        foreach ($status in 'Partial', 'NotLicensed', 'PermissionDenied', 'Skipped', 'Unsupported') { (New-JorFinding -Id 'ID-99' -Category 'c' -Title 't' -Severity Low -Status $status).status | Should -Be $status }
         $finding.affectedObjects | Should -Be @('a', 'b')
         $finding.affectedCount | Should -Be 2
         { New-JorFinding -Id 'x' -Category 'c' -Title 't' -Severity High -Status Fail } | Should -Throw
@@ -416,10 +522,19 @@ Describe 'Assessment model' {
                 [pscustomobject]@{ category = 'Identiteit'; severity = 'Info'; status = 'Fail' }
                 [pscustomobject]@{ category = 'Apps'; severity = 'High'; status = 'NotApplicable' }
                 [pscustomobject]@{ category = 'Apps'; severity = 'High'; status = 'Error' }
+                [pscustomobject]@{ category = 'Apps'; severity = 'High'; status = 'NotLicensed' }
+                [pscustomobject]@{ category = 'Apps'; severity = 'High'; status = 'PermissionDenied' }
             )
             $summary = Measure-JorAssessmentScore -Findings $findings
             # (10 + 0.5) / (10 + 5 + 1) = 65.6%
             $summary.score | Should -Be 66
+            # Partial counts as Warning: half.
+            (Measure-JorAssessmentScore -Findings @([pscustomobject]@{ category = 'Apps'; severity = 'High'; status = 'Partial' })).score | Should -Be 50
+            $coverage = Measure-JorAssessmentCoverage -Findings $findings
+            $coverage.total | Should -Be 8
+            $coverage.assessed | Should -Be 5
+            $coverage.percent | Should -Be 62
+            ($coverage.categories | Where-Object key -EQ 'apps').notAssessed.NotLicensed | Should -Be 1
             $summary.categories[0].name | Should -Be 'Identiteit'
             $summary.categories[1].score | Should -BeNullOrEmpty
             $summary.counts.Fail | Should -Be 2
@@ -557,7 +672,7 @@ Describe 'Assessment 2.0: checks and metadata' {
         $assessment = Invoke-TestAssessment -Exchange
         Assert-TestStatus $assessment @{
             'CA-07' = 'Warning'; 'CA-08' = 'Warning'; 'CA-09' = 'Fail'; 'CA-10' = 'Fail'; 'CA-11' = 'Fail'; 'CA-12' = 'Warning'; 'CA-13' = 'Fail'; 'CA-14' = 'Fail'; 'CA-15' = 'Fail'
-            'EXO-09' = 'Warning'; 'EXO-10' = 'Fail'; 'EXO-11' = 'NotApplicable'; 'EXO-12' = 'NotApplicable'; 'EXO-13' = 'Fail'; 'EXO-14' = 'Warning'; 'EXO-15' = 'Fail'; 'EXO-16' = 'Fail'
+            'EXO-09' = 'Warning'; 'EXO-10' = 'Fail'; 'EXO-11' = 'NotLicensed'; 'EXO-12' = 'NotLicensed'; 'EXO-13' = 'Fail'; 'EXO-14' = 'Warning'; 'EXO-15' = 'Fail'; 'EXO-16' = 'Fail'
             'ID-11' = 'Fail'; 'ID-12' = 'Fail'; 'ID-13' = 'Warning'; 'ID-14' = 'Fail'; 'ID-15' = 'Warning'; 'ID-16' = 'Warning'; 'ID-17' = 'Warning'; 'ID-18' = 'Warning'; 'ID-19' = 'Fail'
             'INT-08' = 'Fail'; 'INT-09' = 'Fail'; 'INT-10' = 'Fail'; 'INT-11' = 'Warning'
         }
