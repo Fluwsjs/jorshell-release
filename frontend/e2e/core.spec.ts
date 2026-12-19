@@ -31,7 +31,8 @@ test('leesactie en export: live log, tabel met 3 rijen, CSV met de juiste inhoud
   await openAction(page, 'Test test.demo.rows');
   await page.getByRole('button', { name: 'Uitvoeren', exact: true }).click();
   const result = page.getByRole('region', { name: 'Resultaat en log' });
-  await expect(result.getByRole('cell', { name: 'Rij 3', exact: true })).toBeVisible();
+  // The run starts its own pwsh process; on a CI runner that alone can take longer than the default 5 s.
+  await expect(result.getByRole('cell', { name: 'Rij 3', exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(result.getByRole('row')).toHaveCount(4);
   await result.getByRole('tab', { name: /^Log/ }).click();
   await expect(result.getByText('Test test.demo.rows voor Contoso (test) (contoso.example).', { exact: true })).toBeVisible();
