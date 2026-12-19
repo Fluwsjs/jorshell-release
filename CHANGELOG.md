@@ -3,6 +3,10 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.36.2
+
+- Het logo heeft geen donker vlak meer om de J. Het ziet er nu ook goed uit in het lichte thema.
+
 ## 0.36.1
 
 - JorShell heeft een nieuw logo. Je ziet het in het laadscherm, de zijbalk, het browsertabblad en in de
