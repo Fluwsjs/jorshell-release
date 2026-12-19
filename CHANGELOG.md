@@ -3,6 +3,18 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.31.1
+
+- Veiliger uitvoeren: een wijziging voert nog strikter alleen uit wat in de preview stond.
+  - Heb je na de preview het tenant-ID of de aanmeldwijze van een tenant aangepast, dan weigert
+    JorShell de uitvoering en vraagt om een nieuwe preview.
+  - Stond een uitvoering zo lang in de wachtrij dat de preview bij de start ouder is dan 30 minuten,
+    dan start hij niet. Je ziet dezelfde melding als bij een verlopen preview.
+  - Kon een run niet worden ingepland (zeldzaam), dan staat hij nu als mislukt in de lijst in plaats
+    van voor altijd "bezig".
+  - Acties en tools kunnen de sessiesleutel van de webapp niet meer lezen.
+- Voor de rest werkt alles zoals voorheen; er verandert niets aan het scherm.
+
 ## 0.31.0
 
 - Het tenant-assessment controleert nu 75 punten in plaats van 45. Er zijn 30 nieuwe controles bij, in

@@ -78,6 +78,10 @@ function Invoke-JorRun {
         if ($CancellationToken.IsCancellationRequested) {
             $status = 'cancelled'
         }
+        elseif ($null -ne $Run.ApprovedChanges -and -not (Test-JorPreviewFresh -FinishedAt (Get-JorMemberValue -InputObject $Run -Name 'PreviewFinishedAt'))) {
+            # The run waited too long in the queue: no process, before any UAC prompt.
+            $errorMessage = Get-JorPreviewExpiredMessage
+        }
         else {
             $elevated = [bool](Get-JorMemberValue -InputObject $Run -Name 'Elevated')
             $child = Invoke-JorChildProcess -Operation 'Invoke-JorActionCore' -UseSession:$Run.UseSession -Elevated:$elevated -TimeoutSeconds ([Math]::Max(60, $Run.TimeoutSeconds)) `

@@ -219,8 +219,8 @@ function Resolve-JorPreviewApproval {
         Checks that an execution may run on the basis of a preview and returns the changes that
         preview planned. Refusals are audited as Blocked and thrown as New-JorRunError.
     .DESCRIPTION
-        The preview must be a successful WhatIf run of the same action in the same tenant, with
-        the same parameters, at most $JorPreviewMaxMinutes minutes old, with at least one planned
+        The preview must be a successful WhatIf run of the same action in the same tenant (tenant
+        GUID and authentication mode unchanged), with the same parameters, at most $JorPreviewMaxMinutes minutes old, with at least one planned
         change and not executed before. With -RequireConfirmation, a destructive action also
         needs the display name of the tenant typed in -Confirmation.
     #>
@@ -244,6 +244,12 @@ function Resolve-JorPreviewApproval {
         [AllowEmptyString()]
         [string]
         $Confirmation,
+
+        # How the execution signs in; it must match the preview's.
+        [Parameter(Mandatory)]
+        [ValidateSet('delegated', 'app', 'none')]
+        [string]
+        $AuthMode,
 
         [switch]
         $RequireConfirmation
@@ -271,6 +277,12 @@ function Resolve-JorPreviewApproval {
     if ($preview['action'] -ne $Action.id -or $preview['whatIf'] -ne $true) {
         throw (& $refuse 'Conflict' "Run $PreviewRunId is geen preview van '$($Action.name)'." 'preview-invalid')
     }
+    # Empty equals empty: _local has tenantId ''. Only a missing key is invalid.
+    $sameTenant = $preview.Contains('tenantGuid') -and
+        [string]::Equals(([string]$preview['tenantGuid']).Trim(), ([string]$TenantProfile.tenantId).Trim(), [System.StringComparison]::OrdinalIgnoreCase)
+    if (-not $sameTenant -or -not $preview.Contains('authMode') -or [string]$preview['authMode'] -ne $AuthMode) {
+        throw (& $refuse 'Conflict' 'Het tenantprofiel is gewijzigd sinds de preview (tenant-ID of aanmeldwijze). Maak een nieuwe preview.' 'preview-invalid')
+    }
     if ($preview['status'] -ne 'success') {
         $message = if ($preview['status'] -eq 'running') { 'De preview loopt nog; wacht tot hij klaar is.' } else { 'De preview is niet geslaagd. Maak een nieuwe preview.' }
         throw (& $refuse 'Conflict' $message 'preview-invalid')
@@ -278,9 +290,8 @@ function Resolve-JorPreviewApproval {
     if ($preview['parametersHash'] -ne (Get-JorParameterHash -Values $Values)) {
         throw (& $refuse 'Conflict' 'De parameters wijken af van de preview. Maak een nieuwe preview met deze parameters.' 'preview-invalid')
     }
-    $finished = [datetime]::Parse([string]$preview['finishedAt'], [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
-    if (([datetime]::UtcNow - $finished).TotalMinutes -gt $script:JorPreviewMaxMinutes) {
-        throw (& $refuse 'Conflict' "De preview is ouder dan $($script:JorPreviewMaxMinutes) minuten. Maak een nieuwe preview: de tenant kan intussen veranderd zijn." 'preview-expired')
+    if (-not (Test-JorPreviewFresh -FinishedAt $preview['finishedAt'])) {
+        throw (& $refuse 'Conflict' (Get-JorPreviewExpiredMessage) 'preview-expired')
     }
     $executed = Join-Path $folder 'executed.json'
     if (Test-Path -LiteralPath $executed) {
@@ -305,7 +316,64 @@ function Resolve-JorPreviewApproval {
         }
     }
 
-    [pscustomobject]@{ PreviewRunId = $PreviewRunId; Folder = $folder; Approved = $approved.ToArray() }
+    [pscustomobject]@{
+        PreviewRunId      = $PreviewRunId
+        Folder            = $folder
+        Approved          = $approved.ToArray()
+        PreviewFinishedAt = ConvertTo-JorPreviewTime -Value $preview['finishedAt']
+    }
+}
+
+function ConvertTo-JorPreviewTime {
+    <#
+    .SYNOPSIS
+        The finish time of a preview in UTC, or $null when it is missing or unreadable.
+    #>
+    [CmdletBinding()]
+    [OutputType([datetime])]
+    param(
+        [AllowNull()]
+        [object]
+        $Value
+    )
+
+    if ($Value -is [datetime]) { return $Value.ToUniversalTime() }
+    $parsed = [datetime]::MinValue
+    if ([datetime]::TryParse([string]$Value, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$parsed)) {
+        return $parsed.ToUniversalTime()
+    }
+    $null
+}
+
+function Test-JorPreviewFresh {
+    <#
+    .SYNOPSIS
+        Whether a preview that finished at -FinishedAt is at most $JorPreviewMaxMinutes old.
+        Never throws: a missing or unreadable time counts as expired.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [AllowNull()]
+        [object]
+        $FinishedAt
+    )
+
+    $finished = ConvertTo-JorPreviewTime -Value $FinishedAt
+    if ($null -eq $finished) { return $false }
+    ([datetime]::UtcNow - $finished).TotalMinutes -le $script:JorPreviewMaxMinutes
+}
+
+function Get-JorPreviewExpiredMessage {
+    <#
+    .SYNOPSIS
+        The Dutch message for an expired preview, the same at approval and at the start of the run.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    "De preview is ouder dan $($script:JorPreviewMaxMinutes) minuten. Maak een nieuwe preview: de tenant kan intussen veranderd zijn."
 }
 
 function Lock-JorPreview {

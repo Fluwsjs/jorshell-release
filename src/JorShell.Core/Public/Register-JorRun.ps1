@@ -117,7 +117,7 @@ function Register-JorRun {
     $runId = $null
     if ($isExecution) {
         $approval = Resolve-JorPreviewApproval -TenantProfile $tenantProfile -Action $manifest -Values $request.Values -PreviewRunId $PreviewRunId `
-            -Confirmation $Confirmation -RequireConfirmation
+            -Confirmation $Confirmation -AuthMode $authMode -RequireConfirmation
         $runId = New-JorRunId
         Lock-JorPreview -Folder $approval.Folder -RunId $runId
     }
@@ -136,6 +136,8 @@ function Register-JorRun {
         Preview         = [bool]($changes -and $Preview)
         # The changes the execution may perform (the preview's planned changes).
         ApprovedChanges = if ($approval) { $approval.Approved } else { $null }
+        # Checked again just before the run process starts (a run can wait in the queue).
+        PreviewFinishedAt = if ($approval) { $approval.PreviewFinishedAt } else { $null }
         UseSession      = $useSession
         TimeoutSeconds  = [int]$manifest.timeoutMinutes * 60
         # A tool with admin rights: the execution through UAC, the preview without (docs/adr/0005-elevation.md).

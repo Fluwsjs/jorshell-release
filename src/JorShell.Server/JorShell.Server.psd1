@@ -19,6 +19,7 @@
         'Find-JorFreePort'
         'Invoke-JorApiHandler'
         'Invoke-JorRunWorker'
+        'Start-JorRunTask'
         'Get-JorRunStreamSnapshot'
         'Open-JorAppWindow'
     )

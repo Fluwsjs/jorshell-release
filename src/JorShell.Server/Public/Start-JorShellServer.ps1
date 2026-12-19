@@ -241,16 +241,7 @@ function Start-JorShellServer {
             }
             Add-PodeRoute -Method Post -Path '/api/tenants/:id/runs' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name RunStart -Id $WebEvent.Parameters['id'] -Body $WebEvent.Data
-                if ($result.StatusCode -eq 202) {
-                    $runId = [string]$result.Body.run.runId
-                    try {
-                        $null = Invoke-PodeTask -Name 'JorRun' -ArgumentList @{ RunId = $runId }
-                    }
-                    catch {
-                        Write-JorLog -Level Error -Message "Run $runId kon niet worden ingepland: $($_.Exception.Message)"
-                        $result = [pscustomobject]@{ StatusCode = 500; Body = @{ error = 'De run kon niet worden gestart. Herstart JorShell.' } }
-                    }
-                }
+                $result = Start-JorRunTask -Result $result
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
             Add-PodeRoute -Method Get -Path '/api/tenants/:id/runs/:runId' -ScriptBlock {
@@ -439,16 +430,7 @@ function Start-JorShellServer {
             }
             Add-PodeRoute -Method Post -Path '/api/tools/runs' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name ToolRunStart -Body $WebEvent.Data
-                if ($result.StatusCode -eq 202) {
-                    $runId = [string]$result.Body.run.runId
-                    try {
-                        $null = Invoke-PodeTask -Name 'JorRun' -ArgumentList @{ RunId = $runId }
-                    }
-                    catch {
-                        Write-JorLog -Level Error -Message "Run $runId kon niet worden ingepland: $($_.Exception.Message)"
-                        $result = [pscustomobject]@{ StatusCode = 500; Body = @{ error = 'De run kon niet worden gestart. Herstart JorShell.' } }
-                    }
-                }
+                $result = Start-JorRunTask -Result $result
                 Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
             }
             Add-PodeRoute -Method Get -Path '/api/tools/runs/:runId' -ScriptBlock {

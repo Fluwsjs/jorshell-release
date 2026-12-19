@@ -70,11 +70,17 @@ function Invoke-JorAction {
         throw (New-JorRunError -Kind Invalid -Message '-PreviewRunId hoort alleen bij het uitvoeren van een wijzigende actie, zonder -WhatIf.')
     }
 
+    # The approval compares it with the preview's authentication mode.
+    $authMode = 'none'
+    if (@($manifest.services).Count -gt 0) {
+        $authMode = if ($tenantProfile.authMode -eq 'delegated') { 'delegated' } else { 'app' }
+    }
+
     $approval = $null
     $runId = $null
     if ($changes -and -not $isPreview) {
         if ($PreviewRunId) {
-            $approval = Resolve-JorPreviewApproval -TenantProfile $tenantProfile -Action $manifest -Values $request.Values -PreviewRunId $PreviewRunId
+            $approval = Resolve-JorPreviewApproval -TenantProfile $tenantProfile -Action $manifest -Values $request.Values -PreviewRunId $PreviewRunId -AuthMode $authMode
         }
         $target = '{0} ({1})' -f $tenantProfile.displayName, $tenantProfile.primaryDomain
         $label = if ($manifest.risk -eq 'destructive') { 'DESTRUCTIEF' } else { 'wijzigt de tenant' }
@@ -87,11 +93,9 @@ function Invoke-JorAction {
         }
     }
 
-    $authMode = 'none'
     $account = $null
     $tokens = $null
     if (@($manifest.services).Count -gt 0) {
-        $authMode = if ($tenantProfile.authMode -eq 'delegated') { 'delegated' } else { 'app' }
         $session = if ($authMode -eq 'delegated') { Get-JorTenantSession -Tenant $tenantProfile.id } else { $null }
         if ($session -and $session.state -eq 'signed-in') {
             $sessionTokens = Get-JorSessionAccessToken -Tenant $tenantProfile.id

@@ -11,6 +11,10 @@
     "RunDays": "System.Int32",
     "Tenant": "System.String"
   },
+  "JorShell.Core\\Complete-JorRun": {
+    "ErrorMessage": "System.String (verplicht)",
+    "Run": "System.Object (verplicht)"
+  },
   "JorShell.Core\\Complete-JorWorkflow": {
     "Workflow": "System.Object (verplicht)"
   },
@@ -431,6 +435,9 @@
   "JorShell.Server\\Open-JorAppWindow": {
     "ProfilePath": "System.String (verplicht)",
     "Url": "System.String (verplicht)"
+  },
+  "JorShell.Server\\Start-JorRunTask": {
+    "Result": "System.Object (verplicht)"
   },
   "JorShell.Server\\Start-JorShellServer": {
     "FrontendPath": "System.String",

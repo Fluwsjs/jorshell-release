@@ -214,6 +214,74 @@ Describe 'Run API handlers' {
     }
 }
 
+Describe 'Start-JorRunTask' {
+    BeforeAll {
+        . (Join-Path $PSScriptRoot 'support' 'JorTestServer.ps1')
+        $environment = Initialize-JorTestEnvironment -Path (Join-Path $TestDrive 'runtask') -Seed -Features @{ toolbox = $true }
+        $saved = @{}
+        foreach ($name in 'JORSHELL_CONFIG_PATH', 'JORSHELL_DATA_PATH', 'JORSHELL_ACTIONS_PATH') { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
+        $env:JORSHELL_CONFIG_PATH = $environment.ConfigPath
+        $env:JORSHELL_DATA_PATH = $environment.DataPath
+        $env:JORSHELL_ACTIONS_PATH = $environment.ActionsPath
+        $folder = New-Item -ItemType Directory -Path (Join-Path $environment.ActionsPath 'tool.demo.write') -Force
+        [ordered]@{
+            id = 'tool.demo.write'; name = 'Schrijven'; description = 'Test'; product = 'Toolbox'; category = 'Netwerk'; risk = 'change'; supportsWhatIf = $true
+            kind = 'tool'; target = @('local'); parameters = @(@{ name = 'Name'; type = 'string'; required = $true })
+        } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $folder 'action.json')
+        Set-Content -LiteralPath (Join-Path $folder 'action.ps1') -Value @'
+[CmdletBinding(SupportsShouldProcess)]
+param([Parameter(Mandatory)]$JorContext, [Parameter(Mandatory)][string]$Name)
+Invoke-JorChange -JorContext $JorContext -Cmdlet $PSCmdlet -Target $Name -Operation 'Schrijven' -ScriptBlock { }
+'@
+
+        # A registered execution (status 202 with an entry in the active store), based on a real preview.
+        function Invoke-TestExecution {
+            $preview = Invoke-JorRun -Run (Register-JorRun -Tenant '_local' -Action 'tool.demo.write' -Parameters @{ Name = 'x' } -Preview)
+            $result = Invoke-JorApiHandler -Name ToolRunStart -Body @{ action = 'tool.demo.write'; parameters = @{ Name = 'x' }; previewRunId = $preview.runId }
+            $result.StatusCode | Should -Be 202 -Because ($result.Body | ConvertTo-Json -Compress)
+            [pscustomobject]@{ Result = $result; RunId = [string]$result.Body.run.runId; PreviewRunId = $preview.runId }
+        }
+
+        function Test-TestActive([string]$RunId) {
+            $entry = $null
+            [System.AppDomain]::CurrentDomain.GetData('JorShell.RunStore').Active.TryGetValue($RunId, [ref]$entry)
+        }
+    }
+
+    AfterAll {
+        foreach ($entry in $saved.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value) }
+    }
+
+    It 'returns any result but 202 unchanged, without queueing' {
+        Mock -ModuleName JorShell.Server Invoke-PodeTask { }
+        $result = [pscustomobject]@{ StatusCode = 409; Body = @{ error = 'nee' } }
+        Start-JorRunTask -Result $result | Should -Be $result
+        Should -Invoke -ModuleName JorShell.Server Invoke-PodeTask -Times 0 -Exactly
+    }
+
+    It 'fails the run and clears it from the store when queueing fails; the preview stays used' {
+        Mock -ModuleName JorShell.Server Invoke-PodeTask { throw 'wachtrij kapot' }
+        $execution = Invoke-TestExecution
+        $result = Start-JorRunTask -Result $execution.Result
+        $result.StatusCode | Should -Be 500
+        $result.Body.error | Should -Be 'De run kon niet worden gestart. Herstart JorShell. Maak daarna een nieuwe preview.'
+        Test-TestActive $execution.RunId | Should -BeFalse
+        $run = Get-JorRun -Tenant '_local' -RunId $execution.RunId
+        $run.status | Should -Be 'failed'
+        $run.error | Should -Be $result.Body.error
+        Join-Path (Get-JorTenantDataPath -Tenant '_local' -ChildPath "runs/$($execution.PreviewRunId)") 'executed.json' | Should -Exist
+    }
+
+    It 'clears the run from the store even when closing the record fails' {
+        Mock -ModuleName JorShell.Server Invoke-PodeTask { throw 'wachtrij kapot' }
+        Mock -ModuleName JorShell.Server Complete-JorRun { throw 'schijf vol' }
+        $execution = Invoke-TestExecution
+        $result = Start-JorRunTask -Result $execution.Result
+        $result.StatusCode | Should -Be 500
+        Test-TestActive $execution.RunId | Should -BeFalse
+    }
+}
+
 Describe 'Expiring items API handler' {
     BeforeEach {
         [System.AppDomain]::CurrentDomain.SetData('JorShell.ExpiringCache', $null)

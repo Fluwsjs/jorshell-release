@@ -56,6 +56,11 @@ param(
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
+# The launcher's token must not stay in this process's environment: every child process would inherit it.
+$launcherToken = $env:JORSHELL_SESSION_TOKEN
+$fromLauncher = [bool]$launcherToken
+Remove-Item -Path Env:JORSHELL_SESSION_TOKEN -ErrorAction SilentlyContinue
+
 # The tested module versions (config/modules.json); a newer version is accepted too.
 $moduleSpecs = @(
     (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'config' 'modules.json') -Raw | ConvertFrom-Json).modules |
@@ -197,7 +202,7 @@ if (-not $Dev -and -not $SkipBuild -and -not $installed) {
 $preferredPort = if ($PSBoundParameters.ContainsKey('Port')) { $Port } else { $config.Server.Port }
 $serverPort = Find-JorFreePort -PreferredPort $preferredPort
 # JorShell.ps1 of an installation keeps one session over restarts after an update.
-$token = if ($env:JORSHELL_SESSION_TOKEN) { $env:JORSHELL_SESSION_TOKEN } else { New-JorSessionToken }
+$token = if ($launcherToken) { $launcherToken } else { New-JorSessionToken }
 $baseUrl = "http://127.0.0.1:$serverPort"
 
 Register-JorLogHandler -Name 'AppLog' -Path (Join-Path $config.LogPath ('jorshell-{0}.jsonl' -f (Get-Date -Format 'yyyy-MM-dd')))
@@ -238,7 +243,7 @@ Write-Host '  Stoppen   : sluit het JorShell-venster, of Ctrl+C'
 Write-Host ''
 
 # JorShell.ps1 restarts after an update with -NoBrowser and the same session: keep its window.
-$keepWindow = $NoBrowser -and -not $Dev -and [bool]$env:JORSHELL_SESSION_TOKEN
+$keepWindow = $NoBrowser -and -not $Dev -and $fromLauncher
 Write-StartupStatus 'Server starten...' 95
 Start-JorShellServer -Port $serverPort -Token $token -FrontendPath $distPath -OpenBrowser:(-not $NoBrowser -and -not $Dev) -KeepWindow:$keepWindow
 

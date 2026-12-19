@@ -5,7 +5,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.30.0 (UI 3.0). Klaar voor release: 0.31.0 (Assessment 2.0, fase 1).
+- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Klaar voor release: 0.31.1 (preview-garantie, spec 001).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -17,7 +17,15 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
-## Assessment 2.0 fase 1 (0.31.0): af, wacht op akkoord voor release
+## Preview-garantie (0.31.1, spec 001): af, wacht op akkoord voor release
+
+- Sessietoken niet meer in de omgeving van server en runprocessen; preview gebonden aan tenant-GUID en
+  aanmeldwijze; leeftijd opnieuw getoetst vlak voor de start; mislukt inplannen sluit de run af als `failed`.
+- Nieuw: `Complete-JorRun` (Core) en `Start-JorRunTask` (Server). Spec en review blijven lokaal tot na de release
+  (openbare repo).
+- **Opstarttijd** (3×, mediaan, server / UI met gegevens): koud 18,24 / 18,94 s, warm 17,87 / 18,45 s. De meting start met een launcher-token: de sessie werkt na de wijziging in Start-JorShell.ps1.
+
+## Assessment 2.0 fase 1 (0.31.0): uitgebracht
 
 - Spec: `docs/specs/003-assessment-uitbreiding/` (lokaal). 30 nieuwe checks (CA-07 t/m 15, EXO-09 t/m 16,
   ID-11 t/m 19, INT-08 t/m 11); geen weggelaten. Elke niet-Info-check heeft `effort` en `impact`; 16 checks

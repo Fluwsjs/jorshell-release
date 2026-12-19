@@ -105,6 +105,8 @@ function Invoke-JorChildProcess {
     $startInfo.StandardErrorEncoding = [System.Text.UTF8Encoding]::new($false)
     $startInfo.StandardInputEncoding = [System.Text.UTF8Encoding]::new($false)
     $startInfo.Environment['JORSHELL_CHILD'] = '1'
+    # Defence in depth: the web app's session token never reaches a run (Start-JorShell.ps1 already drops it).
+    $null = $startInfo.Environment.Remove('JORSHELL_SESSION_TOKEN')
 
     $logs = [System.Collections.Generic.List[object]]::new()
     $output = [System.Collections.Generic.List[string]]::new()

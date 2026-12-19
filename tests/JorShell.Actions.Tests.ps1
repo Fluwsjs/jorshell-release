@@ -472,11 +472,25 @@ foreach ($name in @($Names -split ',' | Where-Object { $_ })) {
         )
         Add-TestAction -Id 'test.files.add' -Manifest @{ name = 'Bestanden maken'; risk = 'change'; supportsWhatIf = $true; parameters = $fileParameters } -Script $fileScript
         Add-TestAction -Id 'test.files.wipe' -Manifest @{ name = 'Bestanden wissen'; risk = 'destructive'; supportsWhatIf = $true; parameters = $fileParameters } -Script $fileScript
+        Add-TestAction -Id 'test.env.token' -Manifest @{ name = 'Token lezen'; risk = 'read'; parameters = @() } -Script @'
+param([Parameter(Mandatory)]$JorContext)
+Write-JorLog -Message "token=[$env:JORSHELL_SESSION_TOKEN]"
+'@
         Add-TestAction -Id 'test.graph.change' -Manifest @{ risk = 'change'; supportsWhatIf = $true; services = @('Graph'); graphScopes = @('GroupMember.ReadWrite.All'); parameters = $fileParameters } -Script $fileScript
         $null = Add-JorTenant -InputObject @{
             id = 'fabrikam-app'; displayName = 'Fabrikam'; tenantId = '22222222-2222-3333-4444-555555555555'; primaryDomain = 'fabrikam.example'; accentColor = '#22c55e'
             authMode = 'app'; apps = @{ reader = @{ appId = '22222222-0000-0000-0000-000000000001'; certThumbprint = ('A' * 40) } }
         } -Confirm:$false
+
+        # A preview of test.files.add for a.txt whose run.json the -Change script block adjusts.
+        function Get-TestPreview([string]$Box, [scriptblock]$Change) {
+            $id = (Invoke-JorAction -Tenant 'contoso-test' -Action 'test.files.add' -Parameters @{ Names = 'a.txt'; Box = $Box } -WhatIf).runId
+            $file = Join-Path (Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath "runs/$id") 'run.json'
+            $json = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json -AsHashtable
+            & $Change $json
+            ConvertTo-Json -InputObject $json -Depth 10 | Set-Content -LiteralPath $file
+            $id
+        }
 
         function Add-TestBox {
             $path = Join-Path $TestDrive ('box-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -600,6 +614,12 @@ foreach ($name in @($Names -split ',' | Where-Object { $_ })) {
                 ConvertTo-Json -InputObject $json -Depth 10 | Set-Content -LiteralPath $file
                 $id
             } }
+        @{ Name = 'after the tenant ID of the profile changed'; Code = 'preview-invalid'; Action = 'test.files.add'; Confirmation = ''
+            Setup = { param($Box) Get-TestPreview $Box { param($Run) $Run['tenantGuid'] = '99999999-2222-3333-4444-555555555555' } } }
+        @{ Name = 'with another authentication mode than the preview'; Code = 'preview-invalid'; Action = 'test.files.add'; Confirmation = ''
+            Setup = { param($Box) Get-TestPreview $Box { param($Run) $Run['authMode'] = 'app' } } }
+        @{ Name = 'with a preview record without tenantGuid'; Code = 'preview-invalid'; Action = 'test.files.add'; Confirmation = ''
+            Setup = { param($Box) Get-TestPreview $Box { param($Run) $Run.Remove('tenantGuid') } } }
         @{ Name = 'of a preview without changes'; Code = 'preview-empty'; Action = 'test.files.add'; Confirmation = ''
             Setup = {
                 param($Box)
@@ -624,6 +644,56 @@ foreach ($name in @($Names -split ',' | Where-Object { $_ })) {
         $blocked = Get-JorAuditEntry -Tenant 'contoso-test' -Action $Action -Result Blocked -Last 1
         $blocked.kind | Should -Be 'Change'
         $blocked.detail | Should -Be $caught.Message
+    }
+
+    It 'never passes the session token of the web app to a run process' {
+        $env:JORSHELL_SESSION_TOKEN = 'geheim-sessietoken'
+        try {
+            $run = Invoke-JorRun -Run (Register-JorRun -Tenant 'contoso-test' -Action 'test.env.token' -Parameters @{})
+        }
+        finally {
+            Remove-Item Env:\JORSHELL_SESSION_TOKEN -ErrorAction SilentlyContinue
+        }
+        $run.status | Should -Be 'success' -Because $run.error
+        $messages = @((Get-JorRun -Tenant 'contoso-test' -RunId $run.runId -IncludeLog).events.message)
+        $messages | Should -Contain 'token=[]'
+        $messages | Should -Not -Match 'geheim-sessietoken'
+    }
+
+    It 'refuses a console execution after the tenant ID of the profile changed' {
+        $box = Add-TestBox
+        $previewRunId = Get-TestPreview $box { param($Run) $Run['tenantGuid'] = '99999999-2222-3333-4444-555555555555' }
+        $caught = $null
+        try { Invoke-JorAction -Tenant 'contoso-test' -Action 'test.files.add' -Parameters @{ Names = 'a.txt'; Box = $box } -PreviewRunId $previewRunId -Confirm:$false } catch { $caught = $_.Exception }
+        $caught.Data['code'] | Should -Be 'preview-invalid'
+        $caught.Message | Should -Match 'tenantprofiel is gewijzigd'
+        Join-Path $box 'a.txt' | Should -Not -Exist
+        (Get-JorAuditEntry -Tenant 'contoso-test' -Action 'test.files.add' -Result Blocked -Last 1).detail | Should -Be $caught.Message
+    }
+
+    It 'starts no run process when the preview expired while the run waited, and fails it once' {
+        $box = Add-TestBox
+        $preview = Invoke-JorAction -Tenant 'contoso-test' -Action 'test.files.add' -Parameters @{ Names = 'a.txt'; Box = $box } -WhatIf
+        $execution = Register-JorRun -Tenant 'contoso-test' -Action 'test.files.add' -Parameters @{ Names = 'a.txt'; Box = $box } -PreviewRunId $preview.runId
+        $execution.PreviewFinishedAt | Should -BeOfType [datetime]
+        $execution.PreviewFinishedAt = [datetime]::UtcNow.AddMinutes(-31)
+        Mock -ModuleName JorShell.Core Invoke-JorChildProcess { throw 'mag niet starten' }
+        $run = Invoke-JorRun -Run $execution
+        $run.status | Should -Be 'failed'
+        $run.error | Should -Match 'ouder dan 30 minuten'
+        Should -Invoke -ModuleName JorShell.Core Invoke-JorChildProcess -Times 0 -Exactly
+        Join-Path $box 'a.txt' | Should -Not -Exist
+        @(Get-JorAuditEntry -Tenant 'contoso-test' -Action 'test.files.add' | Where-Object { $_.runId -eq $run.runId }).Count | Should -Be 1
+    }
+
+    It 'judges the age of a preview without throwing' -ForEach @(
+        @{ Name = 'just inside the limit'; Value = { [datetime]::UtcNow.AddMinutes(-29.9) }; Fresh = $true }
+        @{ Name = 'just outside the limit'; Value = { [datetime]::UtcNow.AddMinutes(-30.1).ToString('o') }; Fresh = $false }
+        @{ Name = 'without a time'; Value = { $null }; Fresh = $false }
+        @{ Name = 'with an empty time'; Value = { '' }; Fresh = $false }
+        @{ Name = 'with an unreadable time'; Value = { 'gisteren' }; Fresh = $false }
+    ) {
+        InModuleScope JorShell.Core -Parameters @{ Value = (& $Value) } { param($Value) Test-JorPreviewFresh -FinishedAt $Value } | Should -Be $Fresh
     }
 
     It 'asks for change permissions of the action when the own-account sign-in lacks them' {
