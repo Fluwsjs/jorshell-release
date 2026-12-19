@@ -5,8 +5,8 @@
 $script:JorSeverityLabels = [ordered]@{ Critical = 'Kritiek'; High = 'Hoog'; Medium = 'Gemiddeld'; Low = 'Laag'; Info = 'Info' }
 $script:JorStatusLabels = [ordered]@{ Fail = 'Niet in orde'; Warning = 'Aandachtspunt'; Pass = 'In orde'; NotApplicable = 'Niet van toepassing'; Error = 'Fout' }
 # Fixed colours per severity and status (always with their label, never colour alone).
-$script:JorSeverityColors = @{ Critical = '#B42318'; High = '#D9480F'; Medium = '#B7791F'; Low = '#2563EB'; Info = '#64748B' }
-$script:JorStatusColors = @{ Fail = '#B42318'; Warning = '#B7791F'; Pass = '#15803D'; NotApplicable = '#64748B'; Error = '#B42318' }
+$script:JorSeverityColors = @{ Critical = '#B42318'; High = '#C2410C'; Medium = '#8A5A00'; Low = '#2563EB'; Info = '#64748B' }
+$script:JorStatusColors = @{ Fail = '#B42318'; Warning = '#8A5A00'; Pass = '#15803D'; NotApplicable = '#64748B'; Error = '#B42318' }
 $script:JorReportDefaultAccent = '#2563EB'
 # Objects per check in the appendix of the report; the Excel has them all.
 $script:JorReportObjectLimit = 25
@@ -65,7 +65,7 @@ function Get-JorScoreColor {
 
     if ($null -eq $Score) { '#64748B' }
     elseif ($Score -ge 80) { '#15803D' }
-    elseif ($Score -ge 50) { '#B7791F' }
+    elseif ($Score -ge 50) { '#8A5A00' }
     else { '#B42318' }
 }
 
@@ -330,7 +330,7 @@ h3 { font-size: 15px; margin: 18px 0 8px; } p { margin: 6px 0; }
 table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
 th { font-size: 12px; color: #6B7280; font-weight: 600; }
 .id { font-family: Consolas, monospace; font-size: 12px; color: #6B7280; white-space: nowrap; }
-.risk { border: 1px solid #E5E7EB; border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.risk { border: 1px solid #E5E7EB; background: #F9FAFB; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
 .finding { border: 1px solid #E5E7EB; border-radius: 8px; margin: 8px 0; }
 .finding > summary, .finding > .head { display: flex; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer; }
 .finding .title { flex: 1; font-weight: 600; } .finding .body { padding: 0 12px 10px; }
