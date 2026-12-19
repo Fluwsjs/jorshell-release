@@ -5,7 +5,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0 (Assessment fase 2).
+- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0 en 0.33.0 (Assessment fase 2 en 3).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -16,6 +16,13 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
+
+## Assessment 2.0 fase 3 (0.33.0): af, lokaal gecommit, wacht op Jordy
+
+- Nieuw rapport: HTML (licht, in- en uitklappen), printversie en PDF via headless Edge (1,3 tot 1,5 s), Excel met
+  zes tabbladen; oude rapporten worden bij downloaden opnieuw gemaakt (`reportVersion` 2); huisstijl via
+  `report` in `config/jorshell.json`.
+- **Voor de release:** Jordy bekijkt de PDF en de Excel één keer op een testtenant (spec, Oplevering fase 3).
 
 ## Assessment 2.0 fase 2 (0.32.0): af, lokaal gecommit, nog niet gepusht
 

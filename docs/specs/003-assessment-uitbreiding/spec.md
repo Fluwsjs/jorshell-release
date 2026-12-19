@@ -490,23 +490,23 @@ $counted = @($Findings | Where-Object { -not ($_.exception -and -not $_.exceptio
       onderdeel Uitzonderingen en de aparte telling Geaccepteerd op het Start-dashboard werken (Vitest + e2e).
 
 **Fase 3 (0.33.0)**
-- [ ] Het HTML-rapport bevat de hoofdstukken uit Deel 1 punt 5 in die volgorde, de CSP-meta, en
+- [x] Het HTML-rapport bevat de hoofdstukken uit Deel 1 punt 5 in die volgorde, de CSP-meta, en
       HTML-escaped bedrijfs- en klantnamen (test met `<script>` in de naam).
-- [ ] De printversie bevat geen `<script>`.
-- [ ] Waar Edge aanwezig is: `rapport.pdf` begint met `%PDF` en heeft meer dan 1 pagina, ook als het
+- [x] De printversie bevat geen `<script>`.
+- [x] Waar Edge aanwezig is: `rapport.pdf` begint met `%PDF` en heeft meer dan 1 pagina, ook als het
       tijdelijke pad een spatie bevat; anders wordt de test overgeslagen met reden. Ontbreekt Edge (gemockt),
       dan slaagt het assessment en ontbreekt alleen de PDF. Bij een time-out (gemockt) wordt de procesboom
       gestopt en volgt de melding "… binnen 25 seconden".
-- [ ] De Excel heeft altijd precies de tabbladen Samenvatting, Actieplan, Bevindingen, Getroffen objecten,
+- [x] De Excel heeft altijd precies de tabbladen Samenvatting, Actieplan, Bevindingen, Getroffen objecten,
       Vergelijking, Uitzonderingen (ook zonder vorig assessment of uitzonderingen); een waarde die met `=`
       begint staat als tekst; Samenvatting heeft minstens één grafiek.
-- [ ] Een ongeldige `report.accentColor` in de config geeft een waarschuwing en de standaardkleur; de app
+- [x] Een ongeldige `report.accentColor` in de config geeft een waarschuwing en de standaardkleur; de app
       start gewoon.
-- [ ] Het 0.26-fixture-assessment levert via de report-route een PDF/HTML/Excel op zonder fouten; daarna
+- [x] Het 0.26-fixture-assessment levert via de report-route een PDF/HTML/Excel op zonder fouten; daarna
       heeft het `reportVersion = 2`.
-- [ ] Mislukt de PDF via de route (Edge gemockt weg), dan 500 met de Nederlandse melding; HTML en Excel van
+- [x] Mislukt de PDF via de route (Edge gemockt weg), dan 500 met de Nederlandse melding; HTML en Excel van
       hetzelfde assessment geven daarna 200 in de nieuwe stijl.
-- [ ] Frontend: PDF-knop eerst, laadstatus en foutmelding (Vitest + e2e).
+- [x] Frontend: PDF-knop eerst, laadstatus en foutmelding (Vitest + e2e).
 
 **Elke fase**
 - [ ] `npm run lint`, `typecheck`, `test` (en `e2e` als schermen of API-vormen veranderen) en
@@ -593,3 +593,19 @@ Fase 2 (0.32.0):
   van een bestaande uitzondering, de trend bij 0, 1 en 6 punten, het framework-filter en de telling Geaccepteerd.
   De e2e-test voegt een uitzondering toe en verwijdert hem weer. Trend en framework-blok zitten niet in de e2e:
   het testassessment (0.26) heeft die velden niet.
+
+Fase 3 (0.33.0):
+- **Edge geeft het werk door:** `msedge.exe` geeft het werk door aan een ander Edge-proces en stopt direct
+  (gemeten: 0,06 s). Daarom wacht `ConvertTo-JorAssessmentPdf` binnen dezelfde 25 seconden ook tot
+  `rapport.pdf` er is en niet meer groeit. Bij een time-out stopt `Kill($true)` alleen de eigen procesboom;
+  een doorgegeven headless Edge-proces kan dan blijven lopen.
+- **Geen JavaScript in het HTML-rapport:** in- en uitklappen gaat met `<details>`. De CSP is zoals in de spec,
+  met `script-src` alleen in de schermversie.
+- **Ernst aangepast zonder reden:** de momentopname van een alleen aangepaste ernst bevat geen reden. In de
+  Uitzonderingen van het rapport en de Excel blijft de reden daarom leeg.
+- **Opnieuw maken vanuit de server:** de server kan geen privéfuncties van Core aanroepen. Daarom is er de
+  publieke Core-functie `Initialize-JorAssessmentReport -Tenant -Id -Format`.
+- **Contractscenario:** `404 ontbreekt` voor de Excel van het 0.26-assessment is `200 opnieuw gemaakt` geworden,
+  zoals bedoeld. Daarnaast is er een scenario `400 onbekend formaat`.
+- **Gemeten:** een PDF met echte Edge duurde 1,3 tot 1,5 s (16 pagina's voor het 0.26-assessment). De kop- en
+  voettekst met paginanummer werken in headless Edge.

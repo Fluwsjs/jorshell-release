@@ -600,7 +600,11 @@
       "contentType": "text/html",
       "disposition": "attachment; filename=\"*.html\""
     },
-    "404 ontbreekt": {
+    "200 opnieuw gemaakt": {
+      "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "disposition": "attachment; filename=\"*.xlsx\""
+    },
+    "400 onbekend formaat": {
       "response": {
         "error": "string"
       }

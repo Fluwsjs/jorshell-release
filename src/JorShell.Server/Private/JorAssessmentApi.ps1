@@ -2,6 +2,7 @@
 # assessment.tenant.run (POST /api/tenants/:id/runs); these handlers read what it stored.
 
 $script:JorAssessmentReportFormats = [ordered]@{
+    pdf  = @{ File = 'rapport.pdf'; ContentType = 'application/pdf'; Extension = 'pdf' }
     html = @{ File = 'rapport.html'; ContentType = 'text/html; charset=utf-8'; Extension = 'html' }
     xlsx = @{ File = 'rapport.xlsx'; ContentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; Extension = 'xlsx' }
     json = @{ File = 'assessment.json'; ContentType = 'application/json; charset=utf-8'; Extension = 'json' }
@@ -90,14 +91,21 @@ function Invoke-JorAssessmentReportHandler {
 
     $key = ([string]$Format).ToLowerInvariant()
     if (-not $script:JorAssessmentReportFormats.Contains($key)) {
-        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Kies html, xlsx of json.' }
+        return New-JorApiResult -StatusCode 400 -Body @{ error = 'Kies pdf, html, xlsx of json.' }
     }
     $folder = Get-JorAssessmentApiFolder -Id $Id -AssessmentId $AssessmentId
     if (-not $folder) {
         return New-JorApiResult -StatusCode 404 -Body @{ error = 'Dit assessment bestaat niet.' }
     }
     $definition = $script:JorAssessmentReportFormats[$key]
-    $path = Join-Path $folder $definition.File
+    # Remakes an older report in the current style first (and the PDF when it is missing).
+    try {
+        $path = Initialize-JorAssessmentReport -Tenant $Id -Id $AssessmentId -Format $key
+    }
+    catch {
+        Write-JorLog -Level Warn -Message $_.Exception.Message
+        return New-JorApiResult -StatusCode 500 -Body @{ error = $_.Exception.Message }
+    }
     if (-not (Test-Path -LiteralPath $path)) {
         return New-JorApiResult -StatusCode 404 -Body @{ error = "Dit assessment heeft geen $($definition.File)." }
     }

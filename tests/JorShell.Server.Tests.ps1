@@ -712,14 +712,15 @@ Describe 'Start-JorShellServer' -Tag 'Integration' {
         $download = Invoke-WebRequest -Uri "$baseUrl/api/tenants/contoso-test/assessments/2026-12-10_101500/report?format=html" -Headers @{ 'X-JorShell-Token' = $token } -SkipHttpErrorCheck
         $download.StatusCode | Should -Be 200
         $download.Headers['Content-Disposition'] | Should -Match 'attachment; filename="contoso-test-assessment-2026-12-10_101500.html"'
-        (Invoke-Api GET '/api/tenants/contoso-test/assessments/2026-12-10_101500/report?format=xlsx').Status | Should -Be 404
+        # An older assessment gets its Excel made in the current style on the first request.
+        (Invoke-Api GET '/api/tenants/contoso-test/assessments/2026-12-10_101500/report?format=xlsx').Status | Should -Be 200
         (Invoke-Api GET '/api/tenants/contoso-test/assessments/2026-12-10_101500/report?format=exe').Status | Should -Be 400
         (Invoke-Api GET '/api/tenants/contoso-test/assessments/2026-12-10_10150x').Status | Should -Be 400
         (Invoke-Probe '/api/tenants/contoso-test/assessments/..%2F..%2Fx' @{ 'X-JorShell-Token' = $token }).StatusCode | Should -BeIn 400, 404
         (Invoke-Api GET '/api/tenants/contoso-test/assessments/2026-12-10_999999').Status | Should -Be 404
         (Invoke-Api GET '/api/tenants/onbekend/assessments').Status | Should -Be 404
         $audit = Invoke-Api GET '/api/audit?tenant=contoso-test&kind=admin&search=assessment'
-        @($audit.Json.entries | Where-Object action -EQ 'jorshell.assessment.export').Count | Should -Be 1
+        @($audit.Json.entries | Where-Object action -EQ 'jorshell.assessment.export').Count | Should -Be 2
     }
 
     It 'lists certificates without key material' {

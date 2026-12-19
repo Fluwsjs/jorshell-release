@@ -654,7 +654,7 @@ export interface Assessment {
   trend?: TrendPoint[];
 }
 
-export type AssessmentReportFormat = 'html' | 'xlsx' | 'json';
+export type AssessmentReportFormat = 'pdf' | 'html' | 'xlsx' | 'json';
 
 /** A package of the package library (data/packages), shared by all tenants. */
 export interface IntunePackage {

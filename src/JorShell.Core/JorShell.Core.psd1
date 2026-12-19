@@ -1,6 +1,6 @@
 @{
     RootModule           = 'JorShell.Core.psm1'
-    ModuleVersion     = '0.32.0'
+    ModuleVersion     = '0.33.0'
     GUID                 = '9ca50ca5-86bc-4166-b010-01d528527e5b'
     Author               = 'Jordy'
     CompanyName          = 'JorShell'
@@ -53,6 +53,7 @@
         'New-JorAction'
         'Set-JorRoleTemplate'
         'Get-JorAssessmentException'
+        'Initialize-JorAssessmentReport'
         'Set-JorAssessmentException'
         'Remove-JorAssessmentException'
         'Clear-JorRunHistory'

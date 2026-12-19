@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Download,
   ExternalLink,
+  LoaderCircle,
   Play,
   RefreshCw,
   Search,
@@ -181,7 +182,7 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
     <section aria-label="Assessments" className="flex min-w-0 flex-1 flex-col">
       <PageHeader
         title="Assessments"
-        description={<>{tenant.displayName} · controles die alleen lezen, met rapport in HTML, Excel en JSON</>}
+        description={<>{tenant.displayName} · controles die alleen lezen, met rapport in PDF, HTML, Excel en JSON</>}
         actions={
           <>
             <div role="radiogroup" aria-label="Onderdeel" className={cx(segmentedClass, 'h-9')}>
@@ -405,11 +406,16 @@ function AssessmentReport({
     if (initialFinding && assessment.findings.some((f) => f.id === initialFinding)) showFinding(initialFinding);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFinding]);
+  const [downloading, setDownloading] = useState<AssessmentReportFormat | null>(null);
   const download = (format: AssessmentReportFormat) => {
     setDownloadError(null);
-    api.downloadAssessment(tenant.id, assessment.id, format).catch((error: unknown) => {
-      setDownloadError(error instanceof Error ? error.message : 'Downloaden is mislukt.');
-    });
+    setDownloading(format);
+    api
+      .downloadAssessment(tenant.id, assessment.id, format)
+      .catch((error: unknown) => {
+        setDownloadError(error instanceof Error ? error.message : 'Downloaden is mislukt.');
+      })
+      .finally(() => setDownloading(null));
   };
 
   return (
@@ -437,13 +443,25 @@ function AssessmentReport({
         <div className="flex items-center gap-1.5" role="group" aria-label="Rapport downloaden">
           {(
             [
-              ['html', 'HTML-rapport'],
+              ['pdf', 'PDF'],
+              ['html', 'HTML'],
               ['xlsx', 'Excel'],
               ['json', 'JSON'],
             ] as [AssessmentReportFormat, string][]
           ).map(([format, label]) => (
-            <button key={format} type="button" onClick={() => download(format)} className={buttonClass.secondary}>
-              <Download className="size-3.5" aria-hidden="true" />
+            <button
+              key={format}
+              type="button"
+              onClick={() => download(format)}
+              disabled={downloading !== null}
+              aria-busy={downloading === format || undefined}
+              className={format === 'pdf' ? buttonClass.primary : buttonClass.secondary}
+            >
+              {downloading === format ? (
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-3.5" aria-hidden="true" />
+              )}
               {label}
             </button>
           ))}

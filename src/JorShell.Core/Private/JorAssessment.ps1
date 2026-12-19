@@ -438,8 +438,9 @@ function Read-JorAssessmentFile {
 function Save-JorAssessment {
     <#
     .SYNOPSIS
-        Writes assessment.json (the source), summary.json (for the list), rapport.html and
-        rapport.xlsx to data/<tenant>/assessments/<id>/. Returns the folder.
+        Writes assessment.json (the source), summary.json (for the list), rapport.html,
+        rapport.xlsx and rapport.pdf to data/<tenant>/assessments/<id>/, each file atomically.
+        A failing PDF (no Edge) is a warning: the assessment still succeeds. Returns the folder.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Writes JorShell data files only; the assessment itself reads.')]
     [CmdletBinding()]
@@ -453,12 +454,19 @@ function Save-JorAssessment {
     $root = Get-JorAssessmentFolder -Tenant $Record.tenant.id -Create
     $folder = Join-Path $root $Record.id
     $null = New-Item -ItemType Directory -Path $folder -Force
-    $utf8 = [System.Text.UTF8Encoding]::new($false)
-    [System.IO.File]::WriteAllText((Join-Path $folder 'assessment.json'), ($Record | ConvertTo-Json -Depth 20), $utf8)
+    $Record['reportVersion'] = $script:JorReportVersion
+    Write-JorFileAtomic -Path (Join-Path $folder 'assessment.json') -Text ($Record | ConvertTo-Json -Depth 20)
     $summary = ConvertTo-JorAssessmentSummary -Record $Record
-    [System.IO.File]::WriteAllText((Join-Path $folder 'summary.json'), ($summary | ConvertTo-Json -Depth 10), $utf8)
-    [System.IO.File]::WriteAllText((Join-Path $folder 'rapport.html'), (ConvertTo-JorAssessmentHtml -Record $Record), $utf8)
-    [System.IO.File]::WriteAllBytes((Join-Path $folder 'rapport.xlsx'), (ConvertTo-JorAssessmentExcel -Record $Record))
+    Write-JorFileAtomic -Path (Join-Path $folder 'summary.json') -Text ($summary | ConvertTo-Json -Depth 10)
+    $context = Get-JorReportContext -Record $Record
+    Write-JorFileAtomic -Path (Join-Path $folder 'rapport.html') -Text (ConvertTo-JorAssessmentHtml -Record $Record -Context $context)
+    Write-JorFileAtomic -Path (Join-Path $folder 'rapport.xlsx') -Bytes (ConvertTo-JorAssessmentExcel -Record $Record -Context $context)
+    try {
+        ConvertTo-JorAssessmentPdf -Record $Record -Path (Join-Path $folder 'rapport.pdf') -Context $context
+    }
+    catch {
+        Write-JorLog -Level Warn -Message "$($_.Exception.Message) HTML en Excel zijn wel gemaakt."
+    }
     $folder
 }
 

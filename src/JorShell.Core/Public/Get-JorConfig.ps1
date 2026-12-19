@@ -123,5 +123,8 @@ function Get-JorConfig {
             Channel = $channel
         }
         Features    = $features
+        # Branding of the assessment report (companyName, accentColor), passed on unchecked:
+        # a typo must not block the app; the report checks it (Get-JorReportStyle).
+        Report      = $settings['report']
     }
 }

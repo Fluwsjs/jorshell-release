@@ -3,6 +3,22 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.33.0
+
+- Nieuw assessmentrapport om aan een klant te geven. De **PDF** (A4) heeft een voorblad, een
+  managementsamenvatting met score, scoreverloop, score per categorie, framework-dekking en de vijf
+  belangrijkste risico's in gewone taal, een actieplan (snelle winst, korte termijn, project), de
+  bevindingen per categorie, de geaccepteerde risico's, de vergelijking met het vorige assessment en
+  een bijlage met getroffen objecten. Elke pagina heeft een kop- en voettekst met klant, datum en
+  paginanummer. De PDF wordt gemaakt met Microsoft Edge; lukt dat niet, dan krijg je een melding en
+  werken HTML en Excel gewoon.
+- Het **HTML-rapport** heeft dezelfde opbouw, in het licht; bevindingen klap je in en uit.
+- De **Excel-werkmap** heeft nu altijd zes opgemaakte tabbladen: Samenvatting (met grafieken),
+  Actieplan, Bevindingen, Getroffen objecten, Vergelijking en Uitzonderingen, klaar om af te drukken.
+- Download je een rapport van een ouder assessment, dan maakt JorShell het opnieuw in de nieuwe stijl.
+- Je bedrijfsnaam en accentkleur in het rapport stel je in met `report` in `config/jorshell.json`
+  (`companyName`, `accentColor`).
+
 ## 0.32.0
 
 - Uitzonderingen per tenant in het assessment. Bij een bevinding die niet in orde is of aandacht vraagt

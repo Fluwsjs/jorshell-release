@@ -46,7 +46,7 @@ function Get-JorAssessment {
             return
         }
         $files = [ordered]@{}
-        foreach ($name in 'assessment.json', 'rapport.html', 'rapport.xlsx') {
+        foreach ($name in 'assessment.json', 'rapport.html', 'rapport.xlsx', 'rapport.pdf') {
             $path = Join-Path $folder $name
             if (Test-Path -LiteralPath $path) { $files[$name] = $path }
         }
@@ -69,7 +69,7 @@ function Get-JorAssessment {
 function Copy-JorAssessmentReport {
     <#
     .SYNOPSIS
-        Copies rapport.html, rapport.xlsx and assessment.json of an assessment to a folder,
+        Copies rapport.html, rapport.xlsx, rapport.pdf (when there is one) and assessment.json of an assessment to a folder,
         prefixed with the tenant and the assessment id.
     #>
     [CmdletBinding()]

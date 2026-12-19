@@ -25,7 +25,7 @@ function Invoke-JorApiHandler {
     .PARAMETER DossierId
         Route parameter :dossierId of an on- or offboarding dossier.
     .PARAMETER Format
-        Export format (query string): csv, xlsx or json; for an assessment report html, xlsx or json.
+        Export format (query string): csv, xlsx or json; for an assessment report pdf, html, xlsx or json.
     .PARAMETER Query
         Query string values (the audit log filters, or kind and q of a directory search).
     .PARAMETER Body

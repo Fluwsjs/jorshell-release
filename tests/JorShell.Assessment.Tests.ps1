@@ -347,18 +347,18 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity L
         $html | Should -Match '&lt;b&gt;Oud&lt;/b&gt;'
         $html | Should -Not -Match '<b>Oud'
         $html | Should -Not -Match '<script|<link|src='
-        $html | Should -Match 'Top 10 risico'
+        $html | Should -Match 'Managementsamenvatting'
         $html | Should -Match 'id="ID-02"'
         # Only links to Microsoft documentation.
         @([regex]::Matches($html, 'href="(https?://[^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notlike 'https://learn.microsoft.com/*' }) | Should -BeNullOrEmpty
     }
 
-    It 'writes an Excel workbook with a sheet per category' {
+    It 'writes an Excel workbook with the six sheets of the report' {
         $assessment = Invoke-TestAssessment
         Import-Module ImportExcel
         $sheets = @(Get-ExcelSheetInfo -Path $assessment.files.'rapport.xlsx' | ForEach-Object Name)
-        $sheets | Should -Be @('Samenvatting', 'Identiteit', 'Conditional Access', 'Apps', 'Licenties', 'Exchange', 'Intune', 'SharePoint', 'Overig')
-        $rows = @(Import-Excel -Path $assessment.files.'rapport.xlsx' -WorksheetName 'Identiteit')
+        $sheets | Should -Be @('Samenvatting', 'Actieplan', 'Bevindingen', 'Getroffen objecten', 'Vergelijking', 'Uitzonderingen')
+        $rows = @(Import-Excel -Path $assessment.files.'rapport.xlsx' -WorksheetName 'Bevindingen')
         ($rows | Where-Object Id -EQ 'ID-02').Status | Should -Be 'Niet in orde'
     }
 

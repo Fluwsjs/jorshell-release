@@ -152,6 +152,11 @@
     "Tenant": "System.String (verplicht)",
     "User": "System.String (verplicht)"
   },
+  "JorShell.Core\\Initialize-JorAssessmentReport": {
+    "Format": "System.String (verplicht)",
+    "Id": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
   "JorShell.Core\\Install-JorUpdate": {},
   "JorShell.Core\\Invoke-JorAction": {
     "Action": "System.String (verplicht)",
