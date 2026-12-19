@@ -3,6 +3,11 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.36.1
+
+- JorShell heeft een nieuw logo. Je ziet het in het laadscherm, de zijbalk, het browsertabblad en in de
+  snelkoppeling in het Startmenu en op het bureaublad.
+
 ## 0.36.0
 
 - Het assessment zegt nu eerlijk wat het kon beoordelen. Een controle die niet kon, krijgt de reden als

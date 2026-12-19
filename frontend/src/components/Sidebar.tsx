@@ -175,7 +175,7 @@ export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount,
           title={`JorShell ${version}`}
           className="flex h-10 min-w-0 items-center gap-3 rounded-xl px-1.5 transition hover:bg-white/[0.035]"
         >
-          <Logo className="size-8 rounded-[9px] shadow-[0_0_0_1px_rgb(255_255_255/0.1),0_8px_20px_-6px_rgb(52_120_246/0.7)]" />
+          <Logo className="size-8" />
           {!collapsed && (
             <span className="min-w-0 text-left leading-tight">
               <span className="block text-[15px] font-semibold tracking-[-0.02em] text-fg">JorShell</span>

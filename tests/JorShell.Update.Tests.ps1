@@ -408,6 +408,7 @@ Describe 'Loading screen' -Skip:([bool]$env:CI) {
         $splashScript = Join-Path $repoRoot 'install' 'JorShellSplash.ps1'
 
         $splash = & $splashScript -StatusFile $statusFile -Version '1.0.0'
+        $splash.Logo | Should -Exist
         Set-Content -LiteralPath $statusFile -Value 'Server starten...'
         $splash.Handle.AsyncWaitHandle.WaitOne(1500) | Should -BeFalse
         Set-Content -LiteralPath $statusFile -Value 'ready'

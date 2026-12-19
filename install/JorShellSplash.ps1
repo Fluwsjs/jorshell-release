@@ -43,7 +43,9 @@ param(
     $TimeoutSeconds = 90
 )
 
-$state = [hashtable]::Synchronized(@{ Close = $false; Error = $null; LogFile = $null; Choice = $null })
+# The logo of this version: app\<version>\src\assets\branding, next to this install folder.
+$logo = Join-Path (Split-Path -Parent $PSScriptRoot) 'src' 'assets' 'branding' 'jorshell-icon.png'
+$state = [hashtable]::Synchronized(@{ Close = $false; Error = $null; LogFile = $null; Choice = $null; Logo = $logo })
 
 $window = {
     param($State, $StatusFile, $Version, $Icon, $TimeoutSeconds)
@@ -54,13 +56,13 @@ $window = {
     $colors = if ($light) {
         @{
             Bg = '#FFFFFF'; Line = '#E9EAEC'; Fg = '#0F1419'; Fg2 = '#232A33'; Fg3 = '#3A434E'; Muted = '#545E6A'; Subtle = '#5A636F'; Track = '#E5E8EC'
-            Accent = '#2563EB'; Solid = '#2563EB'; Glow = '#162563EB'; Halo = '#402563EB'; Shadow = '0.16'; Ok = '#036B4E'; Bad = '#B42D2D'; OnAccent = '#FFFFFF'
+            Accent = '#2563EB'; Solid = '#2563EB'; Glow = '#162563EB'; Shadow = '0.16'; Ok = '#036B4E'; Bad = '#B42D2D'; OnAccent = '#FFFFFF'
         }
     }
     else {
         @{
             Bg = '#0A0E15'; Line = '#222B3B'; Fg = '#F3F6FC'; Fg2 = '#D5DCE8'; Fg3 = '#B8C1D0'; Muted = '#A1AABB'; Subtle = '#8693A7'; Track = '#1D2739'
-            Accent = '#3478F6'; Solid = '#2B66D9'; Glow = '#263478F6'; Halo = '#593478F6'; Shadow = '0.6'; Ok = '#20C997'; Bad = '#F06475'; OnAccent = '#FFFFFF'
+            Accent = '#3478F6'; Solid = '#2B66D9'; Glow = '#263478F6'; Shadow = '0.6'; Ok = '#20C997'; Bad = '#F06475'; OnAccent = '#FFFFFF'
         }
     }
     $steps = 'Modules controleren', 'Server starten', 'Interface laden', 'Klaar'
@@ -112,7 +114,7 @@ $window = {
         <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="{Shadow}" Color="#000000"/>
       </Border.Effect>
     </Border>
-    <!-- A soft blue light from above, behind the logo. -->
+    <!-- A soft blue light from above. -->
     <Border CornerRadius="16" Margin="1">
       <Border.Background>
         <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.75" RadiusY="0.8">
@@ -133,23 +135,7 @@ $window = {
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <Grid Width="72" Height="72" HorizontalAlignment="Center">
-        <Ellipse x:Name="Halo" Width="160" Height="160" Margin="-44" Opacity="0.7" IsHitTestVisible="False">
-          <Ellipse.Fill>
-            <RadialGradientBrush>
-              <GradientStop Color="{Halo}" Offset="0"/>
-              <GradientStop Color="#003478F6" Offset="1"/>
-            </RadialGradientBrush>
-          </Ellipse.Fill>
-        </Ellipse>
-        <Viewbox>
-          <Canvas Width="32" Height="32">
-            <Rectangle Width="32" Height="32" RadiusX="8" RadiusY="8" Fill="#3478F6"/>
-            <Path Data="M9,10.5 L14.5,16 L9,21.5" Stroke="#FFFFFF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-            <Path x:Name="Cursor" Data="M17,21.5 L23.5,21.5" Stroke="#FFFFFF" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-          </Canvas>
-        </Viewbox>
-      </Grid>
+      <Image x:Name="Logo" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center"/>
       <TextBlock Grid.Row="1" Text="JorShell" FontSize="30" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{Fg}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
       <TextBlock Grid.Row="2" Text="Beheerplatform voor Microsoft 365" FontSize="13" Foreground="{Muted}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
       <StackPanel Grid.Row="3" Margin="0,40,0,0" Orientation="Horizontal">
@@ -196,6 +182,16 @@ $window = {
     if ($Icon -and (Test-Path -LiteralPath $Icon)) {
         $form.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([uri]::new($Icon))
     }
+    if ($State.Logo -and (Test-Path -LiteralPath $State.Logo)) {
+        # Decoded at 3x the shown size: sharp on high-DPI screens without holding the full 1024 px image.
+        $logo = [System.Windows.Media.Imaging.BitmapImage]::new()
+        $logo.BeginInit()
+        $logo.UriSource = [uri]::new($State.Logo)
+        $logo.DecodePixelWidth = 216
+        $logo.CacheOption = 'OnLoad'
+        $logo.EndInit()
+        $form.FindName('Logo').Source = $logo
+    }
     $form.Add_MouseLeftButtonDown({ $form.DragMove() })
     $converter = [System.Windows.Media.BrushConverter]::new()
     $brush = @{}
@@ -219,8 +215,6 @@ $window = {
         $form.Add_Loaded({
                 $null = Invoke-Animation $form $opacity 0 1 0.3
                 $null = Invoke-Animation $form.FindName('Lift') ([System.Windows.Media.TranslateTransform]::YProperty) 10 0 0.4
-                $null = Invoke-Animation $form.FindName('Halo') $opacity 0.45 0.9 2.4 -Forever -Reverse
-                $null = Invoke-Animation $form.FindName('Cursor') $opacity 1 0.15 0.55 -Forever -Reverse
             })
     }
 

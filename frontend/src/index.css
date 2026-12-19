@@ -43,9 +43,8 @@
   --color-accent-solid: #2b66d9;
   --color-accent-solid-hover: #3170e8;
   --color-on-accent: #ffffff;
-  /* The logo keeps the brand colors in both themes. */
+  /* The brand color, for the light behind the loading screen. */
   --color-brand: #3478f6;
-  --color-on-brand: #ffffff;
 
   /* Risk levels: also distinguished by icon and label, never by color alone. */
   --color-risk-read: #20c997;
