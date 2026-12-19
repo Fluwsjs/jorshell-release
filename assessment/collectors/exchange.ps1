@@ -100,10 +100,7 @@ function Test-ExternalAddress {
         $Address
     )
 
-    $text = ([string]$Address) -replace '^smtp:', ''
-    if ($text -notmatch '@(.+)$') { return $false }
-    $domain = $Matches[1].ToLowerInvariant()
-    $domain -notin @(Get-ExoAcceptedDomain)
+    Test-JorExternalAddress -Address $Address -AcceptedDomain @(Get-ExoAcceptedDomain)
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'EXO-01' -Title 'Mailboxen die extern doorsturen' -Severity High -Service Exchange `

@@ -3,6 +3,19 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.34.0
+
+- Nieuw: de **Ochtendcheck**. In **Alle tenants** (of op **Start** als je één tenant hebt) zie je met
+  één knop per tenant vijf signalen: mail die naar buiten wordt doorgestuurd, risicovolle gebruikers,
+  wat binnen 30 dagen verloopt, niet-compliant apparaten en licenties die (bijna) op zijn. Wat nieuw is
+  sinds de check van een eerdere dag, krijgt het label **Nieuw**.
+- Er lopen hoogstens drie tenants tegelijk; je kunt stoppen en per tenant **Opnieuw** kiezen. Tenants
+  met eigen account waarbij je niet bent aangemeld, staan op **Niet gecontroleerd** met een knop
+  **Aanmelden**. Kan een controle niet (geen licentie, geen recht, geen Exchange), dan staat alleen die
+  controle op Niet gecontroleerd met de reden.
+- Klik op een signaal voor de lijst; een gebruiker of apparaat brengt je naar het juiste scherm van die
+  tenant. **Kopieer als rapport** zet de uitslag als tekst op het klembord, voor Teams of een ticket.
+
 ## 0.33.0
 
 - Nieuw assessmentrapport om aan een klant te geven. De **PDF** (A4) heeft een voorblad, een

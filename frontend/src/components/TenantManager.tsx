@@ -22,7 +22,7 @@ import { SERVICE_LABEL, formatDateTime, servicesFor } from '../lib/connection';
 import { isSignedIn, isSigningIn, type SignInControl, type SignInService } from '../lib/useSignIn';
 import { cx, formatDuration, formatTime, safeColor } from '../lib/util';
 import { AuthModeBadge, StatusDot, StatusPill } from './Badges';
-import { TenantMark } from './Home';
+import { TenantMark } from './ui';
 import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { TenantForm } from './TenantForm';

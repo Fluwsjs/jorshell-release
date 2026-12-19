@@ -59,10 +59,7 @@ $names = @{
     'Microsoft_365_Copilot'              = 'Microsoft 365 Copilot'
 }
 # Free, viral or self-service SKUs, hidden unless IncludeFree.
-$free = @(
-    'FLOW_FREE', 'POWER_BI_STANDARD', 'POWERAPPS_VIRAL', 'POWERAPPS_DEV', 'TEAMS_EXPLORATORY', 'Microsoft_Teams_Exploratory_Dept',
-    'WINDOWS_STORE', 'RIGHTSMANAGEMENT_ADHOC', 'STREAM', 'CCIBOTS_PRIVPREV_VIRAL', 'MICROSOFT_BUSINESS_CENTER', 'FLOW_PER_USER_VIRAL'
-)
+$free = @(Get-JorFreeSku)
 
 $skus = @(Invoke-JorGraph -JorContext $JorContext -Uri 'subscribedSkus')
 Write-JorLog -Message "$($skus.Count) abonnement(en) gelezen."

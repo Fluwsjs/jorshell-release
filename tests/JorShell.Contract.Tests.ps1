@@ -394,7 +394,7 @@ Describe 'Console commands' {
     }
 }
 
-# The 37 actions that ship with JorShell, as the loader normalizes them. Manifest v2 (phase 1) may
+# The 38 actions that ship with JorShell, as the loader normalizes them. Manifest v2 (phase 1) may
 # add fields with a default, but no existing field may change: every field in actions.json must
 # keep its value. A deliberate change is recorded as for api.json.
 Describe 'Action manifests' {
@@ -436,7 +436,7 @@ Describe 'Action manifests' {
         }
         $problems += @($nowJson.Keys | Where-Object { -not $was.ContainsKey($_) } | ForEach-Object { "nieuwe actie $_ (werk actions.json bij)" })
         $problems | Should -BeNullOrEmpty
-        $was.Count | Should -Be 37
+        $was.Count | Should -Be 38
     }
 
     It 'keeps the shipped actions on manifest v1 with the defaults of before' {

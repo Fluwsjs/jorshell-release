@@ -98,15 +98,23 @@
     "JorShellOnly": "System.Management.Automation.SwitchParameter",
     "Thumbprint": "System.String"
   },
+  "JorShell.Core\\Get-JorCheckErrorKind": {
+    "Message": "System.String"
+  },
   "JorShell.Core\\Get-JorConfig": {},
   "JorShell.Core\\Get-JorDossier": {
     "Id": "System.String",
     "Tenant": "System.String (verplicht)"
   },
+  "JorShell.Core\\Get-JorExpiringData": {
+    "Days": "System.Int32",
+    "Reader": "System.Management.Automation.ScriptBlock (verplicht)"
+  },
   "JorShell.Core\\Get-JorExpiringItem": {
     "Days": "System.Int32",
     "Tenant": "System.String (verplicht)"
   },
+  "JorShell.Core\\Get-JorFreeSku": {},
   "JorShell.Core\\Get-JorIdentity": {},
   "JorShell.Core\\Get-JorInstallerInfo": {
     "Path": "System.String (verplicht)"
@@ -128,6 +136,9 @@
     "Raw": "System.Management.Automation.SwitchParameter",
     "RunId": "System.String (verplicht)",
     "Tenant": "System.String (verplicht)"
+  },
+  "JorShell.Core\\Get-JorSkuDisplayName": {
+    "SkuPartNumber": "System.String"
   },
   "JorShell.Core\\Get-JorTenant": {
     "Id": "System.String"
@@ -383,6 +394,10 @@
     "Server": "System.String (verplicht)"
   },
   "JorShell.Core\\Test-JorAuditChain": {},
+  "JorShell.Core\\Test-JorExternalAddress": {
+    "AcceptedDomain": "System.String[]",
+    "Address": "System.Object"
+  },
   "JorShell.Core\\Test-JorFeature": {
     "Name": "System.String (verplicht)"
   },

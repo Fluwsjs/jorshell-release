@@ -126,6 +126,24 @@ $hostName = Assert-JorToolDestination -JorContext $JorContext -Destination $Targ
 New-JorCheckResult -Check 'demo.reach' -Target $hostName -Status Pass -Summary "$hostName is bekend." -Evidence @{ host = $hostName } -DurationMs 5
 '@
 
+    # The morning check without a tenant: five fixed signals (Fail, Warning, Pass, not checked, 51 items).
+    $folder = New-Item -ItemType Directory -Path (Join-Path $environment.ActionsPath 'monitor.morningcheck') -Force
+    ConvertTo-Json -Depth 6 -InputObject ([ordered]@{
+            id = 'monitor.morningcheck'; name = 'Ochtendcheck'; description = 'Test'; product = 'Assessment'; category = 'Ochtendcheck'; risk = 'read'
+            supportsWhatIf = $false; services = @(); parameters = @(); output = @{ type = 'checks' }; assessment = $false
+        }) | Set-Content -LiteralPath (Join-Path $folder 'action.json')
+    Set-Content -LiteralPath (Join-Path $folder 'action.ps1') -Value @'
+[CmdletBinding()]
+param([Parameter(Mandatory)]$JorContext)
+$target = $JorContext.Tenant.primaryDomain
+$evidence = { param($Items, [int]$Total = 0, $Reason = $null) @{ total = $Total; items = @($Items); truncated = $false; notChecked = [bool]$Reason; reason = $Reason } }
+New-JorCheckResult -Check 'morning.forwarding' -Target $target -Status Fail -Summary '1 mailbox(en) sturen door naar buiten.' -Evidence (& $evidence @(@{ key = 'piet@contoso.example|lek@extern.example'; upn = 'piet@contoso.example'; displayName = 'Piet'; target = 'lek@extern.example'; keepsCopy = $true }) 1)
+New-JorCheckResult -Check 'morning.riskyusers' -Target $target -Status Info -Summary 'Niet gecontroleerd: Vraagt Entra ID P2.' -Evidence (& $evidence @() 0 'Vraagt Entra ID P2.')
+New-JorCheckResult -Check 'morning.expiring' -Target $target -Status Pass -Summary 'Niets gevonden.' -Evidence ((& $evidence @() 0) + @{ problems = @() })
+New-JorCheckResult -Check 'morning.noncompliant' -Target $target -Status Warning -Summary '51 apparaat/apparaten niet compliant.' -Evidence (& $evidence @(1..50 | ForEach-Object { @{ key = "d$_"; id = "d$_"; deviceName = ('PC-{0:D2}' -f $_); upn = 'piet@contoso.example'; operatingSystem = 'Windows'; lastSyncDateTime = '2026-12-01T08:00:00Z' } }) 51)
+New-JorCheckResult -Check 'morning.licenses' -Target $target -Status Pass -Summary 'Niets gevonden.' -Evidence (& $evidence @() 0)
+'@
+
     if ($Features) {
         ConvertTo-Json -InputObject @{ features = $Features } | Set-Content -LiteralPath (Join-Path $environment.ConfigPath 'jorshell.json')
     }

@@ -1,0 +1,16 @@
+{
+  "id": "monitor.morningcheck",
+  "name": "Ochtendcheck",
+  "description": "Vijf signalen die vandaag aandacht vragen: doorsturen naar buiten, risicovolle gebruikers, wat binnenkort verloopt, niet-compliant apparaten en licenties. Leest alleen.",
+  "product": "Assessment",
+  "category": "Ochtendcheck",
+  "risk": "read",
+  "supportsWhatIf": false,
+  "services": ["Graph"],
+  "optionalServices": ["Exchange"],
+  "graphScopes": ["Application.Read.All", "Organization.Read.All", "IdentityRiskyUser.Read.All", "DeviceManagementManagedDevices.Read.All"],
+  "parameters": [],
+  "timeoutMinutes": 5,
+  "output": { "type": "checks" },
+  "assessment": false
+}

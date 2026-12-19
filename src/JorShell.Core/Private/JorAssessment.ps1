@@ -148,10 +148,11 @@ function Resolve-JorCheckError {
         $Message
     )
 
-    if ($Message -match 'NonPremium|RequestFromNonPremiumTenant|PremiumLicense|not licensed|does not have (a |the )?(valid |required )?licen[cs]e|licen[cs]e (is )?required|without a valid license|Tenant is not licensed') {
+    $kind = Get-JorCheckErrorKind -Message $Message
+    if ($kind -eq 'NotLicensed') {
         return @{ Status = 'NotApplicable'; Detail = "Vereist een licentie die deze tenant niet heeft. ($Message)" }
     }
-    if ($Message -match 'Graph-fout 403|Forbidden|Authorization_RequestDenied|AccessDenied|Insufficient privileges|not authorized') {
+    if ($kind -eq 'NoAccess') {
         return @{ Status = 'Error'; Detail = "Geen toegang tot deze gegevens: het account of de Reader-app mist een recht of rol. ($Message)" }
     }
     @{ Status = 'Error'; Detail = "De controle kon niet worden uitgevoerd: $Message" }

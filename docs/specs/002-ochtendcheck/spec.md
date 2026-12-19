@@ -224,28 +224,28 @@ export function newKeys(current: CheckResult, baseline: CheckResult | null): Set
 
 ### Acceptatiecriteria
 Stap 1
-- [ ] `Get-JorExpiringItem` en `GET /api/tenants/:id/expiring` geven na de refactor dezelfde uitvoer als voorheen; de bestaande tests en het API-contract zijn ongewijzigd groen.
-- [ ] Het assessment (exchange-collector) en `entra.licenses.summary` geven dezelfde uitkomst als voorheen; bestaande tests groen.
-- [ ] `Test-JorExternalAddress`, `Get-JorSkuDisplayName`, `Get-JorFreeSku` en `Get-JorExpiringData` zijn geëxporteerd en hebben elk een Pester-test.
-- [ ] Het manifest van `monitor.morningcheck` laadt; de actie staat in Alle acties onder Assessment; `actions.json` en de teller (38) zijn bijgewerkt.
-- [ ] De actie geeft precies vijf CheckResults in de volgorde van de tabel, ook als controles niet kunnen of falen — behalve bij een 401, dan mislukt de run met de melding opnieuw aan te melden.
-- [ ] Zonder `Services['Exchange']`: forwarding is `Info`, `notChecked`, reden "Geen verbinding met Exchange Online."; de andere vier lopen.
-- [ ] Licentiepatroon op riskyUsers → `Info` + "Vraagt Entra ID P2."; 400 "not applicable to target tenant" op managedDevices → `Info` + "Deze tenant heeft geen Intune."; 403-patroon → `Info` + "Geen leesrecht…"; een andere fout → `Error` voor alleen die controle.
-- [ ] Statusregels getest per drempel: forwarding 0/1; risky 0, 1 medium (Warning), 1 high (Fail), 1 confirmedCompromised (Fail); expiring 0, 8–30 dagen (Warning), ≤ 7 dagen (Fail); noncompliant 0/1; licenses: 0 vrij (Warning), 96% (Warning), −1 vrij (Fail), 95% precies (Pass), gratis SKU vol (genegeerd), enabled 0 en consumed 0 (genegeerd).
-- [ ] 120 items geven `items.Count = 50` en `total = 120`; een 21e pagina geeft `truncated = $true`.
-- [ ] Abonnement met ander aantal licenties heeft dezelfde `key`.
+- [x] `Get-JorExpiringItem` en `GET /api/tenants/:id/expiring` geven na de refactor dezelfde uitvoer als voorheen; de bestaande tests en het API-contract zijn ongewijzigd groen.
+- [x] Het assessment (exchange-collector) en `entra.licenses.summary` geven dezelfde uitkomst als voorheen; bestaande tests groen.
+- [x] `Test-JorExternalAddress`, `Get-JorSkuDisplayName`, `Get-JorFreeSku` en `Get-JorExpiringData` zijn geëxporteerd en hebben elk een Pester-test.
+- [x] Het manifest van `monitor.morningcheck` laadt; de actie staat in Alle acties onder Assessment; `actions.json` en de teller (38) zijn bijgewerkt.
+- [x] De actie geeft precies vijf CheckResults in de volgorde van de tabel, ook als controles niet kunnen of falen — behalve bij een 401, dan mislukt de run met de melding opnieuw aan te melden.
+- [x] Zonder `Services['Exchange']`: forwarding is `Info`, `notChecked`, reden "Geen verbinding met Exchange Online."; de andere vier lopen.
+- [x] Licentiepatroon op riskyUsers → `Info` + "Vraagt Entra ID P2."; 400 "not applicable to target tenant" op managedDevices → `Info` + "Deze tenant heeft geen Intune."; 403-patroon → `Info` + "Geen leesrecht…"; een andere fout → `Error` voor alleen die controle.
+- [x] Statusregels getest per drempel: forwarding 0/1; risky 0, 1 medium (Warning), 1 high (Fail), 1 confirmedCompromised (Fail); expiring 0, 8–30 dagen (Warning), ≤ 7 dagen (Fail); noncompliant 0/1; licenses: 0 vrij (Warning), 96% (Warning), −1 vrij (Fail), 95% precies (Pass), gratis SKU vol (genegeerd), enabled 0 en consumed 0 (genegeerd).
+- [x] 120 items geven `items.Count = 50` en `total = 120`; een 21e pagina geeft `truncated = $true`.
+- [x] Abonnement met ander aantal licenties heeft dezelfde `key`.
 
 Stap 2
-- [ ] `pickRuns`: baseline is de nieuwste geslaagde run van een eerdere dag; twee runs op dezelfde dag geven geen baseline van die dag; `running` wordt herkend.
-- [ ] `newKeys`: geen baseline → leeg; nieuw item → precies die key; baseline `notChecked` of `Error` → leeg.
-- [ ] `runQueue`: nooit meer dan 3 tegelijk; het vierde item start pas als er één klaar is; na abort start niets nieuws; een falende `start` houdt de wachtrij niet tegen.
-- [ ] `reportText`: geeft voor het voorbeeld hierboven exact die tekst (vaste datum in de test).
-- [ ] `signalTone` geeft voor elke status de juiste toon en tekst.
-- [ ] e2e: Alle tenants toont het blok; met één nep-aangemelde tenant start Uitvoeren één run en toont na afloop vijf signalen met de juiste labels; de andere tenant toont Niet gecontroleerd met Aanmelden; een signaal openklappen toont items en "en 1 meer"; Kopieer als rapport zet tekst met beide tenantnamen op het klembord; de navigatie-snapshot blijft groen; een signaaltegel heeft `aria-expanded`.
-- [ ] Doorklikken vanaf een niet-actieve tenant opent Gebruiker 360° van die tenant (e2e of componenttest).
-- [ ] Met één tenant staat het blok op Start (e2e met `page.route` op `/api/tenants`); met twee niet.
+- [x] `pickRuns`: baseline is de nieuwste geslaagde run van een eerdere dag; twee runs op dezelfde dag geven geen baseline van die dag; `running` wordt herkend.
+- [x] `newKeys`: geen baseline → leeg; nieuw item → precies die key; baseline `notChecked` of `Error` → leeg.
+- [x] `runQueue`: nooit meer dan 3 tegelijk; het vierde item start pas als er één klaar is; na abort start niets nieuws; een falende `start` houdt de wachtrij niet tegen.
+- [x] `reportText`: geeft voor het voorbeeld hierboven exact die tekst (vaste datum in de test).
+- [x] `signalTone` geeft voor elke status de juiste toon en tekst.
+- [x] e2e: Alle tenants toont het blok; met één nep-aangemelde tenant start Uitvoeren één run en toont na afloop vijf signalen met de juiste labels; de andere tenant toont Niet gecontroleerd met Aanmelden; een signaal openklappen toont items en "en 1 meer"; Kopieer als rapport zet tekst met beide tenantnamen op het klembord; de navigatie-snapshot blijft groen; een signaaltegel heeft `aria-expanded`.
+- [x] Doorklikken vanaf een niet-actieve tenant opent Gebruiker 360° van die tenant (e2e of componenttest).
+- [x] Met één tenant staat het blok op Start (e2e met `page.route` op `/api/tenants`); met twee niet.
 - [ ] Stoppen tijdens een run toont Gestopt (e2e of componenttest met een trage nep-run).
-- [ ] Lint, typecheck, Vitest, e2e en `Invoke-JorQualityCheck.ps1` slagen.
+- [x] Lint, typecheck, Vitest, e2e en `Invoke-JorQualityCheck.ps1` slagen.
 - [ ] Handmatig (Jordy): op een echte tenant met app-registratie en een met eigen account.
 
 ### Testplan
@@ -261,3 +261,19 @@ Stap 2
 - **Product Assessment**: `assessmentAction` in `App.tsx` zoekt op `assessment === true`; deze actie heeft `assessment: false`, dus Nieuw assessment blijft naar het echte assessment wijzen. Houd dat zo.
 - **Eigen-account zonder Exchange**: doorsturen is dan Niet gecontroleerd met een hint, nooit "Niets gevonden".
 - **Gevoelige gegevens**: de uitslag bevat UPN's en apparaatnamen, net als andere runuitvoer; blijft lokaal en volgt het bestaande opschonen.
+
+## Afwijkingen
+
+- **Versie:** gebouwd als **0.34.0** op `main`.
+- **Gedeelde foutpatronen:** acties zien alleen publieke commando's. Daarom is er een nieuwe publieke functie
+  `Get-JorCheckErrorKind -Message` (NotLicensed, NoAccess, SignIn, Other), die `Resolve-JorCheckError` ook gebruikt.
+  Gevolg voor het assessment: een 400 "not applicable to target tenant" is nu NotApplicable in plaats van Error.
+- **Probleemtekst in Get-JorExpiringData:** de reader van `Get-JorExpiringItem` geeft de Graph-status mee in
+  `Exception.Data['JorStatus']`/`['JorMessage']`, zodat de probleemtekst byte-voor-byte gelijk blijft. Bij een
+  andere reader (de ochtendcheck) wordt het "<deel> konden niet worden gelezen: <melding>".
+- **`pickRuns(runs)`** heeft geen parameter `now`: die is niet nodig, want de baseline wordt bepaald ten opzichte van
+  de dag van `latest`.
+- **Start:** de ochtendcheck leest daar zelf de runs van de ene tenant. In Alle tenants deelt hij de runs met
+  Portfolio.
+- **Niet getest:** Stoppen tijdens een run zit niet in de e2e (er is geen trage nep-run). Het afbreken van de
+  wachtrij is getest in Vitest (`runQueue`). De handmatige test op echte tenants is voor Jordy.

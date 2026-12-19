@@ -4,7 +4,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BookOpen,
-  Building2,
   CalendarCheck,
   CalendarClock,
   ChevronRight,
@@ -37,6 +36,7 @@ import type {
   Dossier,
   ExpiringItem,
   FindingStatus,
+  ParameterValue,
   Risk,
   RunRecord,
   Tenant,
@@ -52,7 +52,20 @@ import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './Table';
 import { openCounts } from '../lib/assessment';
-import { Card, CardLink, IconTile, PageContainer, RunStatusBadge, ScoreGauge, Sparkline, Stat, buttonClass, scoreTone } from './ui';
+import { MorningCheck } from './MorningCheck';
+import {
+  Card,
+  CardLink,
+  IconTile,
+  PageContainer,
+  RunStatusBadge,
+  ScoreGauge,
+  Sparkline,
+  Stat,
+  TenantMark,
+  buttonClass,
+  scoreTone,
+} from './ui';
 
 /** Actions a service desk uses most; shown on the start screen after the favorites. */
 const COMMON_ACTIONS = ['entra.users.list', 'entra.users.password.reset', 'entra.users.signin.set', 'entra.users.authmethods.list'];
@@ -61,6 +74,10 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface Props {
   tenant: Tenant;
+  /** All tenants: with only one, the morning check shows here instead of in Alle tenants. */
+  tenants: Tenant[];
+  onOpenUser: (tenantId: string, upn: string) => void;
+  onOpenAction: (tenantId: string, actionId: string, values: Record<string, ParameterValue>) => void;
   /** The person working (DOMAIN\\user), for the welcome. */
   user: string;
   signIn: SignInControl;
@@ -99,7 +116,21 @@ const TONE_BAR = { default: 'bg-raised-2', good: 'bg-risk-read', warn: 'bg-risk-
 const time = (iso: string) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
 /** The start screen of a tenant: key figures, last assessment, recent runs, what expires and quick actions. */
-export function Home({ tenant, user, signIn, actions, favorites, refreshKey, onView, onSelectAction, onOpenRun, onNewAssessment }: Props) {
+export function Home({
+  tenant,
+  tenants,
+  user,
+  signIn,
+  actions,
+  favorites,
+  refreshKey,
+  onView,
+  onSelectAction,
+  onOpenRun,
+  onNewAssessment,
+  onOpenUser,
+  onOpenAction,
+}: Props) {
   const runs = useLoad(() => api.runs(tenant.id), [tenant.id, refreshKey]);
   const assessments = useLoad(() => api.assessments(tenant.id), [tenant.id, refreshKey]);
   const hasWorkflows = actions.some((a) => a.id === 'workflow.onboarding' || a.id === 'workflow.offboarding');
@@ -237,6 +268,9 @@ export function Home({ tenant, user, signIn, actions, favorites, refreshKey, onV
           )}
         </div>
 
+        {/* With one tenant the morning check lives here; with more, in Alle tenants. */}
+        {tenants.length === 1 && <MorningCheck tenants={tenants} signIn={signIn} onOpenUser={onOpenUser} onOpenAction={onOpenAction} />}
+
         {/* The state of the tenant leads; what happens around it runs alongside. */}
         <div className="grid gap-5 @5xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="flex min-w-0 flex-col gap-5">
@@ -350,24 +384,6 @@ export function Home({ tenant, user, signIn, actions, favorites, refreshKey, onV
         </Card>
       </PageContainer>
     </section>
-  );
-}
-
-/** The tenant's own color as a block with a building: recognisable at a glance. */
-export function TenantMark({ color, className }: { color: string; className?: string }) {
-  const tint = safeColor(color);
-  return (
-    <span
-      className={cx('grid size-10 shrink-0 place-items-center rounded-lg border', className)}
-      style={{
-        backgroundColor: `color-mix(in srgb, ${tint} 16%, transparent)`,
-        borderColor: `color-mix(in srgb, ${tint} 45%, transparent)`,
-        color: tint,
-      }}
-      aria-hidden="true"
-    >
-      <Building2 className="size-5" />
-    </span>
   );
 }
 

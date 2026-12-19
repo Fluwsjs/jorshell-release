@@ -5,7 +5,7 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 
 ## Nu
 
-- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0 en 0.33.0 (Assessment fase 2 en 3).
+- **Uitgebracht:** 0.31.0 (Assessment 2.0, fase 1). Uitgebracht ook 0.31.1 (preview-garantie). Lokaal klaar: 0.32.0, 0.33.0 (Assessment fase 2 en 3) en 0.34.0 (ochtendcheck).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -16,6 +16,14 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
+
+## Ochtendcheck (0.34.0, spec 002): af, lokaal gecommit
+
+- Actie `monitor.morningcheck` (vijf signalen), gedeelde functies `Get-JorExpiringData`, `Test-JorExternalAddress`,
+  `Get-JorSkuDisplayName`, `Get-JorFreeSku`, `Get-JorCheckErrorKind`; blok in Alle tenants (bij één tenant op Start).
+- **Nog te doen door Jordy:** handmatige test op een tenant met app-registratie en een met eigen account.
+- **Opstarttijd** (3×, mediaan, server / UI): 0.33.0 koud 18,79 / 19,35 s; 0.34.0 koud 19,56 / 20,27 s, warm 19,14 / 19,86 s.
+  Binnen de spreiding van deze dag (0.30.0 gaf 19,66 s); de actie laadt niet bij het starten.
 
 ## Assessment 2.0 fase 3 (0.33.0): af, lokaal gecommit, wacht op Jordy
 

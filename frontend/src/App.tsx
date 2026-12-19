@@ -372,6 +372,16 @@ function Workspace({
     setPrefill({ actionId: action.id, values, nonce: Date.now() });
   };
 
+  // From the morning check: first the tenant (that clears the prefill), then the screen, like openAnyRun.
+  const openUserIn = (tenantId: string, upn: string) => {
+    if (tenantId !== tenant.id) selectTenant(tenantId);
+    setView({ kind: 'user', user: upn });
+  };
+  const openActionIn = (tenantId: string, actionId: string, values: Prefill['values']) => {
+    if (tenantId !== tenant.id) selectTenant(tenantId);
+    openActionWith(actionId, values);
+  };
+
   const testConnection = async () => {
     onTestingChange(tenant.id);
     try {
@@ -498,12 +508,17 @@ function Workspace({
                       setView({ kind: 'home' });
                     }}
                     onManage={() => setView({ kind: 'tenants' })}
+                    onOpenUser={openUserIn}
+                    onOpenAction={openActionIn}
                   />
                 </main>
               ) : view.kind === 'home' ? (
                 <main className="enter-children flex min-w-0 flex-1">
                   <Home
                     tenant={tenant}
+                    tenants={tenants}
+                    onOpenUser={openUserIn}
+                    onOpenAction={openActionIn}
                     user={session.user}
                     signIn={signIn}
                     actions={actions}

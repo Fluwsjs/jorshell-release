@@ -1,6 +1,7 @@
 import { Component, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ArrowRight,
+  Building2,
   Check,
   CircleAlert,
   CircleCheck,
@@ -14,7 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { RunStatus } from '../types';
-import { cx } from '../lib/util';
+import { cx, safeColor } from '../lib/util';
 
 /**
  * The content column of every page: 32 px on both sides, at most 1440 px wide, against the sidebar.
@@ -785,4 +786,22 @@ export class ErrorBoundary extends Component<
       </div>
     );
   }
+}
+
+/** The tenant's own color as a block with a building: recognisable at a glance. */
+export function TenantMark({ color, className }: { color: string; className?: string }) {
+  const tint = safeColor(color);
+  return (
+    <span
+      className={cx('grid size-10 shrink-0 place-items-center rounded-lg border', className)}
+      style={{
+        backgroundColor: `color-mix(in srgb, ${tint} 16%, transparent)`,
+        borderColor: `color-mix(in srgb, ${tint} 45%, transparent)`,
+        color: tint,
+      }}
+      aria-hidden="true"
+    >
+      <Building2 className="size-5" />
+    </span>
+  );
 }

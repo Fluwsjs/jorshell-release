@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Plus } from 'lucide-react';
 import { api } from '../api';
-import type { AssessmentSummary, RunRecord, Tenant } from '../types';
+import type { AssessmentSummary, ParameterValue, RunRecord, Tenant } from '../types';
 import { SERVICE_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, type SignInControl } from '../lib/useSignIn';
 import { cx, safeColor } from '../lib/util';
 import { StatusDot } from './Badges';
-import { TenantMark } from './Home';
+import { TenantMark } from './ui';
 import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, buttonClass, scoreTone } from './ui';
 import { Skeleton } from './Table';
+import { MorningCheck } from './MorningCheck';
+import { MORNING_ACTION } from '../lib/morningcheck';
 
 interface Props {
   tenants: Tenant[];
@@ -16,13 +18,17 @@ interface Props {
   signIn: SignInControl;
   onOpen: (tenantId: string) => void;
   onManage: () => void;
+  onOpenUser: (tenantId: string, upn: string) => void;
+  onOpenAction: (tenantId: string, actionId: string, values: Record<string, ParameterValue>) => void;
 }
 
 type TenantFacts = { assessment: AssessmentSummary | null; lastRun: RunRecord | null; error: string | null };
 
 /** All customer tenants at a glance: connection, last assessment and last activity. */
-export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props) {
+export function Portfolio({ tenants, activeId, signIn, onOpen, onManage, onOpenUser, onOpenAction }: Props) {
   const [facts, setFacts] = useState<Record<string, TenantFacts>>({});
+  // One request per tenant: the morning check reads the same runs.
+  const [runsByTenant, setRunsByTenant] = useState<Record<string, RunRecord[] | undefined>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -32,8 +38,14 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
           if (!cancelled) {
             setFacts((current) => ({
               ...current,
-              [tenant.id]: { assessment: assessments[0] ?? null, lastRun: runs[0] ?? null, error: null },
+              // The morning check is not activity of the admin.
+              [tenant.id]: {
+                assessment: assessments[0] ?? null,
+                lastRun: runs.find((run) => run.action !== MORNING_ACTION) ?? null,
+                error: null,
+              },
             }));
+            setRunsByTenant((current) => ({ ...current, [tenant.id]: runs }));
           }
         })
         .catch((error: unknown) => {
@@ -48,7 +60,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
     };
   }, [tenants]);
 
-  const sorted = [...tenants].sort((a, b) => a.displayName.localeCompare(b.displayName, 'nl'));
+  const sorted = useMemo(() => [...tenants].sort((a, b) => a.displayName.localeCompare(b.displayName, 'nl')), [tenants]);
   const withFindings = sorted.filter((t) => (facts[t.id]?.assessment?.summary.counts.Fail ?? 0) > 0).length;
 
   return (
@@ -63,7 +75,8 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage }: Props
           </button>
         }
       />
-      <PageContainer className="py-6">
+      <PageContainer className="space-y-6 py-6">
+        <MorningCheck tenants={sorted} runsByTenant={runsByTenant} signIn={signIn} onOpenUser={onOpenUser} onOpenAction={onOpenAction} />
         <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {sorted.map((tenant) => {
             const fact = facts[tenant.id];
