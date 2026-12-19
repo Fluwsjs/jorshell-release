@@ -24,9 +24,17 @@ function Invoke-JorCheck {
     .PARAMETER Recommendation
         What to do when the check fails. The script block can replace it.
     .PARAMETER Requires
-        Licence features: EntraP1, EntraP2 or Intune.
+        Licence features: EntraP1, EntraP2, Intune or DefenderO365.
     .PARAMETER Service
         Exchange when the check uses Exchange Online cmdlets.
+    .PARAMETER Tags
+        Framework labels, for example SCuBA:MS.AAD.3.2v2. Only labels that trace back to the
+        baseline, with their source in docs/assessment-frameworks.md.
+    .PARAMETER Effort
+        QuickWin, ShortTerm or Project. Required unless Severity is Info.
+    .PARAMETER Impact
+        One sentence in plain language on why this matters (max. 200 characters). Required unless
+        Severity is Info.
     .EXAMPLE
         Invoke-JorCheck -Assessment $Assessment -Id 'ID-03' -Title 'Aantal Global Administrators' -Severity High -ScriptBlock {
             @{ Status = 'Pass'; Detail = '3 Global Administrators.' }
@@ -59,7 +67,7 @@ function Invoke-JorCheck {
         [string]
         $Reference,
 
-        [ValidateSet('EntraP1', 'EntraP2', 'Intune')]
+        [ValidateSet('EntraP1', 'EntraP2', 'Intune', 'DefenderO365')]
         [string[]]
         $Requires = @(),
 
@@ -67,10 +75,27 @@ function Invoke-JorCheck {
         [string[]]
         $Service = @(),
 
+        [ValidatePattern('^(CIS|SCuBA):[A-Za-z0-9.]+$')]
+        [string[]]
+        $Tags = @(),
+
+        [ValidateSet('QuickWin', 'ShortTerm', 'Project')]
+        [string]
+        $Effort,
+
+        [ValidateLength(1, 200)]
+        [string]
+        $Impact,
+
         [Parameter(Mandatory)]
         [scriptblock]
         $ScriptBlock
     )
+
+    # A programming error in the collector, not a finding.
+    if ($Severity -ne 'Info' -and (-not $Effort -or -not $Impact)) {
+        throw "Controle $Id mist -Effort of -Impact (verplicht als de ernst niet Info is)."
+    }
 
     if (@($Assessment.Findings | Where-Object { $_.id -eq $Id }).Count -gt 0) {
         throw "Controle $Id bestaat al in dit assessment."
@@ -82,6 +107,9 @@ function Invoke-JorCheck {
         Severity       = $Severity
         Recommendation = $Recommendation
         Reference      = $Reference
+        Tags           = $Tags
+        Effort         = $Effort
+        Impact         = $Impact
     }
 
     $missing = @($Requires | Where-Object { $Assessment.Features[$_] -eq $false })

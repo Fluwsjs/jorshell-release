@@ -168,13 +168,16 @@
   },
   "JorShell.Core\\Invoke-JorCheck": {
     "Assessment": "System.Object (verplicht)",
+    "Effort": "System.String",
     "Id": "System.String (verplicht)",
+    "Impact": "System.String",
     "Recommendation": "System.String",
     "Reference": "System.String",
     "Requires": "System.String[]",
     "ScriptBlock": "System.Management.Automation.ScriptBlock (verplicht)",
     "Service": "System.String[]",
     "Severity": "System.String (verplicht)",
+    "Tags": "System.String[]",
     "Title": "System.String (verplicht)"
   },
   "JorShell.Core\\Invoke-JorChildProcess": {
@@ -252,11 +255,14 @@
     "AffectedObjects": "System.Object[]",
     "Category": "System.String (verplicht)",
     "Detail": "System.String",
+    "Effort": "System.String",
     "Id": "System.String (verplicht)",
+    "Impact": "System.String",
     "Recommendation": "System.String",
     "Reference": "System.String",
     "Severity": "System.String (verplicht)",
     "Status": "System.String (verplicht)",
+    "Tags": "System.String[]",
     "Title": "System.String (verplicht)"
   },
   "JorShell.Core\\New-JorIntunePackage": {

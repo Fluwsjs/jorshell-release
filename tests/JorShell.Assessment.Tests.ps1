@@ -67,6 +67,19 @@ BeforeAll {
             )
             Sharing  = 'externalUserAndGuestSharing'
             Score    = 30
+            # Assessment 2.0: the weak settings; the tests of the new checks also make them good.
+            CreateTenants   = $true
+            InvitesFrom     = 'everyone'
+            GuestRole       = '10dae51f-b6af-4016-8d66-8c2a99b929b3'
+            Sspr            = @()
+            Methods         = @([pscustomobject]@{ id = 'Sms'; state = 'enabled' }, [pscustomobject]@{ id = 'Fido2'; state = 'disabled' })
+            GroupSettings   = @()
+            PasswordDays    = 90
+            ConfigPolicies  = @([pscustomobject]@{ id = 'c1'; name = 'BitLocker'; templateReference = [pscustomobject]@{ templateFamily = 'endpointSecurityDiskEncryption' }; isAssigned = $true })
+            Ios             = @()
+            Android         = @()
+            SecureByDefault = $false
+            Enrollment      = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.deviceEnrollmentPlatformRestrictionsConfiguration'; windowsRestriction = [pscustomobject]@{ platformBlocked = $false; personalDeviceEnrollmentBlocked = $false } }
         }
     }
     $script:tenant = Get-TestTenant
@@ -79,7 +92,7 @@ BeforeAll {
             '^users/([^/]+)/authentication/methods' { return @() }
             '^users' { return $t.Users }
             '^reports/authenticationMethods/userRegistrationDetails' {
-                return @($t.Users | ForEach-Object { $methods = @(if ($t.Mfa.ContainsKey($_.id)) { $t.Mfa[$_.id] }); [pscustomobject]@{ id = $_.id; isMfaRegistered = $methods.Count -gt 0; methodsRegistered = $methods } })
+                return @($t.Users | ForEach-Object { $methods = @(if ($t.Mfa.ContainsKey($_.id)) { $t.Mfa[$_.id] }); [pscustomobject]@{ id = $_.id; isMfaRegistered = $methods.Count -gt 0; isSsprRegistered = $t.Sspr -contains $_.id; methodsRegistered = $methods } })
             }
             "^roleManagement/directory/roleAssignments\?\`$filter=roleDefinitionId eq '$GlobalAdmin'" { return $t.Admins }
             '^roleManagement/directory/roleAssignments' { return @() }
@@ -91,10 +104,16 @@ BeforeAll {
             "^servicePrincipals\?\`$filter=appId eq '$GraphApp'" { return [pscustomobject]@{ id = 'sp-graph'; displayName = 'Microsoft Graph'; appRoles = @([pscustomobject]@{ id = 'r1'; value = 'Directory.ReadWrite.All' }, [pscustomobject]@{ id = 'r2'; value = 'User.Read.All' }) } }
             '^servicePrincipals\?' { return @() }
             '^servicePrincipals/sp-graph/appRoleAssignedTo' { return @([pscustomobject]@{ appRoleId = 'r1'; principalDisplayName = 'Sync-tool' }, [pscustomobject]@{ appRoleId = 'r2'; principalDisplayName = 'Rapportage' }) }
-            '^policies/authorizationPolicy' { return [pscustomobject]@{ defaultUserRolePermissions = [pscustomobject]@{ permissionGrantPoliciesAssigned = @($t.Consent); allowedToCreateApps = $true } } }
-            '^domains' { return @([pscustomobject]@{ id = 'contoso.example'; isVerified = $true; supportedServices = @('Email') }, [pscustomobject]@{ id = 'contoso.onmicrosoft.com'; isVerified = $true; supportedServices = @('Email') }) }
+            '^policies/authorizationPolicy' { return [pscustomobject]@{ defaultUserRolePermissions = [pscustomobject]@{ permissionGrantPoliciesAssigned = @($t.Consent); allowedToCreateApps = $true; allowedToCreateTenants = $t.CreateTenants }; allowInvitesFrom = $t.InvitesFrom; guestUserRoleId = $t.GuestRole } }
+            '^policies/authenticationMethodsPolicy' { return [pscustomobject]@{ authenticationMethodConfigurations = $t.Methods } }
+            '^groupSettings' { return $t.GroupSettings }
+            '^domains' { return @([pscustomobject]@{ id = 'contoso.example'; isVerified = $true; supportedServices = @('Email'); authenticationType = 'Managed'; passwordValidityPeriodInDays = $t.PasswordDays }, [pscustomobject]@{ id = 'contoso.onmicrosoft.com'; isVerified = $true; supportedServices = @('Email'); authenticationType = 'Managed'; passwordValidityPeriodInDays = $null }) }
             '^deviceManagement/managedDevices' { return $t.Devices }
-            '^deviceManagement/configurationPolicies' { return @([pscustomobject]@{ id = 'c1'; name = 'BitLocker'; templateReference = [pscustomobject]@{ templateFamily = 'endpointSecurityDiskEncryption' }; isAssigned = $true }) }
+            '^deviceManagement/configurationPolicies' { return $t.ConfigPolicies }
+            '^deviceManagement/deviceEnrollmentConfigurations' { return @($t.Enrollment) }
+            '^deviceManagement\?' { return [pscustomobject]@{ settings = [pscustomobject]@{ secureByDefault = $t.SecureByDefault } } }
+            '^deviceAppManagement/iosManagedAppProtections' { return $t.Ios }
+            '^deviceAppManagement/androidManagedAppProtections' { return $t.Android }
             '^deviceManagement/deviceConfigurations' { return @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.windowsUpdateForBusinessConfiguration'; displayName = 'Ring productie' }) }
             '^deviceManagement/intents' { return @() }
             '^deviceManagement/windowsAutopilotDeviceIdentities' { return @([pscustomobject]@{ serialNumber = 'SN1' }) }
@@ -118,7 +137,12 @@ BeforeAll {
         if ($Name -eq 'contoso.example') { return [pscustomobject]@{ Type = 'TXT'; Strings = @('v=spf1 include:spf.protection.outlook.com -all') } }
         throw "${Name}: DNS name does not exist"
     }
-    foreach ($name in 'Get-EXOMailbox', 'Get-AcceptedDomain', 'Get-TransportRule', 'Get-HostedOutboundSpamFilterPolicy', 'Get-OrganizationConfig', 'Get-DkimSigningConfig') {
+    $script:exchangeFakes = @(
+        'Get-EXOMailbox', 'Get-AcceptedDomain', 'Get-TransportRule', 'Get-HostedOutboundSpamFilterPolicy', 'Get-OrganizationConfig', 'Get-DkimSigningConfig',
+        'Get-EOPProtectionPolicyRule', 'Get-AntiPhishPolicy', 'Get-SafeLinksPolicy', 'Get-SafeLinksRule', 'Get-SafeAttachmentPolicy',
+        'Get-SafeAttachmentRule', 'Get-MalwareFilterPolicy', 'Get-ExternalInOutlook', 'Get-AdminAuditLogConfig', 'Get-TransportConfig'
+    )
+    foreach ($name in $script:exchangeFakes) {
         $null = New-Item -Path "function:global:$name" -Value ([scriptblock]::Create("`$global:JorTestExchange['$name']")) -Force
     }
 
@@ -134,7 +158,7 @@ BeforeAll {
 AfterAll {
     Remove-Item Env:\JORSHELL_CONFIG_PATH, Env:\JORSHELL_DATA_PATH, Env:\JORSHELL_CHILD -ErrorAction SilentlyContinue
     Remove-Variable -Name JorTestExchange -Scope Global -ErrorAction SilentlyContinue
-    foreach ($name in 'Invoke-JorGraph', 'Resolve-DnsName', 'Get-EXOMailbox', 'Get-AcceptedDomain', 'Get-TransportRule', 'Get-HostedOutboundSpamFilterPolicy', 'Get-OrganizationConfig', 'Get-DkimSigningConfig') {
+    foreach ($name in @('Invoke-JorGraph', 'Resolve-DnsName', 'Get-ATPProtectionPolicyRule') + $script:exchangeFakes) {
         Remove-Item "function:global:$name" -ErrorAction SilentlyContinue
     }
     # Restore the real Invoke-JorGraph for the other test files.
@@ -255,8 +279,8 @@ Describe 'Invoke-JorAssessment' {
         $null = New-Item -ItemType Directory -Path $collectors -Force
         Set-Content -Path (Join-Path $collectors 'apps.ps1') -Value @'
 param($JorContext, $Assessment)
-Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Eerste' -Severity Low -ScriptBlock { @{ Status = 'Pass' } }
-Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity Low -ScriptBlock { @{ Status = 'Pass' } }
+Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Eerste' -Severity Low -Effort QuickWin -Impact 'Test.' -ScriptBlock { @{ Status = 'Pass' } }
+Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity Low -Effort QuickWin -Impact 'Test.' -ScriptBlock { @{ Status = 'Pass' } }
 '@
         $env:JORSHELL_COLLECTORS_PATH = $collectors
         try {
@@ -363,7 +387,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity L
 Describe 'Assessment model' {
     It 'creates findings with the fields of the findings model' {
         $finding = New-JorFinding -Id 'ID-99' -Category 'Identiteit' -Title 'Test' -Severity High -Status Fail -Detail 'd' -Recommendation 'r' -AffectedObjects @('a', $null, '', 'b') -Reference 'https://learn.microsoft.com/x'
-        @($finding.PSObject.Properties.Name) | Should -Be @('id', 'category', 'title', 'severity', 'status', 'detail', 'recommendation', 'affectedObjects', 'affectedCount', 'reference')
+        @($finding.PSObject.Properties.Name) | Should -Be @('id', 'category', 'title', 'severity', 'status', 'detail', 'recommendation', 'affectedObjects', 'affectedCount', 'reference', 'tags', 'effort', 'impact')
         $finding.affectedObjects | Should -Be @('a', 'b')
         $finding.affectedCount | Should -Be 2
         { New-JorFinding -Id 'x' -Category 'c' -Title 't' -Severity High -Status Fail } | Should -Throw
@@ -432,5 +456,192 @@ Describe 'Assessment model' {
         finally {
             Remove-Item (Join-Path $env:JORSHELL_CONFIG_PATH 'assessment.json')
         }
+    }
+}
+
+Describe 'Assessment 2.0: checks and metadata' {
+    BeforeAll {
+        $GlobalAdminRoleId = '62e90394-69f5-4237-9190-012177145e10'
+        $BreakGlassId = '0b0b0b0b-0000-4000-8000-00000000b0b0'
+        $newIds = @(
+            'CA-07', 'CA-08', 'CA-09', 'CA-10', 'CA-11', 'CA-12', 'CA-13', 'CA-14', 'CA-15',
+            'EXO-09', 'EXO-10', 'EXO-11', 'EXO-12', 'EXO-13', 'EXO-14', 'EXO-15', 'EXO-16',
+            'ID-11', 'ID-12', 'ID-13', 'ID-14', 'ID-15', 'ID-16', 'ID-17', 'ID-18', 'ID-19',
+            'INT-08', 'INT-09', 'INT-10', 'INT-11'
+        )
+
+        function Get-TestPolicy([string]$Id, [hashtable]$Users = @{ includeUsers = @('All') }, [string[]]$Apps = @('All'), [string[]]$Controls = @('mfa'), [hashtable]$Extra = @{}) {
+            $conditions = [ordered]@{ users = [pscustomobject]$Users; applications = [pscustomobject]@{ includeApplications = $Apps; includeUserActions = @($Extra.UserActions) }; clientAppTypes = @('all') }
+            if ($Extra.Flows) { $conditions.authenticationFlows = [pscustomobject]@{ transferMethods = $Extra.Flows } }
+            [pscustomobject]@{
+                id = $Id; displayName = $Id; state = 'enabled'
+                conditions = [pscustomobject]$conditions
+                grantControls = [pscustomobject]@{ operator = 'OR'; builtInControls = $Controls }
+                sessionControls = if ($Extra.Frequency) { [pscustomobject]@{ signInFrequency = [pscustomobject]@{ isEnabled = $true; value = 4; type = 'hours' } } } else { $null }
+            }
+        }
+
+        function Initialize-TestExchange([switch]$Good) {
+            $global:JorTestExchange['Get-AcceptedDomain'] = @([pscustomobject]@{ DomainName = 'contoso.example' })
+            $global:JorTestExchange['Get-EXOMailbox'] = @()
+            $global:JorTestExchange['Get-EOPProtectionPolicyRule'] = @(if ($Good) { [pscustomobject]@{ Name = 'Standard Preset Security Policy'; Identity = 'Standard Preset Security Policy'; State = 'Enabled' } })
+            $global:JorTestExchange['Get-AntiPhishPolicy'] = @([pscustomobject]@{ Name = 'Office365 AntiPhish Default'; EnableSpoofIntelligence = [bool]$Good; EnableTargetedUserProtection = [bool]$Good; EnableTargetedDomainsProtection = $false; EnableOrganizationDomainsProtection = $false })
+            $global:JorTestExchange['Get-SafeLinksPolicy'] = @(if ($Good) { [pscustomobject]@{ Name = 'Built-In Protection Policy'; IsBuiltInProtection = $true; EnableSafeLinksForEmail = $true } })
+            $global:JorTestExchange['Get-SafeLinksRule'] = @()
+            $global:JorTestExchange['Get-SafeAttachmentPolicy'] = @([pscustomobject]@{ Name = 'Bijlagen'; IsBuiltInProtection = $false; Enable = $true; Action = 'Block' })
+            $global:JorTestExchange['Get-SafeAttachmentRule'] = @([pscustomobject]@{ Name = 'Bijlagen'; SafeAttachmentPolicy = 'Bijlagen'; State = $(if ($Good) { 'Enabled' } else { 'Disabled' }) })
+            $global:JorTestExchange['Get-MalwareFilterPolicy'] = @([pscustomobject]@{ Name = 'Default'; IsDefault = $true; EnableFileFilter = [bool]$Good })
+            $global:JorTestExchange['Get-ExternalInOutlook'] = [pscustomobject]@{ Identity = 'contoso'; Enabled = [bool]$Good }
+            $global:JorTestExchange['Get-AdminAuditLogConfig'] = [pscustomobject]@{ UnifiedAuditLogIngestionEnabled = [bool]$Good }
+            $global:JorTestExchange['Get-TransportConfig'] = [pscustomobject]@{ SmtpClientAuthenticationDisabled = [bool]$Good }
+        }
+
+        function Add-TestDefender {
+            $script:tenant.Skus[0].servicePlans += [pscustomobject]@{ servicePlanName = 'ATP_ENTERPRISE'; provisioningStatus = 'Success' }
+        }
+
+        function Assert-TestStatus($Assessment, [hashtable]$Expect) {
+            foreach ($id in $Expect.Keys) {
+                $finding = Get-TestFinding $Assessment $id
+                "${id}: $($finding.status)" | Should -Be "${id}: $($Expect[$id])" -Because $finding.detail
+            }
+        }
+    }
+
+    BeforeEach {
+        $script:tenant = Get-TestTenant
+        Remove-Item (Join-Path $env:JORSHELL_DATA_PATH 'contoso-test') -Recurse -Force -ErrorAction SilentlyContinue
+        Mock Invoke-JorGraph $graph -ModuleName JorShell.Core
+        Mock Write-JorLog { } -ModuleName JorShell.Core
+    }
+
+    AfterEach {
+        $global:JorTestExchange.Clear()
+        Remove-Item function:global:Get-ATPProtectionPolicyRule -ErrorAction SilentlyContinue
+    }
+
+    It 'runs the existing and the new checks, each with a unique id, effort, impact and documented tags' {
+        Initialize-TestExchange
+        $assessment = Invoke-TestAssessment -Exchange
+        $ids = @($assessment.findings.id)
+        $ids.Count | Should -Be 75
+        @($ids | Select-Object -Unique).Count | Should -Be $ids.Count
+        $ids | Should -Not -Match '^[A-Z]{2,4}-00$'
+        foreach ($id in $newIds) { $ids | Should -Contain $id }
+        $documented = Get-Content -LiteralPath (Join-Path $repoRoot 'docs' 'assessment-frameworks.md') -Raw
+        foreach ($finding in $assessment.findings) {
+            $finding.id | Should -Match '^[A-Z]{2,4}-\d{2,3}$'
+            if ($finding.severity -ne 'Info') {
+                $finding.effort | Should -BeIn @('QuickWin', 'ShortTerm', 'Project') -Because $finding.id
+                $finding.impact | Should -Not -BeNullOrEmpty -Because $finding.id
+                $finding.impact.Length | Should -BeLessOrEqual 200
+            }
+            foreach ($tag in @($finding.tags)) {
+                $tag | Should -Match '^SCuBA:[A-Za-z0-9.]+$'
+                $documented | Should -Match ('\|\s*{0}\s*\|\s*{1}\s*\|' -f [regex]::Escape($finding.id), [regex]::Escape($tag)) -Because "$($finding.id) heeft label $tag"
+            }
+        }
+        (Get-TestFinding $assessment 'CA-02').tags | Should -Be @('SCuBA:MS.AAD.3.2v2')
+        (Get-TestFinding $assessment 'CA-01').effort | Should -BeNullOrEmpty
+        $summary = Get-Content -LiteralPath (Join-Path $assessment.path 'summary.json') -Raw | ConvertFrom-Json
+        $summary.version | Should -Be (Get-JorConfig).Version
+    }
+
+    It 'gives Fail or Warning on a weak tenant' {
+        $script:tenant.Policies = @(
+            Get-TestPolicy 'Niemand' -Users @{ includeUsers = @('None') }
+            Get-TestPolicy 'MFA met gaten' -Users @{ includeUsers = @('All'); excludeUsers = @('u-old'); excludeRoles = @($GlobalAdminRoleId); excludeGuestsOrExternalUsers = [pscustomobject]@{ guestOrExternalUserTypes = 'b2bCollaborationGuest' } } -Apps @('Office365')
+        )
+        $script:tenant.Users[0] | Add-Member -NotePropertyName onPremisesSyncEnabled -NotePropertyValue $true
+        Initialize-TestExchange
+        $assessment = Invoke-TestAssessment -Exchange
+        Assert-TestStatus $assessment @{
+            'CA-07' = 'Warning'; 'CA-08' = 'Warning'; 'CA-09' = 'Fail'; 'CA-10' = 'Fail'; 'CA-11' = 'Fail'; 'CA-12' = 'Warning'; 'CA-13' = 'Fail'; 'CA-14' = 'Fail'; 'CA-15' = 'Fail'
+            'EXO-09' = 'Warning'; 'EXO-10' = 'Fail'; 'EXO-11' = 'NotApplicable'; 'EXO-12' = 'NotApplicable'; 'EXO-13' = 'Fail'; 'EXO-14' = 'Warning'; 'EXO-15' = 'Fail'; 'EXO-16' = 'Fail'
+            'ID-11' = 'Fail'; 'ID-12' = 'Fail'; 'ID-13' = 'Warning'; 'ID-14' = 'Fail'; 'ID-15' = 'Warning'; 'ID-16' = 'Warning'; 'ID-17' = 'Warning'; 'ID-18' = 'Warning'; 'ID-19' = 'Fail'
+            'INT-08' = 'Fail'; 'INT-09' = 'Fail'; 'INT-10' = 'Fail'; 'INT-11' = 'Warning'
+        }
+        (Get-TestFinding $assessment 'CA-09').affectedObjects | Should -Be @('u-old (uitgesloten in MFA met gaten)')
+        (Get-TestFinding $assessment 'EXO-11').detail | Should -Match 'Vereist Microsoft Defender for Office 365'
+        # Without the Defender licence and the ATP cmdlet, EXO-09 judges only EOP.
+        (Get-TestFinding $assessment 'EXO-09').affectedObjects | Should -Be @('Exchange Online Protection: uit')
+        (Get-TestFinding $assessment 'ID-15').affectedObjects | Should -Be @('Sms')
+        (Get-TestFinding $assessment 'ID-18').affectedObjects | Should -Be @('contoso.example: na 90 dagen')
+        (Get-TestFinding $assessment 'ID-19').affectedObjects | Should -BeLike 'Anna Admin*'
+    }
+
+    It 'gives Pass on a well configured tenant' {
+        $script:tenant.Policies = @(
+            Get-TestPolicy 'MFA iedereen' -Users @{ includeUsers = @('All'); excludeUsers = @($BreakGlassId) }
+            Get-TestPolicy 'Beheerders' -Users @{ includeRoles = @($GlobalAdminRoleId) } -Controls @('compliantDevice') -Extra @{ Frequency = $true }
+            Get-TestPolicy 'Device code' -Controls @('block') -Extra @{ Flows = 'deviceCodeFlow,authenticationTransfer' }
+            Get-TestPolicy 'Registratie' -Apps @() -Extra @{ UserActions = 'urn:user:registersecurityinfo' }
+        )
+        Add-TestDefender
+        $script:tenant.CreateTenants = $false
+        $script:tenant.InvitesFrom = 'adminsAndGuestInviters'
+        $script:tenant.GuestRole = '2af84b1e-32c8-42b7-82bc-daa82404023b'
+        $script:tenant.Sspr = @('u-admin', $BreakGlassId, 'u-old')
+        $script:tenant.Methods = @([pscustomobject]@{ id = 'Sms'; state = 'disabled' }, [pscustomobject]@{ id = 'Fido2'; state = 'enabled' })
+        $script:tenant.GroupSettings = @([pscustomobject]@{ displayName = 'Password Rule Settings'; templateId = '5cf42378-d67d-4f36-ba46-e8b86229381d'; values = @([pscustomobject]@{ name = 'EnableBannedPasswordCheck'; value = 'True' }, [pscustomobject]@{ name = 'BannedPasswordList'; value = "contoso`tjorshell" }) })
+        $script:tenant.PasswordDays = $null
+        $script:tenant.ConfigPolicies += [pscustomobject]@{ id = 'c2'; name = 'LAPS'; templateReference = [pscustomobject]@{ templateFamily = 'endpointSecurityAccountProtection'; templateId = 'adc46e5a-f4aa-4ff6-aeff-4f27bc525796_1' }; isAssigned = $true }
+        $script:tenant.Ios = @([pscustomobject]@{ id = 'i1'; displayName = 'iOS MAM'; isAssigned = $true })
+        $script:tenant.Android = @([pscustomobject]@{ id = 'a1'; displayName = 'Android MAM'; isAssigned = $true })
+        $script:tenant.SecureByDefault = $true
+        $script:tenant.Enrollment.windowsRestriction.personalDeviceEnrollmentBlocked = $true
+        Initialize-TestExchange -Good
+        $null = New-Item -Path function:global:Get-ATPProtectionPolicyRule -Value { [pscustomobject]@{ Name = 'Strict Preset Security Policy'; Identity = 'Strict Preset Security Policy'; State = 'Enabled' } } -Force
+        $assessment = Invoke-TestAssessment -Exchange
+        $expect = @{}
+        foreach ($id in $newIds) { $expect[$id] = 'Pass' }
+        Assert-TestStatus $assessment $expect
+        (Get-TestFinding $assessment 'EXO-09').affectedObjects | Should -Be @('Exchange Online Protection: Standard', 'Defender for Office 365: Strict')
+    }
+
+    It 'fails Safe Links and Safe Attachments with Defender but without an active policy, and warns without impersonation' {
+        Add-TestDefender
+        Initialize-TestExchange -Good
+        $global:JorTestExchange['Get-SafeLinksPolicy'] = @([pscustomobject]@{ Name = 'Eigen'; IsBuiltInProtection = $false; EnableSafeLinksForEmail = $true })
+        $global:JorTestExchange['Get-SafeAttachmentRule'] = @()
+        $global:JorTestExchange['Get-AntiPhishPolicy'] = @([pscustomobject]@{ Name = 'Default'; EnableSpoofIntelligence = $true; EnableTargetedUserProtection = $false; EnableTargetedDomainsProtection = $false; EnableOrganizationDomainsProtection = $false })
+        $assessment = Invoke-TestAssessment -Parameters @{ Category = 'exchange' } -Exchange
+        Assert-TestStatus $assessment @{ 'EXO-11' = 'Fail'; 'EXO-12' = 'Fail'; 'EXO-10' = 'Warning' }
+    }
+
+    It 'gives ID-14 Error when the registration report is missing' {
+        Mock Invoke-JorGraph -ModuleName JorShell.Core -ParameterFilter { $Uri -like 'reports/authenticationMethods*' } { throw 'Graph-fout 500 op reports (generalException): kapot' }
+        $assessment = Invoke-TestAssessment -Parameters @{ Category = 'identity' }
+        (Get-TestFinding $assessment 'ID-14').status | Should -Be 'Error'
+    }
+}
+
+Describe 'Invoke-JorCheck and New-JorFinding metadata' {
+    BeforeAll {
+        $assessment = [pscustomobject]@{
+            PSTypeName = 'JorShell.Assessment'; Category = 'Test'; Findings = [System.Collections.Generic.List[object]]::new()
+            Features = @{}; Context = [pscustomobject]@{ Services = [ordered]@{ Graph = @{} } }
+        }
+    }
+
+    It 'throws for a check that is not Info without -Effort or -Impact' {
+        Mock Write-JorLog { } -ModuleName JorShell.Core
+        { Invoke-JorCheck -Assessment $assessment -Id 'TST-01' -Title 'Zonder' -Severity Low -Impact 'Iets.' -ScriptBlock { @{ Status = 'Pass' } } } | Should -Throw '*Effort*'
+        { Invoke-JorCheck -Assessment $assessment -Id 'TST-02' -Title 'Zonder' -Severity Low -Effort QuickWin -ScriptBlock { @{ Status = 'Pass' } } } | Should -Throw '*Impact*'
+        { Invoke-JorCheck -Assessment $assessment -Id 'TST-03' -Title 'Label' -Severity Low -Effort QuickWin -Impact 'Iets.' -Tags 'NIST:1' -ScriptBlock { @{ Status = 'Pass' } } } | Should -Throw
+        Invoke-JorCheck -Assessment $assessment -Id 'TST-04' -Title 'Info' -Severity Info -ScriptBlock { @{ Status = 'Pass' } }
+        Invoke-JorCheck -Assessment $assessment -Id 'TST-05' -Title 'Met' -Severity High -Effort Project -Impact 'Iets.' -Tags 'SCuBA:MS.AAD.1.1v1' -ScriptBlock { @{ Status = 'Fail' } }
+        $finding = $assessment.Findings | Where-Object id -EQ 'TST-05'
+        $finding.tags | Should -Be @('SCuBA:MS.AAD.1.1v1')
+        $finding.effort | Should -Be 'Project'
+        $finding.impact | Should -Be 'Iets.'
+        @($assessment.Findings.id) | Should -Be @('TST-04', 'TST-05')
+    }
+
+    It 'creates a finding without the new fields, as the collector error finding does' {
+        $finding = New-JorFinding -Id 'XX-00' -Category 'Test' -Title 'Collector gestopt' -Severity High -Status Error -Detail 'kapot'
+        @($finding.tags).Count | Should -Be 0
+        $finding.effort | Should -BeNullOrEmpty
+        $finding.impact | Should -BeNullOrEmpty
     }
 }

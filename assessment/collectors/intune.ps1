@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Assessment collector Intune: compliance, outdated operating systems, stale devices,
     Autopilot coverage and the baseline policies for BitLocker, Defender and Windows Update.
@@ -109,6 +109,7 @@ function Get-BaselineResult {
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-01' -Title 'Compliance van apparaten' -Severity High -Requires Intune `
+    -Effort ShortTerm -Impact 'Apparaten die niet aan het beleid voldoen, kunnen onveilig zijn en toch bij bedrijfsgegevens.' `
     -Recommendation 'Los de oorzaken van niet-compliant apparaten op en blokkeer toegang vanaf niet-compliant apparaten met Conditional Access ("Compliant apparaat vereisen").' `
     -Reference 'https://learn.microsoft.com/intune/intune-service/protect/device-compliance-get-started' -ScriptBlock {
     $devices = @(Get-ManagedDevice)
@@ -125,6 +126,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-01' -Title 'Compliance van appa
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-02' -Title 'Verouderde besturingssystemen' -Severity Medium -Requires Intune `
+    -Effort Project -Impact 'Verouderde besturingssystemen krijgen geen beveiligingsupdates meer.' `
     -Recommendation 'Werk deze apparaten bij naar een ondersteunde versie of vervang ze. Gebruik update-ringen of updatebeleid om ze bij te houden.' `
     -Reference 'https://learn.microsoft.com/windows/release-health/windows11-release-information' -ScriptBlock {
     $minimum = @{
@@ -158,6 +160,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-02' -Title 'Verouderde besturin
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-03' -Title 'Apparaten die lang niet gezien zijn' -Severity Low -Requires Intune `
+    -Effort QuickWin -Impact 'Apparaten die lang niet gezien zijn, kunnen kwijt of gestolen zijn en vertekenen het overzicht.' `
     -Recommendation 'Ga na of deze apparaten nog in gebruik zijn; trek ze anders in of verwijder ze, en stel een opschoonregel in voor apparaten die lang niet inchecken.' `
     -Reference 'https://learn.microsoft.com/intune/intune-service/fundamentals/device-cleanup-rules' -ScriptBlock {
     $limit = $now.AddDays(-[int]$settings.deviceStaleDays)
@@ -170,6 +173,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-03' -Title 'Apparaten die lang 
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-04' -Title 'Autopilot-dekking' -Severity Low -Requires Intune `
+    -Effort ShortTerm -Impact 'Zonder Autopilot kost het opnieuw inrichten van een laptop meer tijd en is het resultaat minder voorspelbaar.' `
     -Recommendation 'Registreer zakelijke Windows-apparaten in Windows Autopilot (via de leverancier of met de hardware-hash), zodat ze na een reset automatisch weer ingericht en beheerd worden.' `
     -Reference 'https://learn.microsoft.com/autopilot/overview' -ScriptBlock {
     $corporate = @(Get-WindowsDevice | Where-Object { $_.managedDeviceOwnerType -eq 'company' -and $_.serialNumber })
@@ -188,6 +192,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-04' -Title 'Autopilot-dekking' 
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-05' -Title 'Basisbeleid BitLocker' -Severity High -Requires Intune `
+    -Effort ShortTerm -Impact 'Zonder versleuteling zijn de gegevens op een verloren of gestolen laptop direct leesbaar.' `
     -Recommendation 'Maak een Endpoint Security-beleid voor schijfversleuteling (BitLocker) met sleutelback-up naar Entra ID en wijs het toe aan alle Windows-apparaten.' `
     -Reference 'https://learn.microsoft.com/intune/intune-service/protect/encrypt-devices' -ScriptBlock {
     $policies = Get-ConfigurationPolicy
@@ -200,6 +205,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-05' -Title 'Basisbeleid BitLock
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-06' -Title 'Basisbeleid Microsoft Defender Antivirus' -Severity High -Requires Intune `
+    -Effort ShortTerm -Impact 'Zonder centraal antivirusbeleid is niet zeker dat elk apparaat goed beschermd is tegen malware.' `
     -Recommendation 'Maak een Endpoint Security-beleid voor antivirus (Microsoft Defender Antivirus) met realtime-bescherming, cloudbescherming en manipulatiebeveiliging, en wijs het toe.' `
     -Reference 'https://learn.microsoft.com/intune/intune-service/protect/endpoint-security-antivirus-policy' -ScriptBlock {
     $policies = Get-ConfigurationPolicy
@@ -211,6 +217,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-06' -Title 'Basisbeleid Microso
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'INT-07' -Title 'Update-ringen voor Windows' -Severity Medium -Requires Intune `
+    -Effort ShortTerm -Impact 'Zonder update-ringen worden beveiligingsupdates niet gecontroleerd en op tijd uitgerold.' `
     -Recommendation 'Maak ten minste twee update-ringen (test en productie) voor Windows Update for Business en wijs ze toe aan alle Windows-apparaten.' `
     -Reference 'https://learn.microsoft.com/intune/intune-service/protect/windows-10-update-rings' -ScriptBlock {
     $policies = Get-ConfigurationPolicy
@@ -218,4 +225,66 @@ Invoke-JorCheck -Assessment $Assessment -Id 'INT-07' -Title 'Update-ringen voor 
         $policies.Classic | Where-Object { [string]$_.'@odata.type' -eq '#microsoft.graph.windowsUpdateForBusinessConfiguration' } | ForEach-Object { [pscustomobject]@{ Name = $_.displayName; Kind = 'Update-ring'; Assigned = $null } }
     )
     Get-BaselineResult -Found $found -What 'Windows Update'
+}
+
+Invoke-JorCheck -Assessment $Assessment -Id 'INT-08' -Title 'Windows LAPS' -Severity High -Requires Intune `
+    -Effort ShortTerm -Impact 'Zonder LAPS hebben apparaten vaak hetzelfde lokale beheerderswachtwoord, zodat één gelekt wachtwoord alle apparaten opent.' `
+    -Recommendation 'Maak een Endpoint Security-beleid voor accountbeveiliging met het profiel Windows LAPS, met back-up naar Entra ID, en wijs het toe aan alle Windows-apparaten.' `
+    -Reference 'https://learn.microsoft.com/intune/intune-service/protect/windows-laps-policy' -ScriptBlock {
+    # Learn names the profile but no template id; the id is the one Intune uses for the LAPS profile.
+    $found = @(
+        (Get-ConfigurationPolicy).Catalog | Where-Object {
+            $reference = $_.templateReference
+            [string]$reference.templateFamily -eq 'endpointSecurityAccountProtection' -and
+            ([string]$reference.templateId -like 'adc46e5a-f4aa-4ff6-aeff-4f27bc525796*' -or [string]$reference.templateDisplayName -match 'LAPS')
+        } | ForEach-Object { [pscustomobject]@{ Name = $_.name; Kind = 'Endpoint Security'; Assigned = $_.isAssigned } }
+    )
+    Get-BaselineResult -Found $found -What 'Windows LAPS'
+}
+
+Invoke-JorCheck -Assessment $Assessment -Id 'INT-09' -Title 'App-beveiliging op iOS en Android' -Severity Medium -Requires Intune `
+    -Effort ShortTerm -Impact 'Zonder app-beveiliging kunnen bedrijfsgegevens op telefoons zonder controle naar privé-apps worden gekopieerd.' `
+    -Recommendation 'Maak een app-beveiligingsbeleid (MAM) voor iOS en voor Android en wijs het toe aan alle gebruikers met Microsoft 365-apps op hun telefoon.' `
+    -Reference 'https://learn.microsoft.com/intune/intune-service/apps/app-protection-policies' -ScriptBlock {
+    $missing = [System.Collections.Generic.List[string]]::new()
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($platform in @(@{ Name = 'iOS'; Uri = 'iosManagedAppProtections' }, @{ Name = 'Android'; Uri = 'androidManagedAppProtections' })) {
+        $assigned = @(Invoke-JorGraph -JorContext $JorContext -Uri "deviceAppManagement/$($platform.Uri)?`$select=id,displayName,isAssigned" -All | Where-Object { $_.isAssigned })
+        if ($assigned.Count -eq 0) { $missing.Add($platform.Name) }
+        $lines.Add("$($platform.Name): $(if ($assigned.Count -gt 0) { @($assigned.displayName) -join ', ' } else { 'geen toegewezen beleid' })")
+    }
+    @{
+        Status          = if ($missing.Count -eq 2) { 'Fail' } elseif ($missing.Count -eq 1) { 'Warning' } else { 'Pass' }
+        Detail          = if ($missing.Count -gt 0) { "Geen toegewezen app-beveiligingsbeleid voor: $($missing -join ', ')." } else { 'Toegewezen app-beveiligingsbeleid voor iOS en Android.' }
+        AffectedObjects = $lines.ToArray()
+    }
+}
+
+Invoke-JorCheck -Assessment $Assessment -Id 'INT-10' -Title 'Apparaten zonder compliancebeleid' -Severity Medium -Requires Intune `
+    -Effort QuickWin -Impact 'Apparaten zonder compliancebeleid tellen nu als compliant, en komen zo langs Conditional Access.' `
+    -Recommendation 'Zet in de instellingen voor compliancebeleid "Apparaten zonder toegewezen compliancebeleid markeren als" op "Niet compliant".' `
+    -Reference 'https://learn.microsoft.com/intune/intune-service/protect/device-compliance-get-started' -ScriptBlock {
+    $management = Invoke-JorGraph -JorContext $JorContext -Uri 'deviceManagement?$select=settings'
+    if ($management.settings.secureByDefault) {
+        @{ Status = 'Pass'; Detail = 'Apparaten zonder compliancebeleid tellen als niet compliant.' }
+    }
+    else {
+        @{ Status = 'Fail'; Detail = 'Apparaten zonder compliancebeleid tellen als compliant.' }
+    }
+}
+
+Invoke-JorCheck -Assessment $Assessment -Id 'INT-11' -Title 'Persoonlijke Windows-apparaten inschrijven' -Severity Low -Requires Intune `
+    -Effort QuickWin -Impact 'Medewerkers kunnen privélaptops inschrijven, waarop het bedrijf minder grip heeft dan op eigen apparaten.' `
+    -Recommendation 'Blokkeer in de standaardbeperking voor apparaattypen de inschrijving van persoonlijke Windows-apparaten, tenzij dat bewust is toegestaan.' `
+    -Reference 'https://learn.microsoft.com/intune/intune-service/enrollment/enrollment-restrictions-set' -ScriptBlock {
+    $restriction = @(Invoke-JorGraph -JorContext $JorContext -Uri 'deviceManagement/deviceEnrollmentConfigurations' -All |
+            Where-Object { [string]$_.'@odata.type' -eq '#microsoft.graph.deviceEnrollmentPlatformRestrictionsConfiguration' }) | Select-Object -First 1
+    if (-not $restriction) { throw 'de standaardbeperking voor apparaattypen is niet gevonden.' }
+    $windows = $restriction.windowsRestriction
+    if ($windows.platformBlocked -or $windows.personalDeviceEnrollmentBlocked) {
+        @{ Status = 'Pass'; Detail = 'Persoonlijke Windows-apparaten kunnen zich niet inschrijven (standaardbeperking).' }
+    }
+    else {
+        @{ Status = 'Warning'; Detail = 'Persoonlijke Windows-apparaten mogen zich inschrijven (standaardbeperking).' }
+    }
 }

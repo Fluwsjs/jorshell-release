@@ -36,6 +36,7 @@ function Get-SkuName {
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'LIC-01' -Title 'Ongebruikte licenties' -Severity Low `
+    -Effort QuickWin -Impact 'Ongebruikte licenties kosten elke maand geld zonder dat iemand ze gebruikt.' `
     -Recommendation 'Verlaag bij de volgende verlenging het aantal licenties, of wijs ze toe. Proef- en gratis abonnementen zijn niet meegeteld.' `
     -Reference 'https://learn.microsoft.com/microsoft-365/commerce/licenses/buy-licenses' -ScriptBlock {
     $skus = @(Get-AssessmentSku)
@@ -57,6 +58,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'LIC-01' -Title 'Ongebruikte licenti
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'LIC-02' -Title 'Licenties op uitgeschakelde accounts' -Severity Medium `
+    -Effort QuickWin -Impact 'Licenties op uitgeschakelde accounts kosten geld voor mensen die er niet meer zijn.' `
     -Recommendation 'Haal licenties weg bij uitgeschakelde accounts. Uitzondering: gedeelde mailboxen boven 50 GB of met archief en accounts in een bewaarperiode hebben er soms een nodig.' `
     -Reference 'https://learn.microsoft.com/microsoft-365/admin/manage/remove-licenses-from-users' -ScriptBlock {
     $names = Get-SkuName
@@ -71,6 +73,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'LIC-02' -Title 'Licenties op uitges
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'LIC-03' -Title 'Licenties van gebruikers die zich niet aanmelden' -Severity Low -Requires EntraP1 `
+    -Effort QuickWin -Impact 'Licenties van gebruikers die zich niet aanmelden kosten geld en wijzen op accounts die weg kunnen.' `
     -Recommendation 'Ga na of deze gebruikers hun licentie nog nodig hebben; haal hem anders weg of schakel het account uit.' `
     -Reference 'https://learn.microsoft.com/entra/identity/monitoring-health/howto-manage-inactive-user-accounts' -ScriptBlock {
     $data = Get-AssessmentUser

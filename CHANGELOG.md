@@ -3,6 +3,21 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.31.0
+
+- Het tenant-assessment controleert nu 75 punten in plaats van 45. Er zijn 30 nieuwe controles bij, in
+  de bestaande onderdelen: Conditional Access (onder meer device code flow, MFA voor gasten en voor
+  Azure-beheer, brede uitsluitingen), Exchange en Defender for Office (voorgedefinieerd beleid,
+  anti-phishing, Safe Links, Safe Attachments, auditlog, SMTP AUTH), Identiteit (gasten uitnodigen,
+  wachtwoordherstel, zwakke aanmeldmethoden, wachtwoordverloop, gesynchroniseerde beheerders) en
+  Intune (LAPS, app-beveiliging, apparaten zonder compliancebeleid). Een nieuwe aanmelding of nieuwe
+  rechten zijn niet nodig.
+- Elke controle heeft nu een inspanning (snelle winst, korte termijn of project) en een zin over
+  waarom het ertoe doet. Waar dat goed onderbouwd is, heeft een controle een CISA SCuBA-label. Je ziet
+  dit in een volgende versie in het scherm en het rapport.
+- Let op: door de extra controles kan de score van een tenant veranderen zonder dat er in de tenant
+  iets veranderde. Bij de vergelijking met het vorige assessment staan dan nieuwe bevindingen.
+
 ## 0.30.0
 
 - Opnieuw ontworpen: de zijbalk loopt over de volle hoogte met het JorShell-logo bovenaan, het

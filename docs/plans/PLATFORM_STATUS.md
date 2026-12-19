@@ -1,11 +1,11 @@
 # JorShell Platform: status
 
-Laatst bijgewerkt: 2026-12-17. De werkwijze staat in `CLAUDE.md` (lokaal): zuinig, één plan per fase,
+Laatst bijgewerkt: 2026-12-19. De werkwijze staat in `CLAUDE.md` (lokaal): zuinig, één plan per fase,
 pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis van dit bestand.
 
 ## Nu
 
-- **Uitgebracht:** 0.28.0 (levering 2.1, Toolbox aan voor iedereen); daarvoor 0.27.0 (fase 0 en 1).
+- **Uitgebracht:** 0.30.0 (UI 3.0). Klaar voor release: 0.31.0 (Assessment 2.0, fase 1).
 - **Releasen:** een nieuwe versie op `main` wordt meteen een release (geen bèta; ADR 0001 is vervangen).
 - **Fase 2 (IT Toolbox):** het plan staat in [FASE_2_PLAN.md](FASE_2_PLAN.md).
   - Akkoord en de keuzes van Jordy: drie leveringen (2.1, 2.2, 2.3), en de adviezen bij de vragen.
@@ -16,6 +16,16 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
+
+## Assessment 2.0 fase 1 (0.31.0): af, wacht op akkoord voor release
+
+- Spec: `docs/specs/003-assessment-uitbreiding/` (lokaal). 30 nieuwe checks (CA-07 t/m 15, EXO-09 t/m 16,
+  ID-11 t/m 19, INT-08 t/m 11); geen weggelaten. Elke niet-Info-check heeft `effort` en `impact`; 16 checks
+  hebben een SCuBA-label, met bron in [../assessment-frameworks.md](../assessment-frameworks.md).
+- Nieuw: licentie `DefenderO365`, drempel `caExclusionMax` (5), `version` in `summary.json`.
+- **Opstarttijd** (3×, mediaan, server / UI met gegevens): 0.30.0 koud 19,66 / 20,29 s, warm 19,40 / 20,10 s;
+  0.31.0 koud 19,32 / 19,99 s, warm 19,06 / 19,82 s. Geen verschil buiten de ruis; collectors laden niet bij het starten.
+- **Volgende:** fase 2 (0.32.0): uitzonderingen, score, trend en frontend.
 
 ## Levering 2.1: af, getest door Jordy en uitgebracht als 0.28.0
 

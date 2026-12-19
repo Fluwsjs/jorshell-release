@@ -4,7 +4,7 @@ function New-JorFinding {
         Creates one finding of the tenant assessment.
     .DESCRIPTION
         The findings model of JorShell: Id, Category, Title, Severity, Status, Detail,
-        Recommendation, AffectedObjects and Reference. Collectors normally use Invoke-JorCheck,
+        Recommendation, AffectedObjects, Reference, Tags, Effort and Impact. Collectors normally use Invoke-JorCheck,
         which calls this. AffectedObjects become text; only the first maxAffectedObjects
         (config/assessment.json, default 500) are kept, affectedCount is always complete.
     .PARAMETER Id
@@ -61,7 +61,19 @@ function New-JorFinding {
         $AffectedObjects = @(),
 
         [string]
-        $Reference
+        $Reference,
+
+        [ValidatePattern('^(CIS|SCuBA):[A-Za-z0-9.]+$')]
+        [string[]]
+        $Tags = @(),
+
+        [AllowEmptyString()]
+        [ValidateSet('', 'QuickWin', 'ShortTerm', 'Project')]
+        [string]
+        $Effort,
+
+        [string]
+        $Impact
     )
 
     $limit = [int](Get-JorAssessmentSetting).maxAffectedObjects
@@ -81,5 +93,8 @@ function New-JorFinding {
         affectedObjects = [string[]]@($objects | Select-Object -First $limit)
         affectedCount   = $objects.Count
         reference       = if ($Reference) { $Reference } else { $null }
+        tags            = [string[]]@($Tags)
+        effort          = if ($Effort) { $Effort } else { $null }
+        impact          = if ($Impact) { $Impact } else { $null }
     }
 }

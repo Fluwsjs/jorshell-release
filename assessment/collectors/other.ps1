@@ -35,6 +35,7 @@ function Get-SecureScore {
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'OTH-01' -Title 'Microsoft Secure Score' -Severity Medium `
+    -Effort Project -Impact 'De Secure Score laat zien hoe de beveiliging zich verhoudt tot de aanbevelingen van Microsoft.' `
     -Recommendation 'Werk de openstaande verbeteracties in het Microsoft Defender-portal af, te beginnen met de acties die de meeste punten opleveren.' `
     -Reference 'https://learn.microsoft.com/defender-xdr/microsoft-secure-score' -ScriptBlock {
     $score = Get-SecureScore
@@ -73,6 +74,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'OTH-02' -Title 'Top openstaande Sec
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'OTH-03' -Title 'Synchronisatie Entra Connect' -Severity High `
+    -Effort QuickWin -Impact 'Als de synchronisatie stilstaat, komen wijzigingen zoals iemand uit dienst niet door in Microsoft 365.' `
     -Recommendation 'Controleer de Entra Connect- of Cloud Sync-server: draait de synchronisatieservice, zijn er fouten in Synchronization Service Manager, en is de versie nog ondersteund?' `
     -Reference 'https://learn.microsoft.com/entra/identity/hybrid/connect/how-to-connect-health-sync' -ScriptBlock {
     $organization = @(Invoke-JorGraph -JorContext $JorContext -Uri 'organization?$select=id,onPremisesSyncEnabled,onPremisesLastSyncDateTime')[0]

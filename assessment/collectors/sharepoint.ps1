@@ -37,6 +37,7 @@ function Get-SharePointSetting {
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'SPO-01' -Title 'Extern delen (SharePoint en OneDrive)' -Severity High `
+    -Effort QuickWin -Impact 'Met anonieme koppelingen kan iedereen met de link bedrijfsbestanden openen, zonder aan te melden.' `
     -Recommendation 'Beperk extern delen tot "Nieuwe en bestaande gasten", zodat elke externe zich moet aanmelden. Sta anonieme koppelingen alleen toe op losse sites die dat nodig hebben, met een vervaldatum.' `
     -Reference 'https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off' -ScriptBlock {
     $settings = Get-SharePointSetting
@@ -49,6 +50,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'SPO-01' -Title 'Extern delen (Share
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'SPO-02' -Title 'Delen beperkt tot bepaalde domeinen' -Severity Low `
+    -Effort ShortTerm -Impact 'Medewerkers kunnen bestanden delen met elk extern domein, ook met ongewenste.' `
     -Recommendation 'Overweeg extern delen te beperken tot de domeinen van vaste partners (lijst met toegestane domeinen), of blokkeer bekende ongewenste domeinen.' `
     -Reference 'https://learn.microsoft.com/sharepoint/restricted-domains-sharing' -ScriptBlock {
     $settings = Get-SharePointSetting
@@ -62,6 +64,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'SPO-02' -Title 'Delen beperkt tot b
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'SPO-03' -Title 'Gasten mogen verder delen' -Severity Low `
+    -Effort QuickWin -Impact 'Gasten kunnen gedeelde bestanden verder delen met mensen die je niet kent.' `
     -Recommendation 'Zet uit dat gasten items die met hen gedeeld zijn opnieuw mogen delen.' `
     -Reference 'https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off' -ScriptBlock {
     $settings = Get-SharePointSetting

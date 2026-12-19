@@ -56,6 +56,7 @@ function Format-AppSecret {
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Verlopen geheimen en certificaten van apps' -Severity Low `
+    -Effort QuickWin -Impact 'Verlopen geheimen maken het overzicht van koppelingen onduidelijk en kunnen een werkende koppeling verbergen.' `
     -Recommendation 'Verwijder verlopen geheimen en certificaten uit de app-registraties. Werkt de app nog, vervang het geheim dan door een certificaat of een managed identity.' `
     -Reference 'https://learn.microsoft.com/entra/identity-platform/how-to-add-credentials' -ScriptBlock {
     $expired = @(Get-AppCredential | Where-Object { $_.End -and $_.End -lt $now } | Sort-Object End)
@@ -67,6 +68,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Verlopen geheimen e
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'APP-02' -Title 'Geheimen en certificaten die binnenkort verlopen' -Severity Medium `
+    -Effort QuickWin -Impact 'Een koppeling met een verlopen geheim stopt zonder waarschuwing, bijvoorbeeld met de boekhouding of een back-up.' `
     -Recommendation 'Vervang deze geheimen en certificaten voordat ze verlopen; anders stoppen de koppelingen die ze gebruiken.' `
     -Reference 'https://learn.microsoft.com/entra/identity-platform/how-to-add-credentials' -ScriptBlock {
     $limit = $now.AddDays([int]$settings.credentialWarningDays)
@@ -79,6 +81,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-02' -Title 'Geheimen en certifi
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'APP-03' -Title 'Apps met vergaande rechten' -Severity High `
+    -Effort ShortTerm -Impact 'Een app met vergaande rechten kan bij misbruik alle gegevens van de organisatie lezen of wijzigen.' `
     -Recommendation 'Controleer of iedere app deze toepassingsrechten echt nodig heeft, wie de eigenaar is en of de rechten kleiner kunnen (bijvoorbeeld Sites.Selected of RBAC for Applications in Exchange).' `
     -Reference 'https://learn.microsoft.com/entra/identity/enterprise-apps/manage-application-permissions' -ScriptBlock {
     $high = @($settings.highRiskPermissions)
@@ -111,6 +114,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-03' -Title 'Apps met vergaande 
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'APP-04' -Title 'Toestemming door gebruikers voor apps' -Severity Medium `
+    -Effort QuickWin -Impact 'Gebruikers kunnen een kwaadaardige app per ongeluk toegang geven tot hun mail en bestanden.' `
     -Recommendation 'Sta gebruikers alleen toestemming toe voor apps van geverifieerde uitgevers met weinig rechten, of helemaal niet, en zet de werkstroom voor beheerderstoestemming aan.' `
     -Reference 'https://learn.microsoft.com/entra/identity/enterprise-apps/configure-user-consent' -ScriptBlock {
     $policy = Get-JorAssessmentData -Assessment $Assessment -Name 'authorization-policy' -ScriptBlock { Invoke-JorGraph -JorContext $JorContext -Uri 'policies/authorizationPolicy' }
@@ -127,6 +131,7 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-04' -Title 'Toestemming door ge
 }
 
 Invoke-JorCheck -Assessment $Assessment -Id 'APP-05' -Title 'Gebruikers mogen apps registreren' -Severity Low `
+    -Effort QuickWin -Tags 'SCuBA:MS.AAD.5.1v1' -Impact 'Iedere gebruiker kan apps maken die toegang tot bedrijfsgegevens vragen, buiten het zicht van IT.' `
     -Recommendation 'Zet "Gebruikers kunnen toepassingen registreren" uit en geef de rol Application Developer aan wie dat nodig heeft.' `
     -Reference 'https://learn.microsoft.com/entra/identity/role-based-access-control/delegate-app-roles' -ScriptBlock {
     $policy = Get-JorAssessmentData -Assessment $Assessment -Name 'authorization-policy' -ScriptBlock { Invoke-JorGraph -JorContext $JorContext -Uri 'policies/authorizationPolicy' }

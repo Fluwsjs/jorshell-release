@@ -15,15 +15,18 @@ $script:JorFindingSeverities = @('Critical', 'High', 'Medium', 'Low', 'Info')
 $script:JorFindingStatuses = @('Pass', 'Fail', 'Warning', 'NotApplicable', 'Error')
 # Weight of a check in the score. Info checks inform and do not count.
 $script:JorSeverityWeight = @{ Critical = 10; High = 5; Medium = 3; Low = 1; Info = 0 }
+# Dutch names of the effort of a finding; the frontend has its own copy.
+$script:JorEffortLabels = [ordered]@{ QuickWin = 'Snelle winst'; ShortTerm = 'Korte termijn'; Project = 'Project' }
 $script:JorAssessmentIdPattern = '^\d{4}-\d{2}-\d{2}_\d{6}(-\d{1,2})?$'
 # ConvertFrom-Json -DateKind exists from PowerShell 7.5.
 $script:JorJsonDateKind = (Get-Command -Name ConvertFrom-Json).Parameters.ContainsKey('DateKind')
 
 # Licence features a check can require: the service plans that switch them on.
 $script:JorAssessmentFeatures = [ordered]@{
-    EntraP1 = @{ Label = 'Microsoft Entra ID P1'; Plans = @('AAD_PREMIUM', 'AAD_PREMIUM_P2') }
-    EntraP2 = @{ Label = 'Microsoft Entra ID P2'; Plans = @('AAD_PREMIUM_P2') }
-    Intune  = @{ Label = 'Microsoft Intune'; Plans = @('INTUNE_A', 'INTUNE_A_VL', 'INTUNE_EDU', 'INTUNE_SMBIZ', 'INTUNE_P2') }
+    EntraP1      = @{ Label = 'Microsoft Entra ID P1'; Plans = @('AAD_PREMIUM', 'AAD_PREMIUM_P2') }
+    EntraP2      = @{ Label = 'Microsoft Entra ID P2'; Plans = @('AAD_PREMIUM_P2') }
+    Intune       = @{ Label = 'Microsoft Intune'; Plans = @('INTUNE_A', 'INTUNE_A_VL', 'INTUNE_EDU', 'INTUNE_SMBIZ', 'INTUNE_P2') }
+    DefenderO365 = @{ Label = 'Microsoft Defender for Office 365'; Plans = @('ATP_ENTERPRISE', 'THREAT_INTELLIGENCE') }
 }
 
 function Get-JorAssessmentSetting {
@@ -59,6 +62,8 @@ function Get-JorAssessmentSetting {
         secureScoreTarget     = 60
         # Names that mark a break-glass (emergency access) account.
         breakGlassPattern     = 'break.?glass|emergency|noodaccount|nood-?toegang'
+        # Users plus groups a Conditional Access policy may exclude before it counts as broad.
+        caExclusionMax        = 5
         # Microsoft Graph application permissions that give broad control of the tenant.
         highRiskPermissions   = @(
             'Directory.ReadWrite.All', 'RoleManagement.ReadWrite.Directory', 'AppRoleAssignment.ReadWrite.All',
@@ -392,6 +397,7 @@ function ConvertTo-JorAssessmentSummary {
         account    = [string]$Record.account
         runId      = [string]$Record.runId
         partial    = [bool]$Record.partial
+        version    = [string]$Record.version
         summary    = $Record.summary
         comparison = if ($comparison) {
             [ordered]@{
