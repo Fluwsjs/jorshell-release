@@ -65,7 +65,8 @@ test('wijzigende actie: preview, tenantnaam typen, uitvoeren, en het auditlog', 
   await expect.poll(() => existsSync(path.join(box, 'e2e-b.txt'))).toBe(true);
   expect(existsSync(path.join(box, 'e2e-a.txt'))).toBe(true);
 
-  // The run writes its audit record when it ends, just after the files change: wait for it.
+  // The run writes its audit record when it ends, just after the files change: wait for it. In the
+  // full suite the run process can take longer than the default 5 s to end.
   const wipes = async () => {
     const audit = await page.request.get('/api/audit?tenant=contoso-test');
     expect(audit.ok()).toBe(true);
@@ -73,7 +74,9 @@ test('wijzigende actie: preview, tenantnaam typen, uitvoeren, en het auditlog', 
       (entry) => entry.action === 'test.files.wipe',
     );
   };
-  await expect.poll(async () => (await wipes()).filter((entry) => !entry.whatIf && entry.result === 'Success').length).toBe(1);
+  await expect
+    .poll(async () => (await wipes()).filter((entry) => !entry.whatIf && entry.result === 'Success').length, { timeout: 20_000 })
+    .toBe(1);
   expect((await wipes()).filter((entry) => entry.whatIf)).toHaveLength(1);
 });
 
