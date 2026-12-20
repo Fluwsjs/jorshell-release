@@ -97,6 +97,45 @@ test('assessment openen: score, belangrijkste bevindingen, een bevinding openen'
   await expect(view.getByText(finding!.recommendation).first()).toBeVisible();
 });
 
+test('assessment verwijderen: het nieuwste volledige blijft, een ouder kan weg', async ({ page }) => {
+  const view = page.getByRole('region', { name: 'Assessments' });
+  await page.getByRole('navigation', { name: 'Navigatie' }).getByRole('button', { name: 'Assessments' }).click();
+  // The only assessment of the fixture is the newest complete one: the dialog explains, nothing is removed.
+  await view.getByRole('button', { name: 'Verwijderen' }).click();
+  await expect(page.getByRole('dialog', { name: 'Dit assessment blijft bewaard' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Begrepen' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // An older copy in the list (mocked), which may go.
+  const older = '2026-12-01_090000';
+  const removed: string[] = [];
+  await page.route('**/api/tenants/*/assessments', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { assessments: { id: string; startedAt: string }[] };
+    body.assessments.push({ ...body.assessments[0], id: older, startedAt: '2026-12-01T08:00:00Z' });
+    await route.fulfill({ response, json: body });
+  });
+  await page.route(`**/api/tenants/*/assessments/${older}`, async (route) => {
+    if (route.request().method() === 'DELETE') {
+      removed.push(older);
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    const response = await route.fetch({ url: route.request().url().replace(older, '2026-12-13_154453') });
+    const body = (await response.json()) as { id: string; startedAt: string };
+    await route.fulfill({ response, json: { ...body, id: older, startedAt: '2026-12-01T08:00:00Z' } });
+  });
+  await view.getByRole('button', { name: 'Vernieuwen' }).click();
+  await view.getByRole('button', { name: /1 dec 2026/ }).click();
+  await view.getByRole('button', { name: 'Verwijderen' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Assessment verwijderen?' });
+  await expect(dialog).toContainText('kan niet ongedaan worden gemaakt');
+  await dialog.getByRole('button', { name: 'Verwijderen' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(removed).toEqual([older]);
+  await expect(view.getByRole('button', { name: /1 dec 2026/ })).toHaveCount(0);
+});
+
 test('uitzondering bij een bevinding toevoegen en weer verwijderen', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Navigatie' }).getByRole('button', { name: 'Assessments' }).click();
   const view = page.getByRole('region', { name: 'Assessments' });

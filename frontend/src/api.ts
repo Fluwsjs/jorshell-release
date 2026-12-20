@@ -291,6 +291,9 @@ export const api = {
     (await request<{ assessments: AssessmentSummary[] }>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessments`)).assessments,
   assessment: (tenantId: string, id: string) =>
     request<Assessment>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessments/${encodeURIComponent(id)}`),
+  /** Removes an assessment with its reports and snapshot; 409 for the newest complete one. */
+  removeAssessment: (tenantId: string, id: string) =>
+    request<void>('DELETE', `/api/tenants/${encodeURIComponent(tenantId)}/assessments/${encodeURIComponent(id)}`),
   /** The assessment exceptions of a tenant; they apply from the next assessment on. */
   assessmentExceptions: async (tenantId: string) =>
     (await request<{ exceptions: AssessmentException[] }>('GET', `/api/tenants/${encodeURIComponent(tenantId)}/assessment-exceptions`))

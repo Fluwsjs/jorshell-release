@@ -18,11 +18,12 @@ import {
   Search,
   ShieldCheck,
   SkipForward,
+  Trash2,
   TriangleAlert,
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { buttonClass, chipClass, fieldClass, PageHeader, ScoreGauge, scoreTone, segmentClass, segmentedClass, Sparkline } from './ui';
+import { Banner, buttonClass, chipClass, Dialog, fieldClass, PageHeader, ScoreGauge, scoreTone, segmentClass, segmentedClass, Sparkline } from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -191,6 +192,14 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
 
   // A newer assessment (after a run) becomes the selected one.
   const newestId = list.kind === 'ready' ? (list.items[0]?.id ?? null) : null;
+  // The newest complete assessment cannot be removed: the next one compares with it (Remove-JorAssessment).
+  const keptId = list.kind === 'ready' ? (list.items.find((item) => !item.partial)?.id ?? null) : null;
+  const removed = (id: string) => {
+    if (list.kind !== 'ready') return;
+    const items = list.items.filter((item) => item.id !== id);
+    setList({ kind: 'ready', items });
+    setSelectedId(items[0]?.id ?? null);
+  };
   useEffect(() => {
     if (newestId) setSelectedId(newestId);
   }, [newestId]);
@@ -301,6 +310,8 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
                 initialFinding={initialFinding}
                 exceptions={exceptions ?? []}
                 onExceptionSaved={saveException}
+                kept={detail.assessment.id === keptId}
+                onRemoved={removed}
               />
             )}
           </div>
@@ -365,6 +376,8 @@ function AssessmentReport({
   initialFinding,
   exceptions,
   onExceptionSaved,
+  kept,
+  onRemoved,
 }: {
   tenant: Tenant;
   assessment: Assessment;
@@ -373,7 +386,11 @@ function AssessmentReport({
   initialFinding?: string;
   exceptions: AssessmentException[];
   onExceptionSaved: (item: AssessmentException) => void;
+  /** The newest complete assessment: kept, so removing it is explained instead of done. */
+  kept: boolean;
+  onRemoved: (id: string) => void;
 }) {
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [framework, setFramework] = useState<FrameworkKey | null>(null);
   const [editing, setEditing] = useState<Finding | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -504,7 +521,20 @@ function AssessmentReport({
             </button>
           ))}
         </div>
+        <button type="button" onClick={() => setConfirmRemove(true)} className={buttonClass.dangerOutline}>
+          <Trash2 className="size-3.5" aria-hidden="true" />
+          Verwijderen
+        </button>
       </div>
+      {confirmRemove && (
+        <RemoveAssessmentDialog
+          tenantId={tenant.id}
+          assessment={assessment}
+          kept={kept}
+          onClose={() => setConfirmRemove(false)}
+          onRemoved={() => onRemoved(assessment.id)}
+        />
+      )}
       {downloadError && (
         <p role="alert" className="text-xs text-risk-destructive">
           {downloadError}
@@ -926,5 +956,88 @@ function StatusLabel({ status, compact = false }: { status: FindingStatus; compa
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       {meta.label}
     </span>
+  );
+}
+
+/**
+ * Asks before an assessment is removed with its reports and snapshot (Remove-JorAssessment). The
+ * newest complete assessment is kept: then the dialog only explains why.
+ */
+function RemoveAssessmentDialog({
+  tenantId,
+  assessment,
+  kept,
+  onClose,
+  onRemoved,
+}: {
+  tenantId: string;
+  assessment: Assessment;
+  kept: boolean;
+  onClose: () => void;
+  onRemoved: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const when = dateTime.format(new Date(assessment.startedAt));
+  const remove = () => {
+    setBusy(true);
+    setError(null);
+    api
+      .removeAssessment(tenantId, assessment.id)
+      .then(() => {
+        onClose();
+        onRemoved();
+      })
+      .catch((reason: unknown) => {
+        setError(reason instanceof Error ? reason.message : 'Verwijderen is mislukt.');
+        setBusy(false);
+      });
+  };
+
+  if (kept) {
+    return (
+      <Dialog
+        title="Dit assessment blijft bewaard"
+        description={`Assessment van ${when}`}
+        onClose={onClose}
+        footer={
+          <button type="button" onClick={onClose} className={buttonClass.secondary}>
+            Begrepen
+          </button>
+        }
+      >
+        <p className="text-sm text-fg-3">
+          Dit is het nieuwste volledige assessment. Het volgende assessment vergelijkt ermee (nieuw, opgelost, nog open), daarom kan het
+          niet worden verwijderd. Voer eerst een nieuw assessment uit; daarna kan dit weg.
+        </p>
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog
+      title="Assessment verwijderen?"
+      description={`Assessment van ${when} · score ${assessment.summary.score ?? '–'}%`}
+      tone="danger"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className={buttonClass.secondary}>
+            Annuleren
+          </button>
+          <button type="button" disabled={busy} onClick={remove} className={buttonClass.danger}>
+            {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="size-3.5" aria-hidden="true" />}
+            Verwijderen
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm text-fg-3">
+        <p>
+          Het assessment, de rapporten (PDF, HTML, Excel en JSON) en de opgeslagen gegevens worden verwijderd. Dit kan niet ongedaan
+          worden gemaakt. In het auditlog blijft staan dat het is verwijderd.
+        </p>
+        {error && <Banner tone="danger">{error}</Banner>}
+      </div>
+    </Dialog>
   );
 }

@@ -41,7 +41,7 @@ function Invoke-JorApiHandler {
         [Parameter(Mandatory)]
         [ValidateSet('TenantList', 'TenantCreate', 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'TenantDiscover', 'TenantDiscoverCancel', 'CertificateList',
             'ActionList', 'RunStart', 'RunList', 'RunningList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel', 'AuditList', 'DirectorySearch',
-            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'AssessmentExceptionList', 'AssessmentExceptionSave', 'AssessmentExceptionRemove', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'PackagePick', 'PackageInspect', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'UpdateChannel', 'Restart',
+            'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'AssessmentRemove', 'AssessmentExceptionList', 'AssessmentExceptionSave', 'AssessmentExceptionRemove', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageList', 'PackageRemove', 'PackagePick', 'PackageInspect', 'UserOverview', 'ExpiringList', 'UpdateStatus', 'UpdateInstall', 'UpdateChannel', 'Restart',
             'ToolList', 'ToolRunStart', 'ToolRunList', 'ToolRunGet', 'ToolRunResult', 'ToolRunExport', 'ToolRunCancel',
             'CaseList', 'CaseCreate', 'CaseGet', 'CaseUpdate', 'CaseNote', 'CaseLink',
             'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove')]
@@ -105,7 +105,7 @@ function Invoke-JorApiHandler {
         }
     }
     elseif ($Name -in 'TenantUpdate', 'TenantRemove', 'TenantTest', 'TenantConnection', 'TenantSignIn', 'TenantSignOut', 'RunStart', 'RunList', 'RunGet', 'RunResult', 'RunExport', 'RunCancel',
-        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview', 'ExpiringList',
+        'AssessmentList', 'AssessmentGet', 'AssessmentReport', 'AssessmentRemove', 'RunSecret', 'RunFile', 'RoleTemplateList', 'RoleTemplateSave', 'PackageRemove', 'UserOverview', 'ExpiringList',
         'AssessmentExceptionList', 'AssessmentExceptionSave', 'AssessmentExceptionRemove', 'DossierList', 'DossierCreate', 'DossierUpdate', 'DossierRemove' -and
         $Id -notmatch '^[a-zA-Z0-9-]{1,40}$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig tenant-id.' }
@@ -116,7 +116,7 @@ function Invoke-JorApiHandler {
     if ($Name -in 'DossierUpdate', 'DossierRemove' -and $DossierId -notmatch '^\d{8}-\d{6}-[0-9a-f]{6}$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig dossier-id.' }
     }
-    if ($Name -in 'AssessmentGet', 'AssessmentReport' -and $AssessmentId -notmatch '^\d{4}-\d{2}-\d{2}_\d{6}(-\d{1,2})?$') {
+    if ($Name -in 'AssessmentGet', 'AssessmentReport', 'AssessmentRemove' -and $AssessmentId -notmatch '^\d{4}-\d{2}-\d{2}_\d{6}(-\d{1,2})?$') {
         return New-JorApiResult -StatusCode 400 -Body @{ error = 'Ongeldig assessment-id.' }
     }
     try {
@@ -147,6 +147,7 @@ function Invoke-JorApiHandler {
             'AssessmentList' { Invoke-JorAssessmentListHandler -Id $Id }
             'AssessmentGet' { Invoke-JorAssessmentGetHandler -Id $Id -AssessmentId $AssessmentId }
             'AssessmentReport' { Invoke-JorAssessmentReportHandler -Id $Id -AssessmentId $AssessmentId -Format $Format }
+            'AssessmentRemove' { Invoke-JorAssessmentRemoveHandler -Id $Id -AssessmentId $AssessmentId }
             'AssessmentExceptionList' { Invoke-JorAssessmentExceptionHandler -Operation List -Id $Id }
             'AssessmentExceptionSave' { Invoke-JorAssessmentExceptionHandler -Operation Save -Id $Id -CheckId $CheckId -Body $Body }
             'AssessmentExceptionRemove' { Invoke-JorAssessmentExceptionHandler -Operation Remove -Id $Id -CheckId $CheckId }

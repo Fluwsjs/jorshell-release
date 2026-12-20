@@ -159,13 +159,7 @@ function Clear-JorRunHistory {
                 }
             }
             # The newest complete assessment stays: it is the base of the next comparison.
-            $keep = $null
-            if (Test-Path -LiteralPath $assessmentsPath) {
-                foreach ($item in @(Get-ChildItem -LiteralPath $assessmentsPath -Directory | Sort-Object Name -Descending)) {
-                    $summary = Read-JorAssessmentFile -Path (Join-Path $item.FullName 'summary.json')
-                    if ($summary -and -not (Get-JorMemberValue -InputObject $summary -Name 'partial')) { $keep = $item.Name; break }
-                }
-            }
+            $keep = Get-JorKeptAssessmentId -AssessmentsPath $assessmentsPath
             foreach ($id in @($byId.Keys | Sort-Object)) {
                 $parsed = [datetime]::MinValue
                 if ($id -eq $keep -or $id.Length -lt 17 -or -not [datetime]::TryParseExact($id.Substring(0, 17), 'yyyy-MM-dd_HHmmss', $invariant, [System.Globalization.DateTimeStyles]::AssumeLocal, [ref]$parsed)) { continue }

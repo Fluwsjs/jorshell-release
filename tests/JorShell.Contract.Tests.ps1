@@ -202,6 +202,9 @@ Describe 'API contracts' -Tag 'Integration' {
         # A 0.26 assessment: its Excel is made in the current style on the first request.
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'opnieuw gemaakt' GET "/api/tenants/$tenant/assessments/2026-12-13_154453/report?format=xlsx"
         $null = Invoke-Contract 'GET /api/tenants/:id/assessments/:assessmentId/report' 'onbekend formaat' GET "/api/tenants/$tenant/assessments/2026-12-13_154453/report?format=docx"
+        # The only (so the newest complete) assessment stays; removing one that may go: JorShell.Server.Tests.ps1.
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/assessments/:assessmentId' 'bewaard' DELETE "/api/tenants/$tenant/assessments/2026-12-13_154453"
+        $null = Invoke-Contract 'DELETE /api/tenants/:id/assessments/:assessmentId' 'onbekend' DELETE "/api/tenants/$tenant/assessments/2026-12-10_999999"
         $until = [datetime]::Today.AddMonths(6).ToString('yyyy-MM-dd')
         $null = Invoke-Contract 'PUT /api/tenants/:id/assessment-exceptions/:checkId' 'opgeslagen' PUT "/api/tenants/$tenant/assessment-exceptions/CA-03" @{ severity = 'Low'; accepted = $true; until = $until; reason = 'Oude scanner, vervanging in Q2' }
         $null = Invoke-Contract 'PUT /api/tenants/:id/assessment-exceptions/:checkId' 'ongeldig' PUT "/api/tenants/$tenant/assessment-exceptions/CA-03" @{ accepted = $true; reason = 'x'; extra = 1 }
@@ -266,7 +269,7 @@ Describe 'API contracts' -Tag 'Integration' {
         $missing | Should -BeNullOrEmpty -Because 'elke route heeft minstens een scenario in deze test'
         $stale = @($expected.Keys | Where-Object { $_ -notin $routeList })
         $stale | Should -BeNullOrEmpty -Because 'api.json beschrijft geen routes die niet meer bestaan'
-        $routeList.Count | Should -Be 64
+        $routeList.Count | Should -Be 65
     }
 
     It 'keeps the contract of <_>' -ForEach $routes {

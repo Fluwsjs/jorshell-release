@@ -37,6 +37,43 @@ Describe 'Help on every command' {
     }
 }
 
+Describe 'Remove-JorAssessment' {
+    BeforeAll {
+        # Complete, complete, partial: the second is the newest complete one and stays.
+        foreach ($item in @(@('2026-01-01_100000', $false), @('2026-02-01_100000', $false), @('2026-03-01_100000', $true))) {
+            $folder = New-Item -ItemType Directory -Path (Join-Path $env:JORSHELL_DATA_PATH 'acme' 'assessments' $item[0]) -Force
+            foreach ($file in 'assessment.json', 'summary.json') { @{ id = $item[0]; partial = $item[1] } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder $file) }
+            $null = New-Item -ItemType Directory -Path (Join-Path $env:JORSHELL_DATA_PATH 'acme' 'snapshots' $item[0]) -Force
+        }
+    }
+
+    It 'keeps everything with -WhatIf' {
+        Remove-JorAssessment -Tenant acme -Id 2026-01-01_100000 -WhatIf
+        Join-Path $env:JORSHELL_DATA_PATH 'acme' 'assessments' '2026-01-01_100000' | Should -Exist
+    }
+
+    It 'refuses the newest complete assessment, also when a newer partial one exists' {
+        $failure = { Remove-JorAssessment -Tenant acme -Id 2026-02-01_100000 -Confirm:$false } | Should -Throw -PassThru
+        $failure.Exception.Data['JorConflict'] | Should -BeTrue
+        Join-Path $env:JORSHELL_DATA_PATH 'acme' 'assessments' '2026-02-01_100000' | Should -Exist
+    }
+
+    It 'removes an older and a partial assessment with their snapshots, and audits each' {
+        foreach ($id in '2026-01-01_100000', '2026-03-01_100000') {
+            Remove-JorAssessment -Tenant acme -Id $id -Confirm:$false
+            Join-Path $env:JORSHELL_DATA_PATH 'acme' 'assessments' $id | Should -Not -Exist
+            Join-Path $env:JORSHELL_DATA_PATH 'acme' 'snapshots' $id | Should -Not -Exist
+        }
+        @(Get-AuditRecord | Where-Object action -EQ 'jorshell.assessment.delete').Count | Should -Be 2
+    }
+
+    It 'says when the assessment does not exist, and refuses an id that is no assessment id' {
+        $failure = { Remove-JorAssessment -Tenant acme -Id 2026-01-01_100000 -Confirm:$false } | Should -Throw -PassThru
+        $failure.Exception.Data['JorNotFound'] | Should -BeTrue
+        { Remove-JorAssessment -Tenant acme -Id '..\..\config' -Confirm:$false } | Should -Throw
+    }
+}
+
 Describe 'New-JorAction' {
     It 'creates a read action that the loader accepts and that runs' {
         $created = New-JorAction -Id 'entra.users.demo' -Name 'Demo' -Description 'Lijst met gebruikers.' -Product 'Entra ID' -Category 'Inventarisatie' -Confirm:$false

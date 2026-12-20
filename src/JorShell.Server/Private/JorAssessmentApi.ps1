@@ -74,6 +74,37 @@ function Invoke-JorAssessmentGetHandler {
     $result
 }
 
+function Invoke-JorAssessmentRemoveHandler {
+    <#
+    .SYNOPSIS
+        DELETE of a stored assessment: 204, 404 when it does not exist, 409 for the newest complete one.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $Id,
+
+        [Parameter(Mandatory)]
+        [string]
+        $AssessmentId
+    )
+
+    if (-not (Find-JorTenantProfile -Id $Id)) {
+        return New-JorApiResult -StatusCode 404 -Body @{ error = "Tenant '$Id' bestaat niet." }
+    }
+    try {
+        Remove-JorAssessment -Tenant $Id -Id $AssessmentId -Confirm:$false
+        New-JorApiResult -StatusCode 204
+    }
+    catch {
+        $data = $_.Exception.Data
+        if ($data['JorNotFound']) { return New-JorApiResult -StatusCode 404 -Body @{ error = $_.Exception.Message } }
+        if ($data['JorConflict']) { return New-JorApiResult -StatusCode 409 -Body @{ error = $_.Exception.Message } }
+        throw
+    }
+}
+
 function Invoke-JorAssessmentReportHandler {
     [CmdletBinding()]
     param(

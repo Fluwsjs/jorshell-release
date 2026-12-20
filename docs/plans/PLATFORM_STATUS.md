@@ -17,6 +17,16 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
+## Assessment verwijderen (0.37.3, 2026-12-20): af, uitgebracht
+
+- `Remove-JorAssessment` (Core, audit `jorshell.assessment.delete`), `DELETE /api/tenants/:id/assessments/:assessmentId`
+  (204/404/409/400) en de knop Verwijderen met bevestiging in het assessmentscherm. Assessment, rapporten en snapshot
+  gaan weg. Het nieuwste volledige assessment blijft (409; de dialoog legt uit), dezelfde regel als het opruimen:
+  gedeeld in `Get-JorKeptAssessmentId`.
+- **Getest:** kwaliteitscheck (821 Pester, PSScriptAnalyzer), contracten bijgewerkt (65 routes), lint, typecheck, Vitest (84),
+  e2e (17; het nieuwe pad met een nagebootst ouder assessment). In de browser: knop en uitlegdialoog bekeken.
+- **Open:** de e2e-test "wijzigende actie" is wisselvallig (wacht 5 s op de auditregel); niet door deze wijziging.
+
 ## Snelkoppelingsicoon (0.37.2, 2026-12-20): af, uitgebracht
 
 - De launcher (`install/JorShell.ps1`) zette het icoon alleen bij een start zonder `-Hidden`; de snelkoppeling start

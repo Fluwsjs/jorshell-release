@@ -3,6 +3,12 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.37.3
+
+- Assessments: je kunt een assessment nu zelf verwijderen (knop Verwijderen, met bevestiging). De rapporten en de
+  opgeslagen gegevens gaan mee, en het auditlog houdt bij wie wat verwijderde. Het nieuwste volledige assessment blijft
+  altijd bewaard, omdat het volgende assessment ermee vergelijkt.
+
 ## 0.37.2
 
 - Het nieuwe JorShell-logo verschijnt nu ook op snelkoppelingen die een eerdere versie heeft gemaakt (Start-menu,

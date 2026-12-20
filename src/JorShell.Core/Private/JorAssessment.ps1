@@ -442,6 +442,30 @@ function Get-JorAssessmentFolder {
     Get-JorTenantDataPath -Tenant $Tenant -ChildPath 'assessments' -Create:$Create
 }
 
+function Get-JorKeptAssessmentId {
+    <#
+    .SYNOPSIS
+        The newest complete assessment of a folder: never removed (cleanup or by hand), because the
+        next assessment compares with it. $null when there is none.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string]
+        $AssessmentsPath
+    )
+
+    if (-not (Test-Path -LiteralPath $AssessmentsPath)) {
+        return $null
+    }
+    foreach ($item in @(Get-ChildItem -LiteralPath $AssessmentsPath -Directory | Sort-Object Name -Descending)) {
+        $summary = Read-JorAssessmentFile -Path (Join-Path $item.FullName 'summary.json')
+        if ($summary -and -not (Get-JorMemberValue -InputObject $summary -Name 'partial')) { return $item.Name }
+    }
+    $null
+}
+
 function Read-JorAssessmentFile {
     <#
     .SYNOPSIS

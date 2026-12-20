@@ -34,6 +34,18 @@
       }
     }
   },
+  "DELETE /api/tenants/:id/assessments/:assessmentId": {
+    "404 onbekend": {
+      "response": {
+        "error": "string"
+      }
+    },
+    "409 bewaard": {
+      "response": {
+        "error": "string"
+      }
+    }
+  },
   "DELETE /api/tenants/:id/dossiers/:dossierId": {
     "200 verwijderd": {
       "response": {

@@ -338,6 +338,10 @@
     "PreviewRunId": "System.String",
     "Tenant": "System.String (verplicht)"
   },
+  "JorShell.Core\\Remove-JorAssessment": {
+    "Id": "System.String (verplicht)",
+    "Tenant": "System.String (verplicht)"
+  },
   "JorShell.Core\\Remove-JorAssessmentException": {
     "CheckId": "System.String (verplicht)",
     "Tenant": "System.String (verplicht)"

@@ -723,6 +723,29 @@ Describe 'Start-JorShellServer' -Tag 'Integration' {
         @($audit.Json.entries | Where-Object action -EQ 'jorshell.assessment.export').Count | Should -Be 2
     }
 
+    It 'removes an assessment with its snapshot, but keeps the newest complete one' {
+        # A newer complete assessment: from now on the one of 2026-12-10 may go.
+        $newer = New-Item -ItemType Directory -Path (Join-Path $dataPath 'contoso-test' 'assessments' '2026-12-11_090000') -Force
+        foreach ($file in 'assessment.json', 'summary.json') {
+            [ordered]@{ id = '2026-12-11_090000'; tenant = 'contoso-test'; startedAt = '2026-12-11T08:00:00Z'; partial = $false; summary = [ordered]@{ score = 50 } } |
+                ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $newer $file)
+        }
+        $snapshot = New-Item -ItemType Directory -Path (Join-Path $dataPath 'contoso-test' 'snapshots' '2026-12-10_101500') -Force
+
+        $kept = Invoke-Api DELETE '/api/tenants/contoso-test/assessments/2026-12-11_090000'
+        $kept.Status | Should -Be 409
+        $kept.Json.error | Should -Match 'nieuwste volledige'
+        (Invoke-Api DELETE '/api/tenants/contoso-test/assessments/2026-12-10_101500').Status | Should -Be 204
+        Join-Path $dataPath 'contoso-test' 'assessments' '2026-12-10_101500' | Should -Not -Exist
+        $snapshot.FullName | Should -Not -Exist
+        (Invoke-Api DELETE '/api/tenants/contoso-test/assessments/2026-12-10_101500').Status | Should -Be 404
+        (Invoke-Api DELETE '/api/tenants/contoso-test/assessments/..%2Fx').Status | Should -BeIn 400, 404
+        (Invoke-Api DELETE '/api/tenants/contoso-test/assessments/2026-12-1x_101500').Status | Should -Be 400
+        @((Invoke-Api GET '/api/tenants/contoso-test/assessments').Json.assessments).id | Should -Be @('2026-12-11_090000')
+        $audit = Invoke-Api GET '/api/audit?tenant=contoso-test&kind=admin&search=assessment'
+        @($audit.Json.entries | Where-Object action -EQ 'jorshell.assessment.delete').Count | Should -Be 1
+    }
+
     It 'lists certificates without key material' {
         $response = Invoke-Api GET '/api/certificates'
         $response.Status | Should -Be 200

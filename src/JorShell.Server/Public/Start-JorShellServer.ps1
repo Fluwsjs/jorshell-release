@@ -281,6 +281,12 @@ function Start-JorShellServer {
                     Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12
                 }
             }
+            # Removing an assessment by hand (Remove-JorAssessment: audited; the newest complete one stays).
+            Add-PodeRoute -Method Delete -Path '/api/tenants/:id/assessments/:assessmentId' -ScriptBlock {
+                $result = Invoke-JorApiHandler -Name AssessmentRemove -Id $WebEvent.Parameters['id'] -AssessmentId $WebEvent.Parameters['assessmentId']
+                if ($result.StatusCode -eq 204) { Set-PodeResponseStatus -Code 204 -NoErrorPage }
+                else { Write-PodeJsonResponse -StatusCode $result.StatusCode -Value $result.Body -Depth 12 }
+            }
             # Assessment exceptions per tenant (validated and audited in Set/Remove-JorAssessmentException).
             Add-PodeRoute -Method Get -Path '/api/tenants/:id/assessment-exceptions' -ScriptBlock {
                 $result = Invoke-JorApiHandler -Name AssessmentExceptionList -Id $WebEvent.Parameters['id']
