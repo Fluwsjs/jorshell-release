@@ -402,11 +402,11 @@ function ConvertTo-JorManifestV2 {
             $network = [ordered]@{ destinations = 'target' }
         }
         elseif ($null -ne $destinations -and $destinations -isnot [string] -and @($destinations).Count -gt 0 -and
-            @($destinations | Where-Object { $_ -isnot [string] -or $_ -cnotmatch $script:JorHostNamePattern }).Count -eq 0) {
+            @($destinations | Where-Object { $_ -isnot [string] -or ($_ -cne 'target' -and $_ -cnotmatch $script:JorHostNamePattern) }).Count -eq 0) {
             $network = [ordered]@{ destinations = @($destinations | Select-Object -Unique) }
         }
         else {
-            $Problems.Add("'network.destinations' moet ""target"" zijn of een lijst hostnamen in kleine letters, bijvoorbeeld [""outlook.office365.com""].")
+            $Problems.Add("'network.destinations' moet ""target"" zijn of een lijst hostnamen in kleine letters (eventueel met ""target""), bijvoorbeeld [""outlook.office365.com""].")
         }
     }
 

@@ -957,3 +957,260 @@ function Get-JorWifiStatus {
         }
     }
 }
+
+function Send-JorHttpTextRequest {
+    # One GET without redirects that reads the body; a function of its own so tests can answer without a network.
+    param([string]$Url, [string]$Accept, [int]$TimeoutMs, [int]$MaxBytes)
+
+    $handler = [System.Net.Http.SocketsHttpHandler]::new()
+    $handler.AllowAutoRedirect = $false
+    $handler.UseCookies = $false
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $client.Timeout = [timespan]::FromMilliseconds($TimeoutMs)
+    # The whole body is read within the time limit, and a larger body is an error, not a half answer.
+    $client.MaxResponseContentBufferSize = $MaxBytes
+    try {
+        $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, $Url)
+        $null = $request.Headers.TryAddWithoutValidation('User-Agent', 'JorShell-Toolbox/1.0')
+        if ($Accept) { $null = $request.Headers.TryAddWithoutValidation('Accept', $Accept) }
+        $response = $client.SendAsync($request).GetAwaiter().GetResult()
+        @{
+            Status      = [int]$response.StatusCode
+            ContentType = if ($response.Content.Headers.ContentType) { $response.Content.Headers.ContentType.MediaType } else { $null }
+            Location    = if ($response.Headers.Location) { [string]$response.Headers.Location } else { $null }
+            Body        = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+            Error       = $null
+        }
+    }
+    catch {
+        $base = $_.Exception.GetBaseException()
+        $message = if ($base -is [System.TimeoutException] -or $base -is [System.Threading.Tasks.TaskCanceledException] -or $base -is [System.OperationCanceledException]) {
+            "Geen antwoord binnen $([int]($TimeoutMs / 1000)) seconden."
+        }
+        elseif ($base.Message -match 'buffer') { "Het antwoord is groter dan $([int]($MaxBytes / 1KB)) kB en is niet gelezen." }
+        else { $base.Message }
+        @{ Status = 0; ContentType = $null; Location = $null; Body = $null; Error = $message }
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
+function Get-JorHttpText {
+    <#
+    .SYNOPSIS
+        Reads the body of a URL (GET), for tools that need data such as JSON or plain text.
+    .DESCRIPTION
+        Checks the URL as destination first, and every redirect too: a redirect to a host the
+        manifest does not allow is not followed. At most MaxRedirects redirects and MaxBytes bytes;
+        the system proxy is used, like a browser. Never throws for an HTTP answer: Error says what
+        went wrong.
+    .OUTPUTS
+        PSCustomObject with url (the last one asked), status, contentType, body, error and durationMs.
+    .EXAMPLE
+        Get-JorHttpText -JorContext $JorContext -Url https://rdap.sidn.nl/domain/sidn.nl -Accept application/rdap+json
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [PSTypeName('JorShell.Context')]
+        $JorContext,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Url,
+
+        [string]
+        $Accept,
+
+        [ValidateRange(0, 5)]
+        [int]
+        $MaxRedirects = 3,
+
+        [ValidateRange(1, 60)]
+        [int]
+        $TimeoutSeconds = 10,
+
+        [ValidateRange(1KB, 4MB)]
+        [int]
+        $MaxBytes = 1MB
+    )
+
+    $null = Assert-JorToolDestination -JorContext $JorContext -Destination $Url
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $current = ([uri]$Url).AbsoluteUri
+    $result = [ordered]@{ url = $current; status = 0; contentType = $null; body = $null; error = $null; durationMs = 0 }
+    for ($hop = 0; ; $hop++) {
+        $answer = Send-JorHttpTextRequest -Url $current -Accept $Accept -TimeoutMs ($TimeoutSeconds * 1000) -MaxBytes $MaxBytes
+        $result.url = $current
+        $result.status = $answer.Status
+        $result.contentType = $answer.ContentType
+        $result.body = $answer.Body
+        $result.error = $answer.Error
+        if ($answer.Error -or $answer.Status -notin $script:JorRedirectCodes -or -not $answer.Location) { break }
+        $next = $null
+        if ($hop -ge $MaxRedirects) {
+            $result.error = "Meer dan $MaxRedirects doorverwijzingen."
+            break
+        }
+        if (-not [uri]::TryCreate([uri]$current, $answer.Location, [ref]$next) -or $next.Scheme -notin 'http', 'https' -or $next.UserInfo) {
+            $result.error = "De doorverwijzing naar '$($answer.Location)' is geen geldig http- of https-adres."
+            break
+        }
+        try { $null = Assert-JorToolDestination -JorContext $JorContext -Destination $next.AbsoluteUri }
+        catch {
+            $result.error = "De doorverwijzing naar $($next.IdnHost) is niet gevolgd: die host staat niet in het manifest."
+            break
+        }
+        $current = $next.AbsoluteUri
+    }
+    $result.durationMs = [int]$watch.ElapsedMilliseconds
+    [pscustomobject]$result
+}
+
+function Send-JorWhoisQuery {
+    # One WHOIS question on TCP port 43 (RFC 3912); a function of its own so tests can answer without a network.
+    param([string]$Server, [string]$Query, [int]$TimeoutMs, [int]$MaxBytes)
+
+    $client = [System.Net.Sockets.TcpClient]::new()
+    try {
+        if (-not $client.ConnectAsync($Server, 43).Wait($TimeoutMs)) { return @{ Text = $null; Error = "Geen verbinding met $Server binnen $([int]($TimeoutMs / 1000)) seconden." } }
+        $stream = $client.GetStream()
+        $stream.ReadTimeout = $TimeoutMs
+        $bytes = [System.Text.Encoding]::ASCII.GetBytes("$Query`r`n")
+        $stream.Write($bytes, 0, $bytes.Length)
+        $buffer = [System.IO.MemoryStream]::new()
+        $chunk = [byte[]]::new(4096)
+        while ($buffer.Length -lt $MaxBytes -and ($read = $stream.Read($chunk, 0, $chunk.Length)) -gt 0) { $buffer.Write($chunk, 0, $read) }
+        @{ Text = [System.Text.Encoding]::UTF8.GetString($buffer.ToArray()); Error = $null }
+    }
+    catch {
+        @{ Text = $null; Error = "De WHOIS-vraag aan $Server mislukte: $($_.Exception.GetBaseException().Message)" }
+    }
+    finally {
+        $client.Dispose()
+    }
+}
+
+function Invoke-JorWhois {
+    <#
+    .SYNOPSIS
+        Asks a WHOIS server (TCP port 43) about one domain name, for TLDs without RDAP.
+    .DESCRIPTION
+        Checks the server as destination first. The query is one domain name in ASCII (punycode),
+        never free text: the server gets nothing else. Reads at most 64 kB.
+    .OUTPUTS
+        PSCustomObject with server, query, text, error and durationMs.
+    .EXAMPLE
+        Invoke-JorWhois -JorContext $JorContext -Server whois.eu -Query europa.eu
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [PSTypeName('JorShell.Context')]
+        $JorContext,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Server,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('^(?=.{1,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$')]
+        [string]
+        $Query,
+
+        [ValidateRange(1, 30)]
+        [int]
+        $TimeoutSeconds = 10
+    )
+
+    $checked = Assert-JorToolDestination -JorContext $JorContext -Destination $Server
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    # DENIC answers only the status unless asked for the technical fields.
+    $line = if ($checked -eq 'whois.denic.de') { "-T dn,ace $Query" } else { $Query }
+    $answer = Send-JorWhoisQuery -Server $checked -Query $line -TimeoutMs ($TimeoutSeconds * 1000) -MaxBytes 64KB
+    [pscustomobject][ordered]@{ server = $checked; query = $Query; text = $answer.Text; error = $answer.Error; durationMs = [int]$watch.ElapsedMilliseconds }
+}
+
+function Test-JorDnsBlocklist {
+    <#
+    .SYNOPSIS
+        Asks one DNS blocklist (DNSBL, RFC 5782) whether an IPv4 address is listed.
+    .DESCRIPTION
+        Checks the zone as destination first; the question itself (the reversed address in front
+        of the zone) is built here, so a tool cannot ask anything else. Uses the DNS servers of
+        this computer: many lists refuse questions through public resolvers. An answer in
+        127.255.255.0/24 means the list refused the question; that is no listing.
+    .OUTPUTS
+        PSCustomObject with zone, address, status (listed, clean, refused, timeout or error),
+        codes, reason, message and durationMs.
+    .EXAMPLE
+        Test-JorDnsBlocklist -JorContext $JorContext -Zone bl.spamcop.net -Address 203.0.113.5
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [PSTypeName('JorShell.Context')]
+        $JorContext,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Zone,
+
+        [Parameter(Mandatory)]
+        [string]
+        $Address,
+
+        [ValidateRange(1, 30)]
+        [int]
+        $TimeoutSeconds = 5
+    )
+
+    $checked = Assert-JorToolDestination -JorContext $JorContext -Destination $Zone
+    $ip = $null
+    if (-not [System.Net.IPAddress]::TryParse($Address, [ref]$ip) -or $ip.AddressFamily -ne 'InterNetwork') {
+        throw "Een blocklist kan alleen een IPv4-adres controleren, niet '$Address'."
+    }
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $octets = $ip.GetAddressBytes()
+    [array]::Reverse($octets)
+    $question = "$($octets -join '.').$checked"
+    $result = [ordered]@{ zone = $checked; address = $ip.ToString(); status = 'clean'; codes = @(); reason = $null; message = $null; durationMs = 0 }
+    $answer = Invoke-JorDnsQuery -Name $question -Type A -Server $null -TimeoutMs ($TimeoutSeconds * 1000)
+    $codes = @($answer.Records | Where-Object { [string]$_.Type -eq 'A' } | ForEach-Object { [string]$_.IP4Address })
+    if ($answer.Error) {
+        $text = if ($answer.Error -is [System.Management.Automation.ErrorRecord]) { "$($answer.Error.FullyQualifiedErrorId) $($answer.Error.Exception.Message)" } else { [string]$answer.Error }
+        if ($text -match 'RCODE_NAME_ERROR|nxdomain|does not exist|NO_RECORDS|no records') { $result.status = 'clean' }
+        elseif ($text -match 'timeout|TIMEOUT|timed out') {
+            $result.status = 'timeout'
+            $result.message = "Geen antwoord van $checked binnen $TimeoutSeconds seconden."
+        }
+        else {
+            $result.status = 'error'
+            $result.message = "De DNS-vraag mislukte: $(($text -split "`n")[0])"
+        }
+    }
+    elseif ($codes.Count -gt 0) {
+        $result.codes = $codes
+        if (@($codes | Where-Object { $_ -like '127.255.255.*' }).Count -gt 0) {
+            $result.status = 'refused'
+            $result.message = "$checked weigert de vraag ($($codes -join ', ')): vaak omdat de vraag via een publieke resolver of zonder afspraak met de lijst binnenkomt."
+        }
+        elseif (@($codes | Where-Object { $_ -notlike '127.*' }).Count -gt 0) {
+            # A resolver that answers every unknown name (NXDOMAIN hijacking) gives a normal address.
+            $result.status = 'error'
+            $result.message = "Onverwacht antwoord van $checked ($($codes -join ', ')): de DNS-server van deze computer lijkt onbekende namen om te leiden."
+        }
+        else {
+            $result.status = 'listed'
+            $txt = Invoke-JorDnsQuery -Name $question -Type TXT -Server $null -TimeoutMs ($TimeoutSeconds * 1000)
+            $reason = @($txt.Records | Where-Object { [string]$_.Type -eq 'TXT' } | ForEach-Object { @($_.Strings) -join '' }) -join ' '
+            if ($reason) { $result.reason = $reason.Substring(0, [math]::Min(300, $reason.Length)) }
+        }
+    }
+    $result.durationMs = [int]$watch.ElapsedMilliseconds
+    [pscustomobject]$result
+}

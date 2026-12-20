@@ -529,6 +529,14 @@
     "Title": "System.String",
     "User": "System.String"
   },
+  "JorShell.Toolbox\\Get-JorHttpText": {
+    "Accept": "System.String",
+    "JorContext": "System.Object (verplicht)",
+    "MaxBytes": "System.Int32",
+    "MaxRedirects": "System.Int32",
+    "TimeoutSeconds": "System.Int32",
+    "Url": "System.String (verplicht)"
+  },
   "JorShell.Toolbox\\Get-JorLocalNetwork": {},
   "JorShell.Toolbox\\Get-JorTlsCertificate": {
     "HostName": "System.String (verplicht)",
@@ -542,6 +550,12 @@
     "Method": "System.String",
     "TimeoutSeconds": "System.Int32",
     "Url": "System.String (verplicht)"
+  },
+  "JorShell.Toolbox\\Invoke-JorWhois": {
+    "JorContext": "System.Object (verplicht)",
+    "Query": "System.String (verplicht)",
+    "Server": "System.String (verplicht)",
+    "TimeoutSeconds": "System.Int32"
   },
   "JorShell.Toolbox\\Resolve-JorDns": {
     "JorContext": "System.Object (verplicht)",
@@ -558,6 +572,12 @@
     "Size": "System.Int32",
     "TimeoutMs": "System.Int32",
     "Ttl": "System.Int32"
+  },
+  "JorShell.Toolbox\\Test-JorDnsBlocklist": {
+    "Address": "System.String (verplicht)",
+    "JorContext": "System.Object (verplicht)",
+    "TimeoutSeconds": "System.Int32",
+    "Zone": "System.String (verplicht)"
   },
   "JorShell.Toolbox\\Test-JorTcpPort": {
     "Banner": "System.Management.Automation.SwitchParameter",

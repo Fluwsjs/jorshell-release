@@ -13,7 +13,7 @@ of naar een doel op het netwerk. De 37 bestaande acties moeten ongewijzigd blijv
 - **Optionele velden** in `action.json`. De standaard is het gedrag van nu:
   - `target` (`tenant`, `local`, `network`, `device`; standaard `["tenant"]`);
   - `kind` (`action`, `tool`, `check`; standaard `action`);
-  - `network.destinations` (`"target"` of een lijst hostnamen);
+  - `network.destinations` (`"target"` of een lijst hostnamen; sinds 0.37.0 mag `"target"` ook in die lijst staan, dan mogen de doelen van de gebruiker er ook bij);
   - `elevation` (`none`, `required`);
   - `output.type` (`table` of `checks`).
 - **Versie:** een manifest met minstens één van deze velden is **v2**, anders **v1**. De loader

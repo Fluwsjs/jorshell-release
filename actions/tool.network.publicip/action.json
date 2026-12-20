@@ -1,0 +1,19 @@
+{
+  "id": "tool.network.publicip",
+  "name": "Mijn publieke IP",
+  "description": "Toont met welk publiek IPv4- en IPv6-adres deze computer op internet komt, zoals een website het ziet. Handig voor een firewallregel, een whitelist of een blacklistcheck.",
+  "product": "Toolbox",
+  "category": "Netwerk",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["network"],
+  "network": { "destinations": ["api4.ipify.org", "api6.ipify.org"] },
+  "icon": "map-pin",
+  "timeoutMinutes": 1,
+  "parameters": [],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "ipify: een openbare dienst die je publieke IP-adres teruggeeft", "url": "https://www.ipify.org/" },
+    { "title": "RFC 6890: IP-adressen voor speciale doeleinden", "url": "https://www.rfc-editor.org/rfc/rfc6890" }
+  ]
+}

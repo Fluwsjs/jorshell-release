@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError, LOCAL_TENANT } from '../api';
 import { EmptyState } from '../components/EmptyState';
+import { GeneratorsPanel } from '../components/GeneratorsPanel';
 import { ParameterField } from '../components/ParameterField';
 import { RunLog } from '../components/RunLog';
 import {
@@ -33,6 +34,7 @@ import {
   Sparkline,
   toneClass,
 } from '../components/ui';
+import { GENERATORS_TOOL } from '../lib/generators';
 import { actionIcon } from '../lib/products';
 import { isTargetType, targetProblem } from '../lib/targets';
 import { addRecent, CHECK_STATUS_LABEL, pingSeries, ticketText } from '../lib/toolbox';
@@ -86,11 +88,19 @@ export default function ToolboxView() {
     };
   }, []);
 
-  const selected = tools?.find((tool) => tool.id === selectedId) ?? null;
+  // The Generators run in the browser only: a tile of their own next to the tools of the server.
+  const all = tools === null ? null : [...tools, GENERATORS_TOOL];
+  const selected = all?.find((tool) => tool.id === selectedId) ?? null;
+  const back = () => {
+    setLastId(selectedId);
+    setSelectedId(null);
+  };
 
   return (
     <section aria-label="Toolbox" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {selected ? (
+      {selected?.id === GENERATORS_TOOL.id ? (
+        <GeneratorsPanel onBack={back} />
+      ) : selected ? (
         <ToolPanel
           key={selected.id}
           tool={selected}
@@ -101,14 +111,11 @@ export default function ToolboxView() {
               [selected.id]: targets.reduce((list, value) => addRecent(list, value), current[selected.id] ?? []),
             }))
           }
-          onBack={() => {
-            setLastId(selected.id);
-            setSelectedId(null);
-          }}
+          onBack={back}
         />
       ) : (
         <ToolGrid
-          tools={tools}
+          tools={all}
           loadError={loadError}
           search={search}
           onSearch={setSearch}

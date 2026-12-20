@@ -5,7 +5,7 @@ function Assert-JorToolDestination {
     .DESCRIPTION
         A tool may only connect to what network.destinations in its manifest names: "target" means
         only the targets the user filled in (its host, ip, cidr or url parameters), a list means
-        only those host names. Tools call this before every connection they make; the helpers for
+        only those host names, plus the targets when the list holds "target" too. Tools call this before every connection they make; the helpers for
         DNS, TCP and HTTP of the Toolbox do it for them. This is a guard rail, not a sandbox
         (docs/adr/0004-manifest-v2.md).
     .PARAMETER JorContext
@@ -44,14 +44,11 @@ function Assert-JorToolDestination {
     if (-not $wanted) {
         throw "Ongeldige bestemming '$Destination'."
     }
-    $allowed = @(if (-not $JorContext.PSObject.Properties['Destinations']) {
-            # Not a tool: no destinations of its own.
-        }
-        elseif ($JorContext.Destinations -ceq 'target') {
-            @($JorContext.Targets | ForEach-Object { & $hostOf $_ })
-        }
-        else {
-            @($JorContext.Destinations)
+    $allowed = @(if ($JorContext.PSObject.Properties['Destinations']) {
+            # "target", alone or in a list with host names, stands for the targets the user filled in.
+            $list = @($JorContext.Destinations)
+            $list | Where-Object { $_ -cne 'target' }
+            if ($list -ccontains 'target') { $JorContext.Targets | ForEach-Object { & $hostOf $_ } }
         })
     if ($allowed -notcontains $wanted) {
         throw "Deze tool mag geen verbinding maken met '$wanted': die bestemming staat niet in het manifest (network.destinations)."

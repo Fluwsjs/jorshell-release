@@ -48,7 +48,7 @@ Describe 'Tools of the Toolbox in JorShell' {
 
     It 'lists the tools with their sources' {
         $tools = (Invoke-JorApiHandler -Name ToolList).Body.tools
-        foreach ($id in 'tool.network.ipcalc', 'tool.dns.lookup', 'tool.network.ports', 'tool.web.http', 'tool.network.ping', 'tool.network.traceroute', 'tool.dns.mx', 'tool.cert.ssl', 'tool.network.local', 'tool.network.wifi') {
+        foreach ($id in 'tool.network.ipcalc', 'tool.dns.lookup', 'tool.network.ports', 'tool.web.http', 'tool.network.ping', 'tool.network.traceroute', 'tool.dns.mx', 'tool.cert.ssl', 'tool.network.local', 'tool.network.wifi', 'tool.network.publicip', 'tool.dns.rdap', 'tool.mail.blocklist', 'tool.util.errorcode') {
             $tool = $tools | Where-Object id -EQ $id
             $tool | Should -Not -BeNullOrEmpty -Because $id
             $tool.output.type | Should -Be 'checks'

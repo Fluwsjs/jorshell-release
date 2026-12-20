@@ -1,6 +1,6 @@
 # JorShell Platform: status
 
-Laatst bijgewerkt: 2026-12-19. De werkwijze staat in `CLAUDE.md` (lokaal): zuinig, één plan per fase,
+Laatst bijgewerkt: 2026-12-20. De werkwijze staat in `CLAUDE.md` (lokaal): zuinig, één plan per fase,
 pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis van dit bestand.
 
 ## Nu
@@ -16,6 +16,25 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 2.0:** uitgebracht als 0.29.0 (R1 t/m R3); open punten in [UI_REDESIGN_2.md](UI_REDESIGN_2.md).
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
+
+## Toolbox levering 2.4 (0.37.0, 2026-12-20): af, niet gecommit, wacht op akkoord
+
+- Op verzoek van Jordy vóór 2.3 en zonder spec. Vijf tools: Mijn publieke IP (`tool.network.publicip`, ipify),
+  WHOIS / RDAP (`tool.dns.rdap`; IANA-bootstrap in `rdap.json`, WHOIS voor .eu/.be/.de/.io), Blacklistcheck
+  (`tool.mail.blocklist`; 9 lijsten, Spamhaus en Barracuda alleen aan te zetten), Foutcode-opzoeker (`tool.util.errorcode`;
+  Windows plus `errorcodes.json`, 106 codes met Learn-bron per familie) en Generators (alleen frontend, `lib/generators.ts`).
+- Nieuwe helpers: `Get-JorHttpText`, `Invoke-JorWhois`, `Test-JorDnsBlocklist`. `network.destinations` mag nu
+  `"target"` in een lijst bevatten (ADR 0004 aangevuld); daarbij een fout hersteld waardoor zo'n lijst als alleen
+  "target" werd gelezen.
+- RDAP-servers verversen: `build/Update-JorRdapBootstrap.ps1` (een test bewaakt manifest en `rdap.json`).
+- **Getest:** `JorShell.Toolbox24.Tests.ps1` (44), bestaande Toolbox-tests, Vitest (82), e2e (13); alle online tools één
+  keer tegen echte doelen (.nl, .com, .eu, .be, .de, .io, RIPE, ARIN, testadres 127.0.0.2 bij alle lijsten); scherm bekeken.
+- **Kwaliteitscheck:** 812 Pester-tests en PSScriptAnalyzer groen (het commandocontract is aangevuld met de drie helpers).
+- **Opstarttijd** (3×, mediaan, server / UI): koud 22,66 / 23,53 s, warm 22,40 / 23,37 s. Hoger dan 0.36.0 (19,84 s), maar
+  de vier nieuwe manifests kosten samen ~150 ms bij het laden (RDAP ~100 ms door 388 hosts); de rest lijkt de machine
+  van vandaag. Niet vergeleken met een meting van 0.36.3 op hetzelfde moment.
+- **Niet getest/geverifieerd:** de gebruiksvoorwaarden per blacklist (alleen Spamhaus en Barracuda zijn nagelezen);
+  de betekenis van Mailspike-codes 127.0.0.10–14; de foutcodetabel is met de hand samengesteld uit Microsoft Learn.
 
 ## Rapport-redesign (2026-12-20): af, niet gecommit, wacht op akkoord
 

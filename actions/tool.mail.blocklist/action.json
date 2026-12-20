@@ -1,0 +1,69 @@
+{
+  "id": "tool.mail.blocklist",
+  "name": "Blacklistcheck",
+  "description": "Controleert of het IPv4-adres van een mailserver op bekende spamlijsten (DNSBL) staat, met de reden als de lijst die geeft. Spamhaus en Barracuda kun je erbij zetten als je hun voorwaarden volgt.",
+  "product": "Toolbox",
+  "category": "Mail",
+  "risk": "read",
+  "kind": "tool",
+  "target": [
+    "network"
+  ],
+  "network": {
+    "destinations": [
+      "target",
+      "bl.spamcop.net",
+      "psbl.surriel.com",
+      "bl.mailspike.net",
+      "dnsbl-1.uceprotect.net",
+      "dnsbl.dronebl.org",
+      "bl.0spam.org",
+      "all.s5h.net",
+      "truncate.gbudb.net",
+      "bl.blocklist.de",
+      "zen.spamhaus.org",
+      "b.barracudacentral.org"
+    ]
+  },
+  "icon": "shield-ban",
+  "timeoutMinutes": 2,
+  "parameters": [
+    {
+      "name": "Target",
+      "type": "host",
+      "label": "IP-adres of hostnaam van de mailserver",
+      "required": true,
+      "placeholder": "203.0.113.25",
+      "help": "Bij een hostnaam worden de IPv4-adressen opgezocht (maximaal 4). IPv6 controleren de meeste lijsten niet. Het IP van je eigen verbinding vind je met Mijn publieke IP; de mailservers van een domein met MX lookup."
+    },
+    {
+      "name": "IncludeRestricted",
+      "type": "bool",
+      "label": "Ook Spamhaus en Barracuda",
+      "default": false,
+      "advanced": true,
+      "help": "Spamhaus is gratis voor kleinschalig, niet-commercieel gebruik en weigert vragen via publieke resolvers; Barracuda vraagt registratie van je DNS-server. Zet dit alleen aan als je hun voorwaarden volgt."
+    }
+  ],
+  "output": {
+    "type": "checks"
+  },
+  "references": [
+    {
+      "title": "RFC 5782: DNS Blacklists and Whitelists",
+      "url": "https://www.rfc-editor.org/rfc/rfc5782"
+    },
+    {
+      "title": "Spamhaus: foutcodes van de publieke mirrors (127.255.255.x)",
+      "url": "https://www.spamhaus.org/resource-hub/dnsbl/using-our-public-mirrors-check-your-return-codes-now/"
+    },
+    {
+      "title": "SpamCop Blocking List",
+      "url": "https://www.spamcop.net/bl.shtml"
+    },
+    {
+      "title": "UCEPROTECT: uitleg over de niveaus",
+      "url": "https://www.uceprotect.net/en/index.php"
+    }
+  ]
+}

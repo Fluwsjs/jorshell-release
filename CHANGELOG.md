@@ -3,6 +3,20 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.37.0
+
+- Toolbox: vijf nieuwe tools.
+  - **Mijn publieke IP**: met welk IPv4- en IPv6-adres deze computer op internet komt.
+  - **WHOIS / RDAP**: registrar, registratie- en verloopdatum, status, name servers en DNSSEC van een domein,
+    of van wie een IP-adres is. Werkt voor alle TLD's met RDAP, en via WHOIS voor .eu, .be, .de en .io.
+    Contactgegevens van de houder worden niet getoond.
+  - **Blacklistcheck**: staat het IP-adres van een mailserver op een spamlijst (negen gratis lijsten; Spamhaus en
+    Barracuda kun je erbij zetten als je hun voorwaarden volgt).
+  - **Foutcode-opzoeker**: legt Win32-, HRESULT- en NTSTATUS-codes uit, en ruim honderd veelvoorkomende codes van
+    aanmelden, Entra ID (AADSTS), Intune, Autopilot en Windows Update, met advies. Werkt offline.
+  - **Generators**: wachtwoord, GUID, hash, Base64 en URL coderen, en Unix-, FILETIME- en AD-tijd omzetten. Alles
+    gebeurt in je browser; er wordt niets bewaard.
+
 ## 0.36.3
 
 - Het assessmentrapport (HTML en PDF) heeft een nieuw ontwerp: een omslag met de kerncijfers, een overzichtelijke

@@ -56,3 +56,32 @@ test('toolbox: een tool kiezen, invullen, het resultaat zien en kopiëren voor e
   await toolbox.getByRole('button', { name: /^Bereikbaarheid (?!als favoriet)/ }).click();
   await expect(toolbox.locator('datalist option')).toHaveAttribute('value', 'Mail.Contoso.nl');
 });
+
+test('toolbox: de Generators werken in de browser, zonder run op de server', async ({ page }) => {
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/api/')) posts.push(request.url());
+  });
+  await signIn(page);
+  await page.getByRole('list', { name: 'Werkruimtes' }).getByRole('button', { name: 'Toolbox' }).click();
+  const toolbox = page.getByRole('region', { name: 'Toolbox' });
+  await expect(toolbox.getByRole('heading', { name: 'Hulpmiddelen' })).toBeVisible();
+  await toolbox.getByRole('button', { name: /^Generators (?!als favoriet)/ }).click();
+  await expect(toolbox.getByRole('heading', { name: 'Generators' })).toBeVisible();
+
+  const password = toolbox.getByRole('textbox', { name: 'Wachtwoord', exact: true });
+  await expect(password).toHaveValue(/^.{20}$/);
+  await toolbox.getByRole('spinbutton', { name: /Lengte/ }).fill('7');
+  await expect(toolbox.getByText('De lengte is 8 tot 128 tekens.')).toBeVisible();
+
+  await toolbox.getByRole('button', { name: 'Base64 decoderen' }).click();
+  await toolbox.getByRole('textbox', { name: 'Invoer' }).fill('eyJhbGciOiJIUzI1NiJ9');
+  await expect(toolbox.getByRole('textbox', { name: 'Uitvoer' })).toHaveValue('{"alg":"HS256"}');
+
+  await toolbox.getByRole('textbox', { name: 'Tijd', exact: true }).fill('133444736000000000');
+  await expect(toolbox.getByRole('textbox', { name: 'UTC (ISO 8601)' })).toHaveValue('2023-11-14T22:13:20.000Z');
+
+  await toolbox.getByRole('button', { name: 'Alle tools' }).click();
+  await expect(toolbox.getByRole('button', { name: /^Generators (?!als favoriet)/ })).toBeFocused();
+  expect(posts).toEqual([]);
+});

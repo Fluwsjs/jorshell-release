@@ -1,0 +1,31 @@
+{
+  "id": "tool.util.errorcode",
+  "name": "Foutcode-opzoeker",
+  "description": "Legt een foutcode uit in gewone taal: Win32 en HRESULT via Windows zelf, en de veelvoorkomende codes van aanmelden (NTSTATUS en gebeurtenis 4625), Entra ID (AADSTS), Intune, Autopilot en Windows Update met advies. Werkt offline.",
+  "product": "Toolbox",
+  "category": "Hulpmiddelen",
+  "risk": "read",
+  "kind": "tool",
+  "target": ["local"],
+  "icon": "bug",
+  "timeoutMinutes": 1,
+  "parameters": [
+    {
+      "name": "Code",
+      "type": "string",
+      "label": "Foutcode",
+      "required": true,
+      "placeholder": "0x80070005",
+      "help": "Hexadecimaal (0x80070005 of 80070005), decimaal (5, 1603, -2147024891) of een Entra-code (AADSTS50126)."
+    }
+  ],
+  "output": { "type": "checks" },
+  "references": [
+    { "title": "Microsoft: opbouw van HRESULT-, Win32- en NTSTATUS-codes [MS-ERREF]", "url": "https://learn.microsoft.com/openspecs/windows_protocols/ms-erref/1bc92ddf-b79e-413c-bbaa-99a5281a6c90" },
+    { "title": "Microsoft Entra: AADSTS-foutcodes", "url": "https://learn.microsoft.com/entra/identity-platform/reference-error-codes" },
+    { "title": "Intune: foutcodes bij appinstallatie", "url": "https://learn.microsoft.com/troubleshoot/mem/intune/app-management/app-install-error-codes" },
+    { "title": "Intune: fouten bij Windows-inschrijving", "url": "https://learn.microsoft.com/troubleshoot/mem/intune/device-enrollment/troubleshoot-windows-enrollment-errors" },
+    { "title": "Windows Update: foutcodes", "url": "https://learn.microsoft.com/windows/deployment/update/windows-update-error-reference" },
+    { "title": "Gebeurtenis 4625: status- en substatuscodes bij een mislukte aanmelding", "url": "https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625" }
+  ]
+}
