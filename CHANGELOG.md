@@ -3,6 +3,12 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.37.2
+
+- Het nieuwe JorShell-logo verschijnt nu ook op snelkoppelingen die een eerdere versie heeft gemaakt (Start-menu,
+  bureaublad en vastgezet op de taakbalk). Dat gebeurt bij de eerste start na deze update. Op de taakbalk kan Windows
+  het soms pas na opnieuw aanmelden tonen.
+
 ## 0.37.1
 
 - JorShell opent met een korte animatie: het logo en een groet, daarna schuift het logo naar zijn plek en bouwt het

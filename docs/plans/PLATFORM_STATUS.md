@@ -17,6 +17,15 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
+## Snelkoppelingsicoon (0.37.2, 2026-12-20): af, uitgebracht
+
+- De launcher (`install/JorShell.ps1`) zette het icoon alleen bij een start zonder `-Hidden`; de snelkoppeling start
+  altijd met `-Hidden`, dus het nieuwe logo kwam nooit aan. Nu: na het laadscherm wordt het icoon van de huidige versie
+  als `JorShell-<hash>.ico` naast de launcher gezet (nieuw pad, dus geen oude iconcache), krijgen alle JorShell-snelkoppelingen
+  dat icoon en wordt Verkenner gevraagd te verversen (SHChangeNotify). Kost ~0,2 s, na het tonen van het laadscherm.
+- **Getest:** `JorShell.Launcher.Tests.ps1` (3, met echte .lnk in TestDrive), update- en releasetests. **Niet getest:** een echte
+  installatie met een oud icoon (bewust niet op deze pc: dat zou de echte Start-menusnelkoppeling aanpassen).
+
 ## Openingsanimatie (0.37.1, 2026-12-20): af, uitgebracht
 
 - `components/Intro.tsx`: logo met groet (de groet van Start), het logo vliegt naar `[data-intro-logo]` in de zijbalk,

@@ -8,7 +8,8 @@
     app\current.txt. When that version stops to restart after an update (exit code 75), the new
     version starts with the same session, so the open browser tab carries on.
     Opened from an older shortcut (one with a console), it rewrites that shortcut and its copies
-    on the taskbar and desktop, and starts itself again without the console.
+    on the taskbar and desktop, and starts itself again without the console. Opened from the
+    windowless shortcut, it gives those shortcuts the icon of the current version when that changed.
 .PARAMETER Rollback
     Go back to the previous version (app\previous.txt) and start it.
 .PARAMETER NoBrowser
@@ -66,23 +67,70 @@ function Get-HiddenStart {
     }
 }
 
+function Sync-LauncherIcon {
+    # The icon of the current version, next to this launcher (app\<version> is removed after later
+    # updates), under a name with its hash: Windows caches an icon per file path, so a new logo
+    # in the same file would keep showing the old one. Older icon files are removed. Returns the path.
+    param([string]$InstallHome, [string]$Source)
+    if (-not $Source -or -not (Test-Path -LiteralPath $Source)) { return $null }
+    $hash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash.Substring(0, 8).ToLowerInvariant()
+    $icon = Join-Path $InstallHome "JorShell-$hash.ico"
+    if (-not (Test-Path -LiteralPath $icon)) {
+        Copy-Item -LiteralPath $Source -Destination $icon -Force
+    }
+    Get-ChildItem -LiteralPath $InstallHome -Filter 'JorShell*.ico' -File |
+        Where-Object FullName -NE $icon |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+    $icon
+}
+
+function Get-LauncherShortcut {
+    # The shortcuts that start this launcher: the one in the Start menu, and copies pinned to the
+    # taskbar or put on the desktop (they keep their own icon and start unless rewritten too).
+    param($Shell, [string]$StartMenuShortcut, [string[]]$CopyFolders, [string]$Launcher)
+    $copies = @(Get-ChildItem -LiteralPath $CopyFolders -Filter '*.lnk' -File -ErrorAction SilentlyContinue |
+            Where-Object { $Shell.CreateShortcut($_.FullName).Arguments.Contains($Launcher, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object FullName)
+    @(@(if (Test-Path -LiteralPath $StartMenuShortcut) { $StartMenuShortcut }) + $copies | Select-Object -Unique)
+}
+
+function Sync-ShortcutIcon {
+    # Gives every JorShell shortcut the icon of the current version; true when one changed.
+    param($Shell, [string[]]$Path, [string]$Icon)
+    $changed = $false
+    foreach ($item in $Path) {
+        $shortcut = $Shell.CreateShortcut($item)
+        if ($shortcut.IconLocation -ne "$Icon,0") {
+            $shortcut.IconLocation = "$Icon,0"
+            $shortcut.Save()
+            $changed = $true
+        }
+    }
+    $changed
+}
+
+function Send-IconRefresh {
+    # Asks Explorer to read the icons again (SHCNE_ASSOCCHANGED), so a new logo shows without signing out.
+    if (-not ('JorShell.ShellNotify' -as [type])) {
+        Add-Type -Namespace JorShell -Name ShellNotify -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);'
+    }
+    [JorShell.ShellNotify]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+}
+
+function Get-CurrentIconSource {
+    $version = Get-VersionFromFile $currentFile
+    if ($version) { Join-Path $appPath $version 'install' 'JorShell.ico' } else { $null }
+}
+
 function Install-StartMenuShortcut {
     param(
         # Also put one on the desktop: only when installing, so a removed one does not come back.
         [switch]$Desktop
     )
-    # The icon lives next to this launcher: app\<version> is removed after later updates.
-    $version = Get-VersionFromFile $currentFile
-    $icon = Join-Path $installHome 'JorShell.ico'
-    if ($version -and (Test-Path -LiteralPath (Join-Path $appPath $version 'install' 'JorShell.ico'))) {
-        Copy-Item -LiteralPath (Join-Path $appPath $version 'install' 'JorShell.ico') -Destination $icon -Force
-    }
+    $icon = Sync-LauncherIcon -InstallHome $installHome -Source (Get-CurrentIconSource)
     $start = Get-HiddenStart
     $wsh = New-Object -ComObject WScript.Shell
-    # Copies pinned to the taskbar or put on the desktop keep their old console start unless rewritten too.
-    $copies = @(Get-ChildItem -LiteralPath $shortcutCopyFolders -Filter '*.lnk' -File -ErrorAction SilentlyContinue |
-            Where-Object { $wsh.CreateShortcut($_.FullName).Arguments.Contains($PSCommandPath, [StringComparison]::OrdinalIgnoreCase) } |
-            ForEach-Object FullName)
+    $copies = Get-LauncherShortcut -Shell $wsh -StartMenuShortcut $shortcutPath -CopyFolders $shortcutCopyFolders -Launcher $PSCommandPath
     $paths = @($shortcutPath) + $copies + @(if ($Desktop) { Join-Path $desktopFolder 'JorShell.lnk' }) | Select-Object -Unique
     foreach ($path in $paths) {
         $shortcut = $wsh.CreateShortcut($path)
@@ -91,11 +139,12 @@ function Install-StartMenuShortcut {
         $shortcut.WindowStyle = 7
         $shortcut.WorkingDirectory = $installHome
         $shortcut.Description = 'JorShell: beheer van Microsoft 365-tenants'
-        if (Test-Path -LiteralPath $icon) {
+        if ($icon) {
             $shortcut.IconLocation = "$icon,0"
         }
         $shortcut.Save()
     }
+    if ($icon) { Send-IconRefresh }
 }
 
 # The message of a failed start, from the error output of Start-JorShell.ps1.
@@ -169,6 +218,19 @@ if ($Hidden) {
         catch {
             Write-Verbose "Geen laadscherm: $($_.Exception.Message)" # JorShell starts without it
         }
+    }
+    # Started from the windowless shortcut: after an update with a new logo, give the shortcuts that
+    # logo. After the loading screen shows, so this check (about 0.2 s) never keeps the screen empty.
+    try {
+        $icon = Sync-LauncherIcon -InstallHome $installHome -Source (Get-CurrentIconSource)
+        if ($icon) {
+            $wsh = New-Object -ComObject WScript.Shell
+            $shortcuts = Get-LauncherShortcut -Shell $wsh -StartMenuShortcut $shortcutPath -CopyFolders $shortcutCopyFolders -Launcher $PSCommandPath
+            if (Sync-ShortcutIcon -Shell $wsh -Path $shortcuts -Icon $icon) { Send-IconRefresh }
+        }
+    }
+    catch {
+        Write-Verbose "Icoon van de snelkoppeling niet bijgewerkt: $($_.Exception.Message)" # JorShell starts anyway
     }
 }
 try {
