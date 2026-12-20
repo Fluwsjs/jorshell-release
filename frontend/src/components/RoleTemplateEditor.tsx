@@ -315,7 +315,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
               type="button"
               onClick={save}
               disabled={!dirty || saving || problems.length > 0}
-              title={problems.length > 0 ? 'Los eerst de problemen op' : undefined}
+              data-tip={problems.length > 0 ? 'Los eerst de problemen op' : undefined}
               className={buttonClass.primary}
             >
               {saving ? (

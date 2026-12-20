@@ -27,6 +27,7 @@ import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { TenantForm } from './TenantForm';
 import { badgeClass, Banner, buttonClass, CopyButton, Dialog, PageHeader, toneClass } from './ui';
+import { copyText, toast } from '../lib/toast';
 
 interface Props {
   tenants: Tenant[];
@@ -109,11 +110,11 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
                         aria-label={testingId === tenant.id ? 'Wordt getest' : 'Aanmelden loopt'}
                       />
                     ) : isSignedIn(tenant, signIn) ? (
-                      <span title={`Aangemeld als ${tenant.session?.account ?? ''}`}>
+                      <span data-tip={`Aangemeld als ${tenant.session?.account ?? ''}`}>
                         <UserRound className="size-3.5 text-risk-read" aria-label="Aangemeld" />
                       </span>
                     ) : (
-                      <span title={`Laatste test: ${tenant.connection.overall}`}>
+                      <span data-tip={`Laatste test: ${tenant.connection.overall}`}>
                         <StatusDot status={tenant.connection.overall} />
                       </span>
                     )}
@@ -296,7 +297,7 @@ function TenantDetail({
               onClick={() => setRemoving(true)}
               disabled={testing || signingIn}
               aria-label={`${tenant.displayName} verwijderen`}
-              title="Tenantprofiel verwijderen"
+              data-tip="Tenantprofiel verwijderen"
               className={cx(buttonClass.secondary, 'px-2! enabled:hover:border-risk-destructive/60 enabled:hover:text-risk-destructive')}
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
@@ -352,7 +353,7 @@ function TenantDetail({
                 type="button"
                 onClick={() => void startTest()}
                 disabled={testing || otherTestRunning || cannotTest !== null}
-                title={cannotTest ?? undefined}
+                data-tip={cannotTest ?? undefined}
                 className={buttonClass.primary}
               >
                 {testing ? (
@@ -393,7 +394,10 @@ function TenantDetail({
                     <span className="text-body font-semibold text-fg">{SERVICE_LABEL[service]}</span>
                     <StatusPill status={check.status} />
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed wrap-anywhere text-muted">{check.message}</p>
+                  {/* The pill already says it; the message only adds something once there is a result. */}
+                  {!/^nog niet getest\.?$/i.test(check.message.trim()) && (
+                    <p className="mt-2 text-xs leading-relaxed wrap-anywhere text-muted">{check.message}</p>
+                  )}
                 </div>
               );
             })}
@@ -570,7 +574,7 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
                 type="button"
                 onClick={() => control.signIn(tenant.id, services)}
                 disabled={busy || control.signingInId !== null}
-                title="Opnieuw aanmelden, bijvoorbeeld na het activeren van een rol in PIM"
+                data-tip="Opnieuw aanmelden, bijvoorbeeld na het activeren van een rol in PIM"
                 className={buttonClass.secondary}
               >
                 <LogIn className="size-3.5" aria-hidden="true" />
@@ -622,7 +626,7 @@ function SignInCard({ tenant, control, busy }: { tenant: Tenant; control: SignIn
               type="button"
               onClick={() => control.signIn(tenant.id, services)}
               disabled={busy || otherSignIn}
-              title={otherSignIn ? 'Er loopt al een aanmelding voor een andere tenant.' : undefined}
+              data-tip={otherSignIn ? 'Er loopt al een aanmelding voor een andere tenant.' : undefined}
               className={buttonClass.primary}
             >
               <LogIn className="size-3.5" aria-hidden="true" />
@@ -706,13 +710,14 @@ function CopyLine({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-well px-3 py-2">
-      <code className="min-w-0 flex-1 truncate font-mono text-xs text-accent" title={text}>
+      <code className="min-w-0 flex-1 truncate font-mono text-xs text-accent" data-tip={text}>
         {text} -WhatIf
       </code>
       <button
         type="button"
         onClick={() => {
-          void navigator.clipboard.writeText(`${text} -WhatIf`).then(() => {
+          void copyText(`${text} -WhatIf`, 'Opdracht gekopieerd').then((ok) => {
+            if (!ok) return;
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
           });
@@ -740,6 +745,7 @@ function RemoveDialog({ tenant, onClose, onRemoved }: { tenant: Tenant; onClose:
     setError(null);
     try {
       await api.removeTenant(tenant.id, typed.trim());
+      toast(`Tenant ${tenant.displayName} verwijderd`);
       onRemoved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Verwijderen mislukt.');

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, History, Plus, Settings2 } from 'lucide-react';
 import { api } from '../api';
-import type { AssessmentSummary, ParameterValue, RunRecord, Tenant } from '../types';
+import type { AssessmentSummary, ParameterValue, RunRecord, Tenant, View } from '../types';
 import { SERVICE_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, type SignInControl } from '../lib/useSignIn';
-import { cx, safeColor } from '../lib/util';
+import { cx } from '../lib/util';
 import { StatusDot } from './Badges';
 import { TenantMark } from './ui';
 import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, buttonClass, scoreTone } from './ui';
@@ -17,6 +17,8 @@ interface Props {
   activeId: string;
   signIn: SignInControl;
   onOpen: (tenantId: string) => void;
+  /** Makes the tenant active and opens one of its screens: the quick actions on a card. */
+  onOpenView: (tenantId: string, view: View) => void;
   onManage: () => void;
   onOpenUser: (tenantId: string, upn: string) => void;
   onOpenAction: (tenantId: string, actionId: string, values: Record<string, ParameterValue>) => void;
@@ -25,7 +27,7 @@ interface Props {
 type TenantFacts = { assessment: AssessmentSummary | null; lastRun: RunRecord | null; error: string | null };
 
 /** All customer tenants at a glance: connection, last assessment and last activity. */
-export function Portfolio({ tenants, activeId, signIn, onOpen, onManage, onOpenUser, onOpenAction }: Props) {
+export function Portfolio({ tenants, activeId, signIn, onOpen, onOpenView, onManage, onOpenUser, onOpenAction }: Props) {
   const [facts, setFacts] = useState<Record<string, TenantFacts>>({});
   // One request per tenant: the morning check reads the same runs.
   const [runsByTenant, setRunsByTenant] = useState<Record<string, RunRecord[] | undefined>>({});
@@ -85,23 +87,19 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage, onOpenU
             const tone = scoreTone(score);
             const signedIn = tenant.authMode === 'delegated' && isSignedIn(tenant, signIn) && tenant.session;
             return (
-              <li key={tenant.id}>
+              // The card opens the tenant; the bar at the bottom goes straight to one of its screens.
+              <li
+                key={tenant.id}
+                className={cx(
+                  'surface group flex flex-col overflow-hidden rounded-2xl transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0',
+                  tenant.id === activeId && 'ring-1 ring-accent/40',
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => onOpen(tenant.id)}
-                  className={cx(
-                    'surface group relative flex h-full w-full flex-col overflow-hidden rounded-2xl text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0',
-                    tenant.id === activeId && 'ring-1 ring-accent/40',
-                  )}
+                  className="relative flex w-full flex-1 flex-col text-left focus-visible:-outline-offset-2"
                 >
-                  {/* The tenant's own color as light falling in from the top. */}
-                  <span
-                    className="pointer-events-none absolute inset-x-0 top-0 h-24 opacity-60"
-                    style={{
-                      backgroundImage: `radial-gradient(80% 100% at 0% 0%, color-mix(in srgb, ${safeColor(tenant.accentColor)} 22%, transparent), transparent 70%)`,
-                    }}
-                    aria-hidden="true"
-                  />
                   <div className="relative flex items-start gap-3 px-5 pt-4">
                     <TenantMark color={tenant.accentColor} className="size-9" />
                     <div className="min-w-0 flex-1">
@@ -148,7 +146,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage, onOpenU
                   <div className="flex flex-1 flex-col gap-2 px-5 py-3 text-xs">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-3">
                       {servicesFor(tenant).map((service) => (
-                        <span key={service} className="flex items-center gap-1.5" title={serviceStatus(tenant, service).label}>
+                        <span key={service} className="flex items-center gap-1.5" data-tip={serviceStatus(tenant, service).label}>
                           <StatusDot status={serviceStatus(tenant, service).status} />
                           {SERVICE_LABEL[service]}
                         </span>
@@ -176,10 +174,33 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onManage, onOpenU
                       ) : (
                         <Skeleton className="h-2.5 w-40" />
                       )}
-                      <ArrowRight className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
+                      <ArrowRight
+                        className="size-3.5 shrink-0 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
                     </div>
                   </div>
                 </button>
+                <div className="flex items-center gap-1 border-t border-line-subtle px-3 py-1.5">
+                  {(
+                    [
+                      { label: 'Assessments', icon: ClipboardCheck, view: { kind: 'assessments' } },
+                      { label: 'Run-historie', icon: History, view: { kind: 'history' } },
+                      { label: 'Beheer', icon: Settings2, view: { kind: 'tenants' } },
+                    ] as const
+                  ).map((quick) => (
+                    <button
+                      key={quick.label}
+                      type="button"
+                      onClick={() => onOpenView(tenant.id, quick.view)}
+                      aria-label={`${quick.label} van ${tenant.displayName}`}
+                      className={cx(buttonClass.ghost, 'h-7 px-2')}
+                    >
+                      <quick.icon className="size-3.5" aria-hidden="true" />
+                      {quick.label}
+                    </button>
+                  ))}
+                </div>
               </li>
             );
           })}

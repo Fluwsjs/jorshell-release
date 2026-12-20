@@ -52,7 +52,7 @@ export function TopBar({
       <div className="flex min-w-0 items-center gap-2">
         {!tenant && (
           <>
-            <div className="flex h-9 shrink-0 items-center gap-2.5 px-1.5" title={`JorShell ${session.version}`}>
+            <div className="flex h-9 shrink-0 items-center gap-2.5 px-1.5" data-tip={`JorShell ${session.version}`}>
               <Logo className="size-7" data-intro-logo />
               <span className="hidden md:inline">
                 <Wordmark />
@@ -65,7 +65,7 @@ export function TopBar({
         {tenant ? (
           <TenantSwitcher tenants={tenants} active={tenant} signIn={signIn} onSelect={onSelectTenant} onManage={onManageTenants} />
         ) : (
-          <span className="text-body text-muted">Nog geen tenant</span>
+          <span className="text-dense text-muted">Nog geen tenant</span>
         )}
       </div>
 
@@ -76,8 +76,8 @@ export function TopBar({
             onClick={onOpenSearch}
             aria-label="Zoek acties, gebruikers en groepen (Ctrl+K)"
             aria-keyshortcuts="Control+K"
-            title="Zoeken (Ctrl+K)"
-            className="flex h-9 w-full min-w-9 items-center gap-2.5 rounded-xl border border-line bg-well/50 px-3 text-body text-subtle shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] transition duration-150 hover:border-line-strong hover:text-muted"
+            data-tip="Zoeken (Ctrl+K)"
+            className="flex h-9 w-full min-w-9 items-center gap-2.5 rounded-xl border border-line bg-well/50 px-3 text-dense text-subtle shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)] transition duration-150 hover:border-line-strong hover:text-muted"
           >
             <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="hidden flex-1 truncate text-left sm:block">Zoek acties, gebruikers, groepen, schermen…</span>
@@ -144,7 +144,7 @@ function UserMenu({ session }: { session: SessionInfo }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={`Account en instellingen (${name})`}
-        title={`Je werkt als ${session.user} op ${session.computer}`}
+        data-tip={`Je werkt als ${session.user} op ${session.computer}`}
         className="flex h-9 items-center gap-1 rounded-lg pr-1.5 pl-1 transition hover:bg-raised"
       >
         <Avatar name={name} className="size-7" />
@@ -155,7 +155,7 @@ function UserMenu({ session }: { session: SessionInfo }) {
           <div className="flex items-center gap-3 px-2.5 py-2">
             <Avatar name={name} className="size-9 text-xs" />
             <div className="min-w-0">
-              <p className="truncate text-body font-semibold text-fg">{name}</p>
+              <p className="truncate text-dense font-semibold text-fg">{name}</p>
               <p className="truncate text-xs text-muted">{session.computer}</p>
             </div>
           </div>

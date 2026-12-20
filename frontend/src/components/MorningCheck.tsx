@@ -33,8 +33,9 @@ import {
   type ReportTenant,
   type SignalTone,
 } from '../lib/morningcheck';
-import { Banner, TenantMark, buttonClass } from './ui';
+import { TenantMark, buttonClass } from './ui';
 import { EmptyState } from './EmptyState';
+import { copyText } from '../lib/toast';
 
 interface Props {
   tenants: Tenant[];
@@ -114,7 +115,6 @@ function itemText(check: string, item: MorningItem): string {
 export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpenAction }: Props) {
   const [state, setState] = useState<Partial<Record<string, TenantCheck>>>({});
   const [open, setOpen] = useState<string | null>(null);
-  const [copyState, setCopyState] = useState<{ ok: boolean; text: string } | null>(null);
   const queue = useRef<AbortController | null>(null);
   const followers = useRef(new AbortController());
 
@@ -256,10 +256,7 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
         }),
       };
     });
-    navigator.clipboard
-      .writeText(reportText(input, new Date()))
-      .then(() => setCopyState({ ok: true, text: 'Rapport gekopieerd.' }))
-      .catch((error: unknown) => setCopyState({ ok: false, text: `Kopiëren lukte niet: ${message(error)}` }));
+    void copyText(reportText(input, new Date()), 'Rapport gekopieerd');
   };
 
   const checked = tenants.filter((tenant) => state[tenant.id]?.status === 'done').length;
@@ -291,11 +288,6 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
       <p aria-live="polite" className="px-5 pb-2 text-meta text-muted">
         {busy ? `${checked} van ${tenants.length} tenants gecontroleerd` : checked > 0 ? 'Ochtendcheck klaar' : ''}
       </p>
-      {copyState && (
-        <div className="px-5 pb-3">
-          {copyState.ok ? <p className="text-meta text-risk-read">{copyState.text}</p> : <Banner tone="danger">{copyState.text}</Banner>}
-        </div>
-      )}
       {!everRan ? (
         <EmptyState compact icon={Sunrise} title="Nog geen ochtendcheck">
           Controleert per tenant doorsturen naar buiten, risicovolle gebruikers, wat binnenkort verloopt, niet-compliant apparaten en

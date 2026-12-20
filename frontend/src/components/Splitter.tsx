@@ -31,7 +31,7 @@ export function Splitter({ orientation, label, onDragStart, onDrag, onDoubleClic
       aria-valuenow={Math.round(value.now)}
       aria-valuemin={value.min}
       aria-valuemax={Math.round(value.max)}
-      title={onDoubleClick ? `${label} (pijltjes; dubbelklik of Enter om in te klappen)` : `${label} (pijltjes)`}
+      data-tip={onDoubleClick ? `${label} (pijltjes; dubbelklik of Enter om in te klappen)` : `${label} (pijltjes)`}
       onKeyDown={(event) => {
         const back = vertical ? 'ArrowLeft' : 'ArrowUp';
         const forward = vertical ? 'ArrowRight' : 'ArrowDown';

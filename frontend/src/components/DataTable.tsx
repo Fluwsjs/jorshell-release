@@ -144,7 +144,7 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                 return (
                   <td
                     key={column}
-                    title={text.length > 60 ? text : undefined}
+                    data-tip={text.length > 60 ? text : undefined}
                     className={cx(
                       tableClass.td,
                       'max-w-[28rem] truncate whitespace-nowrap text-fg-2',
@@ -169,7 +169,7 @@ export function DataTable({ columns, rows, filter, maxRows = 1000, onOpenUser }:
                       <button
                         type="button"
                         onClick={() => onOpenUser(value)}
-                        title="Openen in Gebruiker 360°"
+                        data-tip="Openen in Gebruiker 360°"
                         className="text-left underline decoration-line-strong underline-offset-2 transition hover:text-accent hover:decoration-accent"
                       >
                         {text}

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Building2,
   ClipboardCheck,
@@ -50,8 +50,6 @@ function sameView(a: View, b: View): boolean {
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
-type Tip = { label: string; top: number; left: number };
-
 export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount, version }: Props) {
   const [savedCollapsed, setSavedCollapsed] = useLocalStorage('jorshell.sidebarCollapsed', false, isBoolean);
   // On narrow windows the sidebar starts collapsed to give the work area room; expanding there is not remembered.
@@ -59,28 +57,8 @@ export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount,
   const [expandedWhileNarrow, setExpandedWhileNarrow] = useState(false);
   const collapsed = narrow ? !expandedWhileNarrow : savedCollapsed;
   const toggleCollapsed = () => {
-    setTip(null);
     if (narrow) setExpandedWhileNarrow((value) => !value);
     else setSavedCollapsed((value) => !value);
-  };
-
-  // Collapsed, every icon gets a tooltip on hover and on keyboard focus. It is fixed to the
-  // window because the scrolling list would clip anything that sticks out of the sidebar.
-  const [tip, setTip] = useState<Tip | null>(null);
-  const tipProps = (label: string) => {
-    const show = (event: SyntheticEvent<HTMLElement>) => {
-      if (!collapsed) return;
-      const rect = event.currentTarget.getBoundingClientRect();
-      setTip({ label, top: rect.top + rect.height / 2, left: rect.right + 8 });
-    };
-    const hide = () => setTip(null);
-    return {
-      onMouseEnter: show,
-      onFocus: show,
-      onMouseLeave: hide,
-      onBlur: hide,
-      onKeyDown: (event: KeyboardEvent) => event.key === 'Escape' && hide(),
-    };
   };
 
   const item = (target: View, label: string, Icon: LucideIcon, count?: number) => {
@@ -92,25 +70,25 @@ export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount,
           aria-current={active ? 'page' : undefined}
           aria-label={collapsed ? label : undefined}
           onClick={() => onChange(target)}
-          {...tipProps(label)}
+          // Collapsed, the label is a tooltip on the right (components/Tooltip.tsx).
+          data-tip={collapsed ? label : undefined}
+          data-tip-side="right"
           className={cx(
-            'group relative flex h-9 w-full items-center gap-2.5 rounded-lg text-body transition-colors duration-150',
+            'group relative flex h-9 w-full items-center gap-2.5 rounded-lg text-dense transition-colors duration-150',
             collapsed ? 'justify-center px-0' : 'pr-2 pl-1.5',
             // The marker sits on the edge of the sidebar (the list has 12 px padding).
             active
               ? cx(
-                  'nav-active bg-linear-to-r from-accent/18 to-accent/4 font-medium text-fg ring-1 ring-accent/20 ring-inset before:absolute before:inset-y-2 before:w-[3px] before:rounded-r-full before:bg-accent before:shadow-[0_0_12px_2px_var(--color-accent)]',
+                  'nav-active bg-accent/10 font-medium text-fg before:absolute before:inset-y-2 before:w-[3px] before:rounded-r-full before:bg-accent',
                   'before:-left-3',
                 )
-              : 'text-fg-3 hover:bg-white/[0.035] hover:text-fg',
+              : 'text-fg-3 hover:bg-raised hover:text-fg',
           )}
         >
           <span
             className={cx(
-              'grid size-6.5 shrink-0 place-items-center rounded-md transition duration-150',
-              active
-                ? 'bg-linear-to-b from-accent to-accent-solid text-on-accent shadow-(--shadow-accent)'
-                : 'text-subtle group-hover:bg-raised group-hover:text-fg-2',
+              'grid size-6.5 shrink-0 place-items-center rounded-md transition-colors duration-150',
+              active ? 'text-accent' : 'text-subtle group-hover:text-fg-2',
             )}
           >
             <Icon className="size-4" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
@@ -158,22 +136,17 @@ export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount,
   return (
     <aside
       className={cx(
-        'relative flex shrink-0 flex-col border-r border-line bg-linear-to-b from-panel to-well transition-[width] duration-150 motion-reduce:transition-none',
+        'relative flex shrink-0 flex-col border-r border-line bg-panel transition-[width] duration-150 motion-reduce:transition-none',
         collapsed ? 'w-17' : 'w-60',
       )}
     >
-      {/* The brand: light falls from the logo onto the navigation. */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(120%_100%_at_0%_0%,var(--glow),transparent_70%)]"
-        aria-hidden="true"
-      />
       <div className={cx('relative flex h-14 shrink-0 items-center', collapsed ? 'justify-center px-2' : 'px-3')}>
         <button
           type="button"
           onClick={onHome}
           aria-label="JorShell, naar Start"
-          title={`JorShell ${version}`}
-          className="flex h-10 min-w-0 items-center gap-3 rounded-xl px-1.5 transition hover:bg-white/[0.035]"
+          data-tip={`JorShell ${version}`}
+          className="flex h-10 min-w-0 items-center gap-3 rounded-xl px-1.5 transition hover:bg-raised"
         >
           {/* data-intro-logo: where the logo of the opening lands (components/Intro.tsx). */}
           <Logo className="size-8" data-intro-logo />
@@ -186,7 +159,7 @@ export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount,
         </button>
       </div>
       <nav aria-label="Navigatie" className="relative flex min-h-0 flex-1 flex-col">
-        <div className="scroll-fade flex-1 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4" onScroll={() => setTip(null)}>
+        <div className="scroll-fade flex-1 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-4">
           {section(
             'Overzicht',
             <>
@@ -245,23 +218,13 @@ export function Sidebar({ view, onChange, onHome, counts, isHybrid, tenantCount,
             type="button"
             onClick={toggleCollapsed}
             aria-label={toggleLabel}
-            {...tipProps(toggleLabel)}
-            title={collapsed ? undefined : toggleLabel}
+            data-tip={toggleLabel}
+            data-tip-side={collapsed ? 'right' : 'top'}
             className={buttonClass.icon}
           >
             {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
           </button>
         </div>
-
-        {collapsed && tip && (
-          <span
-            role="tooltip"
-            className="reveal pointer-events-none fixed z-50 -translate-y-1/2 rounded-md border border-line bg-raised-2 px-2 py-1 text-xs whitespace-nowrap text-fg shadow-(--shadow-pop)"
-            style={{ top: tip.top, left: tip.left }}
-          >
-            {tip.label}
-          </span>
-        )}
       </nav>
     </aside>
   );

@@ -95,7 +95,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
     icon: OctagonX,
     label: 'gestopt',
     dot: 'border-risk-change/50 bg-[color-mix(in_srgb,var(--color-risk-change)_16%,var(--color-panel))] text-risk-change',
-    bar: 'bg-risk-change',
+    bar: 'bg-risk-change-fill',
     chip: 'bg-risk-change/12 text-risk-change',
     word: 'gestopt',
   },
@@ -223,7 +223,7 @@ export function RunHeader({ run, tenant, steps }: { run: RunView; tenant: Tenant
             <span aria-hidden="true" className="@max-3xl:hidden">
               ·
             </span>
-            <span className="truncate tabular-nums" title={`Gestart om ${formatTime(record.startedAt)}`}>
+            <span className="truncate tabular-nums" data-tip={`Gestart om ${formatTime(record.startedAt)}`}>
               {state}
             </span>
           </div>
@@ -296,7 +296,7 @@ export function StepList({ steps, record }: { steps: StepView[]; record: RunReco
               <div className={cx('min-w-0', quiet ? 'flex items-baseline gap-2 pt-1' : 'pt-0.5')}>
                 <span
                   className={cx(
-                    'text-body',
+                    'text-dense',
                     quiet ? 'shrink-0 text-muted' : 'font-medium text-fg',
                     step.status === 'NotRun' && 'text-subtle line-through decoration-line-strong',
                   )}
@@ -311,7 +311,7 @@ export function StepList({ steps, record }: { steps: StepView[]; record: RunReco
                       quiet ? 'truncate text-subtle' : 'mt-0.5 leading-relaxed text-fg-3',
                       step.status === 'Failed' && 'text-risk-destructive',
                     )}
-                    title={quiet ? step.detail : undefined}
+                    data-tip={quiet ? step.detail : undefined}
                   >
                     {step.detail}
                   </p>

@@ -406,11 +406,11 @@ export function DirectoryPicker({
         className="flex h-9 min-w-0 items-center gap-2 rounded-md border border-line bg-canvas pr-1 pl-2.5"
       >
         <Icon className="size-4 shrink-0 text-subtle" aria-hidden="true" />
-        <span className="max-w-[65%] shrink-0 truncate text-sm text-fg" title={current.displayName}>
+        <span className="max-w-[65%] shrink-0 truncate text-sm text-fg" data-tip={current.displayName}>
           {current.displayName}
         </span>
         {current.secondary && (
-          <span className="min-w-0 truncate font-mono text-meta text-subtle" title={current.secondary}>
+          <span className="min-w-0 truncate font-mono text-meta text-subtle" data-tip={current.secondary}>
             {current.secondary}
           </span>
         )}
@@ -424,7 +424,7 @@ export function DirectoryPicker({
             onChange('');
           }}
           aria-label={`${current.displayName} wissen en opnieuw zoeken`}
-          title="Wissen en opnieuw zoeken"
+          data-tip="Wissen en opnieuw zoeken"
           className="ml-auto grid size-7 shrink-0 place-items-center rounded-sm text-muted transition hover:bg-raised-2 hover:text-fg"
         >
           <X className="size-4" aria-hidden="true" />

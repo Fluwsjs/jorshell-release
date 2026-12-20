@@ -200,7 +200,7 @@ export function ResultPanel({
         <div className="flex-1" />
 
         {exportError && (
-          <span role="alert" className="mr-2 max-w-72 truncate text-xs text-risk-destructive" title={exportError}>
+          <span role="alert" className="mr-2 max-w-72 truncate text-xs text-risk-destructive" data-tip={exportError}>
             {exportError}
           </span>
         )}
@@ -255,7 +255,7 @@ export function ResultPanel({
             type="button"
             disabled={!canExport || exporting !== null}
             onClick={() => exportAs(format)}
-            title={canExport ? `Alle rijen en kolommen exporteren als ${label}` : 'Exporteren kan na een geslaagde run'}
+            data-tip={canExport ? `Alle rijen en kolommen exporteren als ${label}` : 'Exporteren kan na een geslaagde run'}
             className="flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50"
           >
             {exporting === format ? (
@@ -321,7 +321,7 @@ function TabButton({
       type="button"
       role="tab"
       aria-selected={active}
-      title={label}
+      data-tip={label}
       onClick={onClick}
       className={cx(
         'relative flex h-10 items-center gap-1.5 px-2.5 text-body transition',
@@ -717,7 +717,7 @@ function ChangesView({ run, changes }: { run: RunView; changes: { seq: number; t
                         status={change.status}
                         className={change.status === 'planned' ? undefined : 'pop'}
                       />
-                      <span className="text-right text-meta text-subtle tabular-nums" title={formatTime(timestamp)}>
+                      <span className="text-right text-meta text-subtle tabular-nums" data-tip={formatTime(timestamp)}>
                         {sinceStart(timestamp, record.startedAt)}
                       </span>
                     </li>

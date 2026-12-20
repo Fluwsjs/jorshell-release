@@ -95,11 +95,18 @@ export function Intro({ ready, user, setHold, setPlaying }: Props) {
     const dy = target.top + target.height / 2 - (from.top + from.height / 2);
     const scale = target.width / from.width;
     const flight = logo.current.animate(
-      [{ transform: 'none', filter: 'drop-shadow(0 0 28px var(--glow))' }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, filter: 'none' }],
+      [
+        { transform: 'none', filter: 'drop-shadow(0 0 28px var(--glow))' },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, filter: 'none' },
+      ],
       { duration: FLY_MS, easing: FLY_EASE, fill: 'forwards' },
     );
     backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLY_MS, easing: 'ease-in', fill: 'forwards' });
-    text.current?.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(4px)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+    text.current?.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(4px)' }], {
+      duration: 220,
+      easing: 'ease-out',
+      fill: 'forwards',
+    });
     flight.onfinish = () => setLanded(true);
     // Only a flight cut short (skipped) is undone; a landed logo keeps its end position during build.
     return () => {
@@ -119,7 +126,7 @@ export function Intro({ ready, user, setHold, setPlaying }: Props) {
     <div
       className="fixed inset-0 z-100 cursor-pointer data-[phase=build]:pointer-events-none"
       data-phase={phase}
-      title="Klik om over te slaan"
+      data-tip="Klik om over te slaan"
     >
       <div
         ref={backdrop}

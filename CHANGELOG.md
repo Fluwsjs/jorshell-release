@@ -3,6 +3,20 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.38.0
+
+- Een rustiger, zakelijker uiterlijk: geen gloed en kleurverlopen meer, iconen zonder vakjes in kaartkoppen, en geen
+  dubbele informatie (zoals twee keer "Niet aangemeld" of "Niet in orde") op Start. Lopende tekst is iets groter;
+  tabellen en lijsten blijven compact. In het lichte thema is oranje (aandacht) in balken en meters nu echt oranje.
+- Start: klik op Niet in orde, Aandacht, In orde of een categorie om de belangrijkste bevindingen daaronder te filteren;
+  nog een keer klikken haalt het filter weg. Een klik ergens op een rij opent de bevinding. Met meer assessments zie je
+  het scoreverloop van de laatste twaalf, met datum en score per punt.
+- Assessments: de categorietegels filteren de bevindingen.
+- Meldingen rechtsonder bij kopiëren, opslaan en verwijderen. Lukt kopiëren niet, dan zegt de melding dat ook.
+- Tooltips verschijnen sneller, ook als je met Tab door het scherm gaat.
+- Alle tenants: elke kaart heeft knoppen naar Assessments, Run-historie en Beheer van die tenant.
+- Lege schermen bieden de volgende stap aan, zoals Nieuw assessment, Nieuw pakket of Onboarding starten.
+
 ## 0.37.3
 
 - Assessments: je kunt een assessment nu zelf verwijderen (knop Verwijderen, met bevestiging). De rapporten en de

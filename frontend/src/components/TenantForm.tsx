@@ -8,6 +8,7 @@ import { TenantChip } from './Badges';
 import { inputClass } from './ParameterField';
 import { TenantDiscovery } from './TenantDiscovery';
 import { Banner, buttonClass } from './ui';
+import { toast } from '../lib/toast';
 
 const SWATCHES = [
   '#3B82F6',
@@ -236,6 +237,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
       // The server hands the sign-in to the new profile when the tenant ID matches; otherwise it can go.
       if (discovery.current.active && discovery.current.tenantId !== saved.tenantId) api.cancelDiscovery().catch(() => undefined);
       discovery.current = { active: false, tenantId: null };
+      toast(isNew ? `Tenant ${saved.displayName} toegevoegd` : `Wijzigingen in ${saved.displayName} opgeslagen`);
       onSaved(saved);
     } catch (error) {
       if (error instanceof ApiError) {

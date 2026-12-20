@@ -324,7 +324,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                           {/* JorShell's own records (sign-in, export) have no duration worth showing. */}
                           {!entry.durationMs ? '–' : formatDuration(entry.durationMs)}
                         </td>
-                        <td className="border-b border-line-subtle px-3 py-1.5 text-muted" title={`${entry.user} op ${entry.computer}`}>
+                        <td className="border-b border-line-subtle px-3 py-1.5 text-muted" data-tip={`${entry.user} op ${entry.computer}`}>
                           <span className="block max-w-36 truncate">{personName(entry.user)}</span>
                         </td>
                         <td className="max-w-96 border-b border-line-subtle px-3 py-1.5 text-fg-3">

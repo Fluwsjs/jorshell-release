@@ -7,6 +7,7 @@ import { EmptyState } from './EmptyState';
 import { inputClass } from './ParameterField';
 import { ErrorState, ListSkeleton } from './Table';
 import { Banner, buttonClass, Card, PageContainer, PageHeader } from './ui';
+import { toast } from '../lib/toast';
 
 interface Props {
   tenant: Tenant;
@@ -77,7 +78,27 @@ export function DossierView({ tenant, actions, refreshKey, onOpenAction, onOpenR
           ) : dossiers === null ? (
             <ListSkeleton label="Dossiers laden" />
           ) : dossiers.length === 0 ? (
-            <EmptyState icon={Workflow} title="Nog geen on- of offboardings">
+            <EmptyState
+              icon={Workflow}
+              title="Nog geen on- of offboardings"
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  {(['workflow.onboarding', 'workflow.offboarding'] as const)
+                    .filter((id) => actions.some((a) => a.id === id))
+                    .map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onOpenAction(id, {})}
+                        className={id === 'workflow.onboarding' ? buttonClass.primary : buttonClass.secondary}
+                      >
+                        <Plus className="size-3.5" aria-hidden="true" />
+                        {id === 'workflow.onboarding' ? 'Onboarding starten' : 'Offboarding starten'}
+                      </button>
+                    ))}
+                </div>
+              }
+            >
               Een dossier ontstaat vanzelf als je een onboarding of offboarding uitvoert. Vooruit plannen kan met Inplannen onder het
               formulier van de workflow.
             </EmptyState>
@@ -102,9 +123,10 @@ export function DossierView({ tenant, actions, refreshKey, onOpenAction, onOpenR
                       onChange={(work) => change(work.then(replace))}
                       onRemove={() =>
                         change(
-                          api
-                            .removeDossier(tenant.id, dossier.id)
-                            .then(() => setDossiers((c) => (c ?? []).filter((d) => d.id !== dossier.id))),
+                          api.removeDossier(tenant.id, dossier.id).then(() => {
+                            setDossiers((c) => (c ?? []).filter((d) => d.id !== dossier.id));
+                            toast(`${dossier.name} verwijderd`);
+                          }),
                         )
                       }
                       onOpenAction={onOpenAction}

@@ -37,6 +37,7 @@ import { EmptyState } from './EmptyState';
 import { RESULTS } from './AuditLog';
 import { ListSkeleton, Skeleton } from './Table';
 import { formatDay, KIND_LABEL } from './DossierView';
+import { copyText } from '../lib/toast';
 
 interface Props {
   tenant: Tenant;
@@ -179,7 +180,12 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
             icon={UserSearch}
             title="Kies een gebruiker"
             action={
-              recent.length > 0 && (
+              recent.length === 0 ? (
+                <button type="button" onClick={() => document.getElementById('user360-search')?.focus()} className={buttonClass.secondary}>
+                  <UserSearch className="size-3.5" aria-hidden="true" />
+                  Zoek een gebruiker
+                </button>
+              ) : (
                 <div className="flex max-w-xl flex-col items-center gap-2">
                   <p className="flex items-center gap-1.5 text-xs text-subtle">
                     <History className="size-3.5" aria-hidden="true" />
@@ -520,7 +526,7 @@ function OverviewBody({
                     {method.created && (
                       <span
                         className={cx('ml-auto shrink-0 tabular-nums', recent ? 'text-risk-change' : 'text-subtle')}
-                        title={`Toegevoegd op ${formatDateTime(method.created)}`}
+                        data-tip={`Toegevoegd op ${formatDateTime(method.created)}`}
                       >
                         {recent && <span className="mr-1.5 rounded-sm bg-risk-change/12 px-1 py-px text-micro font-semibold">nieuw</span>}
                         {formatDate(method.created)}
@@ -537,7 +543,7 @@ function OverviewBody({
           <ul className="space-y-1 text-xs">
             {data.licenses.length === 0 && <li className="text-muted">Geen licenties.</li>}
             {data.licenses.map((license) => (
-              <li key={license.sku} className="text-fg-2" title={license.sku}>
+              <li key={license.sku} className="text-fg-2" data-tip={license.sku}>
                 {license.name}
               </li>
             ))}
@@ -647,7 +653,7 @@ function StatusTile({ tile }: { tile: Tile }) {
   return (
     <button
       type="button"
-      title={tile.hint}
+      data-tip={tile.hint}
       onClick={() => {
         const element = document.getElementById(tile.target);
         element?.scrollIntoView({
@@ -816,7 +822,7 @@ function SignInDays({ signIns, days, readAt }: { signIns: UserSignIn[]; days: nu
         {buckets.map((bucket, index) => (
           <div
             key={index}
-            title={`${formatDate(dayOf(index).toISOString())}: ${bucket.ok} gelukt, ${bucket.failed} mislukt`}
+            data-tip={`${formatDate(dayOf(index).toISOString())}: ${bucket.ok} gelukt, ${bucket.failed} mislukt`}
             className="flex h-full min-w-0 flex-1 flex-col-reverse overflow-hidden rounded-sm bg-raised/70"
           >
             <span className="bg-risk-read/70" style={height(bucket.ok)} />
@@ -884,7 +890,7 @@ function SignIns({
                   type="button"
                   aria-pressed={reason === code}
                   onClick={() => setReason(reason === code ? null : code)}
-                  title={`Foutcode ${code}`}
+                  data-tip={`Foutcode ${code}`}
                   className={cx(
                     'inline-flex h-6 items-center gap-1.5 rounded-md border px-2 transition',
                     reason === code
@@ -921,7 +927,7 @@ function SignIns({
                       <td className="py-1.5 pr-3">
                         <span className={STATUS_STYLE[signIn.status].className}>{STATUS_STYLE[signIn.status].label}</span>
                         {signIn.status !== 'success' && (
-                          <span className="block text-muted" title={signIn.failureReason ?? undefined}>
+                          <span className="block text-muted" data-tip={signIn.failureReason ?? undefined}>
                             {signIn.title} <span className="font-mono text-meta text-subtle">{signIn.errorCode}</span>
                             {signIn.blockedBy.length > 0 && <> · {signIn.blockedBy.join(', ')}</>}
                           </span>
@@ -1014,9 +1020,10 @@ function CopySummary({ text }: { text: () => string }) {
   return (
     <button
       type="button"
-      title="Kopieer een samenvatting voor een ticket"
+      data-tip="Kopieer een samenvatting voor een ticket"
       onClick={() => {
-        void navigator.clipboard.writeText(text()).then(() => {
+        void copyText(text(), 'Samenvatting gekopieerd').then((ok) => {
+          if (!ok) return;
           setCopied(true);
           window.setTimeout(() => setCopied(false), 1500);
         });
@@ -1203,7 +1210,7 @@ function HistoryBlock({
                       type="button"
                       disabled={!entry.runId}
                       onClick={() => entry.runId && onOpenRun(entry.runId)}
-                      title={entry.runId ? 'Run bekijken' : undefined}
+                      data-tip={entry.runId ? 'Run bekijken' : undefined}
                       className="flex w-full items-baseline gap-3 rounded-md px-2 py-1 text-left transition enabled:hover:bg-raised"
                     >
                       <span className="w-28 shrink-0 text-subtle tabular-nums">{formatDateTime(entry.timestamp)}</span>
@@ -1214,7 +1221,7 @@ function HistoryBlock({
                       <span className={cx('shrink-0', entry.whatIf ? 'text-muted' : result?.className)}>
                         {entry.whatIf ? 'Preview' : (result?.label ?? entry.result)}
                       </span>
-                      <span className="w-32 shrink-0 truncate text-right text-subtle" title={entry.user}>
+                      <span className="w-32 shrink-0 truncate text-right text-subtle" data-tip={entry.user}>
                         {entry.user}
                       </span>
                     </button>

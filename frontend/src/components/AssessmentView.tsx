@@ -23,7 +23,19 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { Banner, buttonClass, chipClass, Dialog, fieldClass, PageHeader, ScoreGauge, scoreTone, segmentClass, segmentedClass, Sparkline } from './ui';
+import {
+  Banner,
+  buttonClass,
+  chipClass,
+  Dialog,
+  fieldClass,
+  PageHeader,
+  ScoreGauge,
+  scoreTone,
+  segmentClass,
+  segmentedClass,
+  Sparkline,
+} from './ui';
 import { api } from '../api';
 import type {
   Assessment,
@@ -52,6 +64,7 @@ import {
   trendScores,
   type FrameworkKey,
 } from '../lib/assessment';
+import { toast } from '../lib/toast';
 
 interface Props {
   tenant: Tenant;
@@ -129,7 +142,7 @@ function scoreClass(score: number | null): string {
 function scoreBar(score: number | null): string {
   if (score === null) return 'bg-subtle';
   if (score >= 80) return 'bg-risk-read';
-  if (score >= 50) return 'bg-risk-change';
+  if (score >= 50) return 'bg-risk-change-fill';
   return 'bg-risk-destructive';
 }
 
@@ -279,6 +292,7 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
             items={exceptions}
             error={exceptionsError}
             onRemoved={(checkId) => setExceptions((current) => (current ?? []).filter((e) => e.checkId !== checkId))}
+            onShowFindings={() => setSection('assessments')}
           />
         </div>
       ) : list.kind === 'loading' ? (
@@ -286,7 +300,18 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
       ) : list.kind === 'error' ? (
         <ErrorState title="Assessments niet geladen" message={list.message} onRetry={() => setReloadCount((count) => count + 1)} />
       ) : list.items.length === 0 ? (
-        <EmptyState icon={ClipboardCheck} title={`Nog geen assessment voor ${tenant.displayName}`}>
+        <EmptyState
+          icon={ClipboardCheck}
+          title={`Nog geen assessment voor ${tenant.displayName}`}
+          action={
+            onNewAssessment && (
+              <button type="button" onClick={onNewAssessment} className={buttonClass.primary}>
+                <Play className="size-3.5" aria-hidden="true" />
+                Nieuw assessment
+              </button>
+            )
+          }
+        >
           Start een assessment met <strong className="text-fg-2">Nieuw assessment</strong>. Het controleert identiteit, Conditional Access,
           apps, licenties, Exchange, Intune, SharePoint en Secure Score, en wijzigt niets.
         </EmptyState>
@@ -555,7 +580,7 @@ function AssessmentReport({
             </div>
           )}
           {assessment.coverage && assessment.coverage.percent !== null && (
-            <div className="mt-1 text-center text-meta text-muted" title={coverageGaps(assessment.coverage.notAssessed) || undefined}>
+            <div className="mt-1 text-center text-meta text-muted" data-tip={coverageGaps(assessment.coverage.notAssessed) || undefined}>
               Dekking {assessment.coverage.percent}%
               <span className="sr-only">
                 : {assessment.coverage.assessed} van {assessment.coverage.total} controles beoordeeld
@@ -571,26 +596,56 @@ function AssessmentReport({
           )}
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
-          {assessment.summary.categories.map((category) => (
-            <div key={category.key} className="surface rounded-xl p-3.5">
-              <div className={cx('truncate text-meta', category.score === null ? 'text-subtle' : 'text-muted')}>{category.name}</div>
-              <div className={cx('text-xl font-semibold tabular-nums', category.score === null ? 'text-subtle' : 'text-fg')}>
-                {category.score === null ? '–' : `${category.score}%`}
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
-                <div className={cx('grow-x h-full', scoreBar(category.score))} style={{ width: `${category.score ?? 0}%` }} />
-              </div>
-              <div className="mt-1.5 text-meta text-subtle">
-                {category.score === null
-                  ? 'Niet van toepassing'
-                  : `${category.counts.Fail} niet in orde · ${category.counts.Warning} aandacht`}
-              </div>
-              {(() => {
-                const gaps = coverageGaps(categoryCoverage(assessment, category.key)?.notAssessed);
-                return gaps ? <div className="mt-0.5 text-meta text-subtle">Niet beoordeeld: {gaps}</div> : null;
-              })()}
-            </div>
-          ))}
+          {assessment.summary.categories.map((item) => {
+            const active = category === item.name;
+            const body = (
+              <>
+                <span className={cx('block truncate text-meta', item.score === null ? 'text-subtle' : 'text-muted')}>{item.name}</span>
+                <span className={cx('block text-xl font-semibold tabular-nums', item.score === null ? 'text-subtle' : 'text-fg')}>
+                  {item.score === null ? '–' : `${item.score}%`}
+                </span>
+                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised-2">
+                  <span className={cx('grow-x block h-full', scoreBar(item.score))} style={{ width: `${item.score ?? 0}%` }} />
+                </span>
+                <span className="mt-1.5 block text-meta text-subtle">
+                  {item.score === null ? 'Niet van toepassing' : `${item.counts.Fail} niet in orde · ${item.counts.Warning} aandacht`}
+                </span>
+                {(() => {
+                  const gaps = coverageGaps(categoryCoverage(assessment, item.key)?.notAssessed);
+                  return gaps ? <span className="mt-0.5 block text-meta text-subtle">Niet beoordeeld: {gaps}</span> : null;
+                })()}
+              </>
+            );
+            // A category without applicable checks has no findings to show.
+            if (item.score === null) {
+              return (
+                <div key={item.key} className="surface rounded-xl p-3.5">
+                  {body}
+                </div>
+              );
+            }
+            return (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={active}
+                data-tip={active ? 'Filter weghalen' : `Bevindingen van ${item.name} tonen`}
+                onClick={() => {
+                  setCategory(active ? null : item.name);
+                  findingsRef.current?.scrollIntoView({
+                    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                    block: 'start',
+                  });
+                }}
+                className={cx(
+                  'surface rounded-xl p-3.5 text-left transition duration-150',
+                  active ? 'border-accent/60 ring-1 ring-accent/40' : 'hover:border-line-strong',
+                )}
+              >
+                {body}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -985,6 +1040,7 @@ function RemoveAssessmentDialog({
     api
       .removeAssessment(tenantId, assessment.id)
       .then(() => {
+        toast('Assessment verwijderd, met de rapporten en de snapshot');
         onClose();
         onRemoved();
       })
@@ -1025,7 +1081,11 @@ function RemoveAssessmentDialog({
             Annuleren
           </button>
           <button type="button" disabled={busy} onClick={remove} className={buttonClass.danger}>
-            {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Trash2 className="size-3.5" aria-hidden="true" />}
+            {busy ? (
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 className="size-3.5" aria-hidden="true" />
+            )}
             Verwijderen
           </button>
         </>
@@ -1033,8 +1093,8 @@ function RemoveAssessmentDialog({
     >
       <div className="space-y-3 text-sm text-fg-3">
         <p>
-          Het assessment, de rapporten (PDF, HTML, Excel en JSON) en de opgeslagen gegevens worden verwijderd. Dit kan niet ongedaan
-          worden gemaakt. In het auditlog blijft staan dat het is verwijderd.
+          Het assessment, de rapporten (PDF, HTML, Excel en JSON) en de opgeslagen gegevens worden verwijderd. Dit kan niet ongedaan worden
+          gemaakt. In het auditlog blijft staan dat het is verwijderd.
         </p>
         {error && <Banner tone="danger">{error}</Banner>}
       </div>

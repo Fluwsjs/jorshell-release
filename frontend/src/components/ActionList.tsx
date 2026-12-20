@@ -32,7 +32,7 @@ interface Props {
 const RISK_FILTERS: { value: RiskFilter; label: string; dot?: string }[] = [
   { value: 'all', label: 'Alles' },
   { value: 'read', label: 'Lezen' },
-  { value: 'change', label: 'Wijzigen', dot: 'bg-risk-change' },
+  { value: 'change', label: 'Wijzigen', dot: 'bg-risk-change-fill' },
   { value: 'destructive', label: 'Destructief', dot: 'bg-risk-destructive' },
 ];
 
@@ -112,7 +112,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
                 onKeyDown={onSearchKey}
                 placeholder="Zoek acties…"
                 aria-label="Zoek acties"
-                className="h-9 w-full rounded-lg border border-line-input bg-panel pr-8 pl-9 text-body text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="h-9 w-full rounded-lg border border-line-input bg-panel pr-8 pl-9 text-dense text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
               {search && (
                 <button
@@ -163,7 +163,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
             return (
               <div key={group}>
                 <div className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2.5 pt-5 pb-2 backdrop-blur">
-                  {GroupIcon && <IconTile icon={GroupIcon} size="sm" />}
+                  {GroupIcon && <GroupIcon className="size-3.5 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" />}
                   <span className="text-xs font-semibold text-fg-2">{group}</span>
                   <span className="rounded-md bg-raised px-1.5 text-micro font-medium text-subtle tabular-nums">{items.length}</span>
                 </div>
@@ -215,16 +215,11 @@ function ActionRow({ action, selected, compact, showCategory, favorite, disabled
       className={cx(
         'group relative flex items-center gap-1 rounded-lg pr-3 pl-1.5 transition duration-150',
         compact ? 'py-1.5' : 'py-2',
-        selected ? 'bg-linear-to-r from-accent/14 to-accent/3 ring-1 ring-accent/25 ring-inset' : 'hover:bg-white/[0.03]',
+        selected ? 'bg-accent/10' : 'hover:bg-raised',
         disabled && 'opacity-50',
       )}
     >
-      {selected && (
-        <span
-          className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent shadow-[0_0_10px_1px_var(--color-accent)]"
-          aria-hidden="true"
-        />
-      )}
+      {selected && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent" aria-hidden="true" />}
       <button
         type="button"
         onClick={() => {
@@ -245,12 +240,12 @@ function ActionRow({ action, selected, compact, showCategory, favorite, disabled
         onClick={onSelect}
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
-        title={compact ? action.description : undefined}
+        data-tip={compact ? action.description : undefined}
         className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-not-allowed"
       >
         <IconTile icon={actionIcon(action)} tone={RISK_TILE[action.risk]} size={compact ? 'sm' : 'md'} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body font-medium text-fg">{action.name}</span>
+          <span className="block truncate text-dense font-medium text-fg">{action.name}</span>
           {!compact && <span className="mt-0.5 block truncate text-xs text-muted">{action.description}</span>}
         </span>
         {showCategory && !compact && (

@@ -83,7 +83,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
         <button
           type="button"
           key={finished.run.runId}
-          title={`${finished.run.actionName} · ${finished.run.tenantName} · openen`}
+          data-tip={`${finished.run.actionName} · ${finished.run.tenantName} · openen`}
           onClick={() => {
             setFinished(null);
             setHolding(false);
@@ -104,7 +104,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
           <button
             type="button"
             aria-label={label}
-            title={label}
+            data-tip={label}
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => {
@@ -133,7 +133,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
                 {runs.map((run) => (
                   <li key={run.runId} className="flex items-center gap-3 px-2 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-medium text-fg">
+                      <p className="truncate text-dense font-medium text-fg">
                         {run.actionName}
                         {run.whatIf && <span className="font-normal text-preview"> · preview</span>}
                       </p>
@@ -154,7 +154,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
                     <button
                       type="button"
                       aria-label={`${run.actionName} stoppen`}
-                      title="Stoppen"
+                      data-tip="Stoppen"
                       disabled={stopping.includes(run.runId)}
                       onClick={() => {
                         setStopping((ids) => [...ids, run.runId]);

@@ -4,6 +4,7 @@ import type { LogLevel, RunEvent } from '../types';
 import { cx, formatTime } from '../lib/util';
 import { EmptyState } from './EmptyState';
 import { segmentClass, segmentedClass } from './ui';
+import { copyText } from '../lib/toast';
 
 type LevelFilter = 'all' | 'warn' | 'error';
 
@@ -25,7 +26,6 @@ const asText = (entry: RunEvent) => `${formatTime(entry.timestamp)}  ${LEVEL[ent
 export function RunLog({ entries, running = false }: { entries: RunEvent[]; running?: boolean }) {
   const [filter, setFilter] = useState<LevelFilter>('all');
   const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const counts = useMemo(() => {
@@ -46,7 +46,7 @@ export function RunLog({ entries, running = false }: { entries: RunEvent[]; runn
   if (entries.length === 0 && running) {
     // The run is busy but has not written anything yet: waiting, not empty.
     return (
-      <div role="status" className="flex items-center justify-center gap-2 px-6 py-16 text-body text-muted">
+      <div role="status" className="flex items-center justify-center gap-2 px-6 py-16 text-dense text-muted">
         <LoaderCircle className="size-4 text-accent motion-safe:animate-spin" aria-hidden="true" />
         Wachten op de eerste logregel…
       </div>
@@ -61,14 +61,11 @@ export function RunLog({ entries, running = false }: { entries: RunEvent[]; runn
   }
 
   const copy = () => {
-    navigator.clipboard
-      .writeText(shown.map(asText).join('\n'))
-      .then(() => {
-        setCopyError(false);
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => setCopyError(true));
+    void copyText(shown.map(asText).join('\n'), 'Log gekopieerd').then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
   };
 
   return (
@@ -100,11 +97,6 @@ export function RunLog({ entries, running = false }: { entries: RunEvent[]; runn
           ))}
         </div>
         <div className="flex-1" />
-        {copyError && (
-          <span role="alert" className="text-xs text-risk-destructive">
-            Kopiëren lukte niet; selecteer de regels en kopieer ze zelf.
-          </span>
-        )}
         <button
           type="button"
           onClick={copy}

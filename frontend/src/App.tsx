@@ -37,6 +37,8 @@ import { Splitter } from './components/Splitter';
 import { Intro } from './components/Intro';
 import { StatusScreen } from './components/StatusScreen';
 import { TenantManager } from './components/TenantManager';
+import { Toaster } from './components/Toaster';
+import { TooltipLayer } from './components/Tooltip';
 import { TopBar } from './components/TopBar';
 import { Banner, ErrorBoundary, PageContainer } from './components/ui';
 
@@ -107,7 +109,14 @@ export default function App() {
           </FeaturesContext.Provider>
         </div>
       )}
-      {intro && <Intro ready={boot.kind === 'ready'} user={boot.kind === 'ready' ? boot.session.user : null} setHold={setHold} setPlaying={setIntro} />}
+      {intro && (
+        <Intro
+          ready={boot.kind === 'ready'}
+          user={boot.kind === 'ready' ? boot.session.user : null}
+          setHold={setHold}
+          setPlaying={setIntro}
+        />
+      )}
     </>
   );
 }
@@ -452,6 +461,8 @@ function Workspace({
     <div className="flex h-full flex-col" style={rootStyle}>
       {/* The tenant's own color, fading out to the right: always visible which tenant this is. */}
       <div className="h-[2px] shrink-0 bg-linear-to-r from-(--tenant) via-(--tenant)/70 to-(--tenant)/10" aria-hidden="true" />
+      <Toaster />
+      <TooltipLayer />
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -479,7 +490,7 @@ function Workspace({
           version={session.version}
         />
 
-        <div className="canvas-glow flex min-w-0 flex-1 flex-col">
+        <div className="app-main flex min-w-0 flex-1 flex-col bg-canvas">
           <TopBar
             session={session}
             tenants={tenants}
@@ -519,6 +530,10 @@ function Workspace({
                     onOpen={(id) => {
                       selectTenant(id);
                       setView({ kind: 'home' });
+                    }}
+                    onOpenView={(id, target) => {
+                      selectTenant(id);
+                      setView(target);
                     }}
                     onManage={() => setView({ kind: 'tenants' })}
                     onOpenUser={openUserIn}
@@ -607,6 +622,7 @@ function Workspace({
                         activeRunId={run?.record.runId ?? null}
                         onOpen={openRun}
                         onRerun={rerun}
+                        onBrowse={() => setView({ kind: 'all' })}
                       />
                     ) : view.kind === 'audit' ? (
                       <AuditLog

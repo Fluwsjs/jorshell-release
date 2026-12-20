@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { RunStatus } from '../types';
 import { cx, safeColor } from '../lib/util';
+import { copyText } from '../lib/toast';
 
 /**
  * The content column of every page: 32 px on both sides, at most 1440 px wide, against the sidebar.
@@ -47,14 +48,14 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cx('page-head relative shrink-0 border-b border-line bg-canvas pt-6 pb-5', className)}>
+    <header className={cx('relative shrink-0 border-b border-line bg-canvas pt-6 pb-5', className)}>
       <PageContainer>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           {/* basis-64: the actions wrap below the title before the title can shrink to nothing. */}
           <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
             {leading}
             {Icon && !leading && (
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent shadow-(--shadow-accent)">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
                 <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
             )}
@@ -85,7 +86,7 @@ export function Card({
 }: {
   title?: ReactNode;
   description?: ReactNode;
-  /** A small icon tile before the title. */
+  /** A small icon before the title. */
   icon?: LucideIcon;
   /** A link or button next to the title; in a narrow card it moves to the foot. */
   action?: ReactNode;
@@ -126,8 +127,8 @@ export function CardHeader({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 pt-4">
-      <div className="flex min-w-0 items-center gap-3">
-        {Icon && <IconTile icon={Icon} />}
+      <div className="flex min-w-0 items-center gap-2.5">
+        {Icon && <Icon className="size-4 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" />}
         <div className="min-w-0">
           {title && <h2 className="truncate text-card-title font-semibold tracking-[-0.01em] text-fg">{title}</h2>}
           {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
@@ -160,7 +161,7 @@ const TILE_TONE = {
   bad: 'border-risk-destructive/25 bg-risk-destructive/12 text-risk-destructive',
 };
 
-/** An icon in a small tinted tile: card heads, key figures, feed items. */
+/** An icon in a small tinted tile, where the tone carries meaning: action rows (risk), feed items (status), tool cards. */
 export function IconTile({
   icon: Icon,
   tone = 'accent',
@@ -189,7 +190,7 @@ export function IconTile({
 
 /**
  * A key figure; with onClick the whole card is a button to the page behind the figure. The tone
- * colors the figure and the icon tile; chart (a Sparkline) sits beside the figure.
+ * colors the figure and the icon; chart (a Sparkline) sits beside the figure.
  */
 export function Stat({
   label,
@@ -217,8 +218,14 @@ export function Stat({
   const valueClass = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' }[tone];
   const body = (
     <>
-      <span className="flex items-center gap-2.5">
-        {Icon && <IconTile icon={Icon} tone={tone === 'default' ? 'accent' : tone} size="sm" />}
+      <span className="flex items-center gap-2">
+        {Icon && (
+          <Icon
+            className={cx('size-3.5 shrink-0', tone === 'default' ? 'text-subtle' : valueClass)}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        )}
         <span className="flex min-w-0 items-center gap-2 truncate text-xs font-medium text-muted">{label}</span>
       </span>
       <span className="mt-3 flex items-end justify-between gap-3">
@@ -239,7 +246,7 @@ export function Stat({
     <button
       type="button"
       onClick={onClick}
-      title={title}
+      data-tip={title}
       className={cx(
         className,
         'group w-full text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0',
@@ -248,7 +255,7 @@ export function Stat({
       {body}
     </button>
   ) : (
-    <div className={className} title={title}>
+    <div className={className} data-tip={title}>
       {body}
     </div>
   );
@@ -270,7 +277,8 @@ export function Sparkline({
   height?: number;
 }) {
   const id = useId();
-  if (values.length < 2) return null;
+  // Without at least two points or with nothing but zeros the line says nothing: leave it out.
+  if (values.length < 2 || values.every((v) => v === 0)) return null;
   const max = Math.max(...values, 1);
   const min = Math.min(...values, 0);
   const step = width / (values.length - 1);
@@ -279,7 +287,7 @@ export function Sparkline({
   const color = {
     accent: 'var(--color-accent)',
     good: 'var(--color-risk-read)',
-    warn: 'var(--color-risk-change)',
+    warn: 'var(--color-risk-change-fill)',
     bad: 'var(--color-risk-destructive)',
   }[tone];
   return (
@@ -323,7 +331,7 @@ export function ScoreGauge({
   const color = {
     default: 'var(--color-accent)',
     good: 'var(--color-risk-read)',
-    warn: 'var(--color-risk-change)',
+    warn: 'var(--color-risk-change-fill)',
     bad: 'var(--color-risk-destructive)',
   }[tone];
   const arc = (deg: number) => {
@@ -367,12 +375,7 @@ export function ScoreGauge({
             className="ring-draw"
             strokeDasharray={length}
             strokeDashoffset={length * (1 - Math.min(100, score) / 100)}
-            style={
-              {
-                '--ring-length': `${length}px`,
-                filter: `drop-shadow(0 0 8px color-mix(in srgb, ${color} 45%, transparent))`,
-              } as CSSProperties
-            }
+            style={{ '--ring-length': `${length}px` } as CSSProperties}
           />
         )}
       </svg>
@@ -414,7 +417,9 @@ export function ScoreRing({
   const stroke = size >= 96 ? 8 : 5;
   const radius = (size - stroke) / 2;
   const length = 2 * Math.PI * radius;
-  const arc = { default: 'stroke-raised-2', good: 'stroke-risk-read', warn: 'stroke-risk-change', bad: 'stroke-risk-destructive' }[tone];
+  const arc = { default: 'stroke-raised-2', good: 'stroke-risk-read', warn: 'stroke-risk-change-fill', bad: 'stroke-risk-destructive' }[
+    tone
+  ];
   return (
     <div
       className="relative grid shrink-0 place-items-center"
@@ -534,7 +539,7 @@ const buttonBase =
 
 /** The buttons of the app. primary: the one main action of a screen or panel; danger: a destructive confirmation. */
 export const buttonClass = {
-  primary: `${buttonBase} bg-accent-solid bg-linear-to-b from-white/12 to-transparent text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.18),var(--shadow-accent)] enabled:hover:bg-accent-solid-hover disabled:bg-raised disabled:bg-none disabled:shadow-none`,
+  primary: `${buttonBase} bg-accent-solid text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] enabled:hover:bg-accent-solid-hover disabled:bg-raised disabled:shadow-none`,
   secondary: `${buttonBase} border border-line-strong/70 bg-raised/70 text-fg-2 shadow-[inset_0_1px_0_var(--surface-edge)] enabled:hover:border-line-strong enabled:hover:bg-raised-2 enabled:hover:text-fg disabled:bg-transparent disabled:shadow-none`,
   ghost: `${buttonBase} text-fg-3 enabled:hover:bg-raised enabled:hover:text-fg`,
   /** Blue outline, for a next step beside the main button, such as signing in. */
@@ -712,7 +717,7 @@ export function Dialog({
             type="button"
             onClick={() => close.current()}
             aria-label="Sluiten"
-            title="Sluiten"
+            data-tip="Sluiten"
             className={cx(buttonClass.icon, '-mt-1 -mr-1.5')}
           >
             <X className="size-4" aria-hidden="true" />
@@ -732,9 +737,10 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       aria-label={copied ? 'Gekopieerd' : label}
-      title={copied ? 'Gekopieerd' : label}
+      data-tip={copied ? 'Gekopieerd' : label}
       onClick={() => {
-        void navigator.clipboard.writeText(value).then(() => {
+        void copyText(value).then((ok) => {
+          if (!ok) return;
           setCopied(true);
           window.setTimeout(() => setCopied(false), 1500);
         });

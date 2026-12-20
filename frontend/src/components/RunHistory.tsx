@@ -18,6 +18,8 @@ interface Props {
   activeRunId: string | null;
   onOpen: (run: RunRecord) => void;
   onRerun: (run: RunRecord) => void;
+  /** To the list of actions, from the empty history. */
+  onBrowse: () => void;
 }
 
 const dateTime = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'short', timeStyle: 'medium' });
@@ -38,7 +40,7 @@ function changeLine(changes: ChangeSummary | null, whatIf: boolean): string | nu
 }
 
 /** Every run of the active tenant, from the web app and from the console, newest first. */
-export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, onRerun }: Props) {
+export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, onRerun, onBrowse }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [reloading, setReloading] = useState(false);
 
@@ -111,7 +113,15 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
         ) : load.kind === 'error' ? (
           <ErrorState title="Run-historie niet geladen" message={load.message} onRetry={() => reload(false)} />
         ) : load.runs.length === 0 ? (
-          <EmptyState icon={History} title={`Nog geen runs voor ${tenant.displayName}`}>
+          <EmptyState
+            icon={History}
+            title={`Nog geen runs voor ${tenant.displayName}`}
+            action={
+              <button type="button" onClick={onBrowse} className={buttonClass.secondary}>
+                Naar Alle acties
+              </button>
+            }
+          >
             Voer een actie uit; elke run verschijnt hier met zijn resultaat en log.
           </EmptyState>
         ) : (
@@ -157,7 +167,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                         data-row-focus
                         aria-current={selected ? 'true' : undefined}
                         className={cx(tableClass.rowButton, 'block max-w-full truncate font-medium text-fg hover:underline')}
-                        title={run.action}
+                        data-tip={run.action}
                       >
                         {run.actionName}
                       </button>
@@ -167,7 +177,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                       </span>
                     </td>
                     <td className="border-b border-line-subtle px-3 py-1.5 whitespace-nowrap">
-                      <span title={run.error ?? undefined}>
+                      <span data-tip={run.error ?? undefined}>
                         <RunStatusBadge status={run.status} />
                       </span>
                       {changes && <span className="mt-0.5 block text-meta text-subtle">{changes}</span>}
@@ -181,7 +191,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                     <td className="border-b border-line-subtle px-3 py-1.5 text-muted">{run.source === 'console' ? 'Console' : 'Web'}</td>
                     <td
                       className="border-b border-line-subtle px-3 py-1.5 text-muted"
-                      title={`${run.account ?? run.user} op ${run.computer}`}
+                      data-tip={`${run.account ?? run.user} op ${run.computer}`}
                     >
                       {/* A table cell ignores max-width, so the block inside truncates. DOMAIN\user shows as user. */}
                       <span className="block max-w-40 truncate">{run.account ?? run.user.split('\\').pop()}</span>
@@ -194,7 +204,7 @@ export function RunHistory({ tenant, actions, refreshKey, activeRunId, onOpen, o
                           event.stopPropagation();
                           onRerun(run);
                         }}
-                        title={
+                        data-tip={
                           !canRerun
                             ? 'Deze actie bestaat niet meer'
                             : action.risk === 'read'

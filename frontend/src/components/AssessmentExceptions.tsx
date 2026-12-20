@@ -6,6 +6,7 @@ import { exceptionDateRange, initialExceptionForm, validateExceptionForm, type E
 import { cx } from '../lib/util';
 import { Banner, buttonClass, Dialog, fieldClass } from './ui';
 import { EmptyState } from './EmptyState';
+import { toast } from '../lib/toast';
 
 const SEVERITY_OPTIONS: { value: FindingSeverity; label: string }[] = [
   { value: 'Critical', label: 'Kritiek' },
@@ -175,11 +176,14 @@ export function ExceptionList({
   items,
   error,
   onRemoved,
+  onShowFindings,
 }: {
   tenantId: string;
   items: AssessmentException[] | null;
   error: string | null;
   onRemoved: (checkId: string) => void;
+  /** Back to the findings, where an exception is made. */
+  onShowFindings: () => void;
 }) {
   const [removing, setRemoving] = useState<AssessmentException | null>(null);
   const [busy, setBusy] = useState(false);
@@ -191,6 +195,7 @@ export function ExceptionList({
     setRemoveError(null);
     try {
       await api.removeAssessmentException(tenantId, removing.checkId);
+      toast(`Uitzondering voor ${removing.checkId} verwijderd`);
       onRemoved(removing.checkId);
       setRemoving(null);
     } catch (caught: unknown) {
@@ -210,7 +215,15 @@ export function ExceptionList({
   if (items === null) return <p className="px-6 py-5 text-xs text-muted">Uitzonderingen laden…</p>;
   if (items.length === 0) {
     return (
-      <EmptyState icon={ShieldCheck} title="Geen uitzonderingen">
+      <EmptyState
+        icon={ShieldCheck}
+        title="Geen uitzonderingen"
+        action={
+          <button type="button" onClick={onShowFindings} className={buttonClass.secondary}>
+            Naar de bevindingen
+          </button>
+        }
+      >
         Kies bij een bevinding die niet in orde is of aandacht vraagt <strong className="text-fg-2">Uitzondering</strong> om de ernst aan te
         passen of het risico te accepteren.
       </EmptyState>
@@ -258,7 +271,7 @@ export function ExceptionList({
                   type="button"
                   onClick={() => setRemoving(item)}
                   aria-label={`Uitzondering voor ${item.checkId} verwijderen`}
-                  title="Verwijderen"
+                  data-tip="Verwijderen"
                   className={buttonClass.icon}
                 >
                   <Trash2 className="size-3.5" aria-hidden="true" />

@@ -18,6 +18,7 @@ import { api } from '../api';
 import type { RunFile, RunRecord, RunSecret } from '../types';
 import { cx } from '../lib/util';
 import { buttonClass } from './ui';
+import { copyText } from '../lib/toast';
 
 const formatSize = (bytes: number) =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} kB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -61,13 +62,11 @@ export function RunOutputs({ record }: { record: RunRecord }) {
   const reveal = () => run('secrets', () => api.runSecrets(record.tenant, record.runId).then(setSecrets), 'Ophalen is mislukt.');
 
   const copy = (index: number, value: string) => {
-    navigator.clipboard
-      .writeText(value)
-      .then(() => {
-        setCopied(index);
-        window.setTimeout(() => setCopied((c) => (c === index ? null : c)), 2000);
-      })
-      .catch(() => setError('Kopiëren lukte niet; selecteer de tekst en kopieer hem zelf.'));
+    void copyText(value).then((ok) => {
+      if (!ok) return;
+      setCopied(index);
+      window.setTimeout(() => setCopied((c) => (c === index ? null : c)), 2000);
+    });
   };
 
   const toggle = (index: number) =>
@@ -110,7 +109,7 @@ export function RunOutputs({ record }: { record: RunRecord }) {
             <KeyRound className="size-4.5" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs text-muted" title={secret.target}>
+            <p className="truncate text-xs text-muted" data-tip={secret.target}>
               {secret.name} <span className="text-subtle">voor</span> <span className="font-mono text-fg-3">{secret.target}</span>
             </p>
             <p className="truncate font-mono text-sm text-fg select-all">{hidden.has(index) ? '•'.repeat(12) : secret.value}</p>
@@ -120,7 +119,7 @@ export function RunOutputs({ record }: { record: RunRecord }) {
             onClick={() => toggle(index)}
             className={iconButton}
             aria-label={hidden.has(index) ? `${secret.name} tonen` : `${secret.name} verbergen`}
-            title={hidden.has(index) ? 'Tonen' : 'Verbergen (bij scherm delen)'}
+            data-tip={hidden.has(index) ? 'Tonen' : 'Verbergen (bij scherm delen)'}
           >
             {hidden.has(index) ? <Eye className="size-3.5" aria-hidden="true" /> : <EyeOff className="size-3.5" aria-hidden="true" />}
           </button>
@@ -129,7 +128,7 @@ export function RunOutputs({ record }: { record: RunRecord }) {
             onClick={() => copy(index, secret.value)}
             className={iconButton}
             aria-label={`${secret.name} kopiëren`}
-            title={copied === index ? 'Gekopieerd' : 'Kopiëren'}
+            data-tip={copied === index ? 'Gekopieerd' : 'Kopiëren'}
           >
             {copied === index ? (
               <CircleCheck className="pop size-3.5 text-risk-read" aria-hidden="true" />
@@ -170,7 +169,7 @@ function FileCard({ file, busy, onOpen, onDownload }: { file: RunFile; busy: str
         <Icon className="size-4.5" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body font-medium text-fg" title={file.name}>
+        <p className="truncate text-body font-medium text-fg" data-tip={file.name}>
           {file.name}
         </p>
         <p className="truncate text-xs text-muted tabular-nums">
@@ -198,7 +197,7 @@ function FileCard({ file, busy, onOpen, onDownload }: { file: RunFile; busy: str
         disabled={busy !== null}
         className={iconButton}
         aria-label={`${file.name} downloaden`}
-        title="Downloaden"
+        data-tip="Downloaden"
       >
         {busy === file.name ? (
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />

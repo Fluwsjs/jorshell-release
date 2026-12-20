@@ -17,6 +17,20 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
+## UI 4.0: rust en interactie (0.38.0, 2026-12-20): af, niet gecommit
+
+- Uit de audit `docs/reviews/UI_AUDIT_2026-12-20.md` (lokaal), zonder spec op verzoek van Jordy. Fase 1: geen gloed of
+  verlopen (`--shadow-accent`, `page-head`, `canvas-glow` weg), kaartkoppen zonder IconTile, dubbele status weg op Start
+  en in Tenantbeheer, Sparkline niet bij alleen nullen, `--color-risk-change-fill` (licht `#d97706`) voor balken en meters,
+  `text-body` 14 px en `text-dense` 13 px voor tabellen en lijsten. Fase 2: `lib/toast.ts` + `Toaster` (ook `copyText`),
+  `TooltipLayer` met `data-tip` (alle 73 `title`-tooltips omgezet), statussen en categorieën filteren de bevindingen op
+  Start, categorietegels in Assessments filteren, klikbare rijen (`clickRow`), scoreverloop (laatste 12), lege staten met
+  actie, snelle acties op tenantkaarten.
+- **Getest:** kwaliteitscheck (821 Pester, PSScriptAnalyzer), lint, typecheck, Vitest (91), e2e (22; nieuw
+  `interactions.spec.ts`). In de browser: alle hoofdschermen, donker en licht, 1440, 1024 en 768 breed, tabvolgorde.
+- **Opstarttijd** (3×, mediaan, server / UI): koud 22,66 / 23,35 s, warm 22,26 / 23,14 s (gelijk aan 0.37.0).
+- **Open:** tooltips op uitgeschakelde knoppen zijn niet met het toetsenbord te bereiken (was zo met `title`).
+
 ## Assessment verwijderen (0.37.3, 2026-12-20): af, uitgebracht
 
 - `Remove-JorAssessment` (Core, audit `jorshell.assessment.delete`), `DELETE /api/tenants/:id/assessments/:assessmentId`

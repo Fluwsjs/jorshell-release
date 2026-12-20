@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CircleAlert,
   CircleCheck,
@@ -42,6 +43,7 @@ import { useLocalStorage } from '../lib/useLocalStorage';
 import { useRun } from '../lib/useRun';
 import { cx } from '../lib/util';
 import type { ActionManifest, ActionParameter, CheckResult, CheckResultStatus, ParameterValue } from '../types';
+import { copyText } from '../lib/toast';
 
 /** The categories of the Toolbox, in this order (JorToolCategories on the server). */
 const CATEGORIES = ['Netwerk', 'DNS & domein', 'Mail', 'Certificaten', 'VoIP', 'Hulpmiddelen'];
@@ -267,19 +269,24 @@ function ToolGrid({
                           id={`tool-tile-${tool.id}`}
                           type="button"
                           onClick={() => onOpen(tool.id)}
-                          className="surface flex h-full w-full items-start gap-3.5 rounded-2xl p-4 pr-11 text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0"
+                          className="surface group flex h-full w-full items-start gap-3.5 rounded-2xl p-4 pr-11 text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0"
                         >
                           <IconTile icon={Icon} size="lg" />
-                          <span className="min-w-0">
-                            <span className="block text-body font-semibold text-fg">{tool.name}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-body font-semibold text-fg group-hover:text-accent">{tool.name}</span>
                             <span className="mt-1 line-clamp-2 text-xs text-muted">{tool.description}</span>
                           </span>
+                          {/* Says what a click does, once the pointer or the focus is on the card. */}
+                          <ArrowRight
+                            className="absolute right-4 bottom-4 size-3.5 text-accent opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:group-hover:translate-x-0"
+                            aria-hidden="true"
+                          />
                         </button>
                         <button
                           type="button"
                           aria-pressed={favorite}
                           aria-label={`${tool.name} als favoriet`}
-                          title={favorite ? 'Favoriet: klik om weg te halen' : 'Maak favoriet'}
+                          data-tip={favorite ? 'Favoriet: klik om weg te halen' : 'Maak favoriet'}
                           onClick={() => onToggleFavorite(tool.id)}
                           className={cx(buttonClass.icon, 'absolute top-3 right-3')}
                         >
@@ -374,7 +381,9 @@ function ToolPanel({ tool, recent, onUsed, onBack }: PanelProps) {
   const copy = () => {
     if (!record) return;
     const target = main ? String(record.parameters[main.name] ?? '') : '';
-    void navigator.clipboard.writeText(ticketText(tool.name, target, record.startedAt, checks)).then(() => setCopied(true));
+    void copyText(ticketText(tool.name, target, record.startedAt, checks), 'Resultaat gekopieerd voor een ticket').then(
+      (ok) => ok && setCopied(true),
+    );
   };
 
   const field = (parameter: ActionParameter) => (

@@ -446,7 +446,7 @@ function ActionForm({
               type="button"
               onClick={onClose}
               aria-label="Actie sluiten"
-              title="Sluiten"
+              data-tip="Sluiten"
               className={cx(buttonClass.icon, '-mt-0.5 -mr-2')}
             >
               <X className="size-4" aria-hidden="true" />
@@ -668,7 +668,7 @@ function ActionForm({
         <button
           type="submit"
           form={formId}
-          title="Ctrl+Enter vanuit een veld"
+          data-tip="Ctrl+Enter vanuit een veld"
           aria-keyshortcuts="Control+Enter"
           disabled={busy || ready.kind !== 'ready'}
           className={cx(
@@ -693,7 +693,7 @@ function ActionForm({
             type="button"
             onClick={plan}
             disabled={busy}
-            title={`Bewaart de waarden als dossier, zonder iets te wijzigen. Vul de ${planKind === 'onboarding' ? 'startdatum' : 'laatste werkdag'} in.`}
+            data-tip={`Bewaart de waarden als dossier, zonder iets te wijzigen. Vul de ${planKind === 'onboarding' ? 'startdatum' : 'laatste werkdag'} in.`}
             className="flex h-8 w-full items-center justify-center gap-2 rounded-md text-xs font-medium text-fg-3 transition enabled:hover:bg-raised enabled:hover:text-fg disabled:opacity-50"
           >
             <CalendarClock className="size-3.5" aria-hidden="true" />

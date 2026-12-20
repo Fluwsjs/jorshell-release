@@ -19,7 +19,7 @@ export function EmptyState({ icon: Icon, title, children, action, compact = fals
     <div className={cx('flex flex-col items-center text-center', compact ? 'px-4 py-6' : 'px-6 py-16', className)}>
       <span
         className={cx(
-          'pop grid place-items-center rounded-2xl border border-accent/20 bg-linear-to-b from-accent/14 to-accent/4 text-accent shadow-(--shadow-accent)',
+          'pop grid place-items-center rounded-2xl border border-accent/20 bg-accent/8 text-accent',
           compact ? 'size-10' : 'size-14',
         )}
       >

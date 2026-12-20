@@ -20,11 +20,11 @@ import {
   Minus,
   PencilLine,
   Play,
-  ShieldAlert,
   ShieldCheck,
   Trash2,
   TriangleAlert,
   UserSearch,
+  X,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -42,15 +42,14 @@ import type {
   Tenant,
   View,
 } from '../types';
-import { CONNECTION_LABEL, connectionDot, connectionState, formatDate } from '../lib/connection';
+import { formatDate } from '../lib/connection';
 import { actionIcon } from '../lib/products';
 import type { SignInControl } from '../lib/useSignIn';
 import { cx, dailyCounts, greeting, personName, safeColor } from '../lib/util';
-import { StatusDot } from './Badges';
 import { SEVERITIES, SeverityBadge } from './AssessmentView';
 import { KIND_LABEL, today } from './DossierView';
 import { EmptyState } from './EmptyState';
-import { ListSkeleton } from './Table';
+import { ListSkeleton, clickRow, moveRowFocus, tableClass } from './Table';
 import { openCounts } from '../lib/assessment';
 import { MorningCheck } from './MorningCheck';
 import {
@@ -111,7 +110,13 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): Load<T> {
   return state;
 }
 
-const TONE_BAR = { default: 'bg-raised-2', good: 'bg-risk-read', warn: 'bg-risk-change', bad: 'bg-risk-destructive' };
+const TONE_BAR = { default: 'bg-raised-2', good: 'bg-risk-read', warn: 'bg-risk-change-fill', bad: 'bg-risk-destructive' };
+
+/** What the findings on Start are narrowed to: one status, one category, or both. */
+type FocusStatus = 'Fail' | 'Warning' | 'Pass';
+type FindingFocus = { status?: FocusStatus; category?: string };
+
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
@@ -143,6 +148,15 @@ export function Home({
     .slice(0, 4);
 
   const latest = assessments.kind === 'ready' ? (assessments.value[0] ?? null) : null;
+  // A status or a category of the security overview narrows the findings below it. Kept per tenant
+  // and assessment: another one starts unfiltered.
+  const [focusState, setFocusState] = useState<FindingFocus & { key: string }>({ key: '' });
+  const focusKey = `${tenant.id}|${latest?.id ?? ''}`;
+  const focus: FindingFocus = focusState.key === focusKey ? focusState : {};
+  const narrow = (next: FindingFocus) => {
+    setFocusState({ ...next, key: focusKey });
+    document.getElementById('top-findings')?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  };
   // Oldest first, for the trend lines.
   const history = assessments.kind === 'ready' ? [...assessments.value].reverse() : [];
   // The findings of the latest assessment, read from disk (no Graph).
@@ -153,8 +167,7 @@ export function Home({
   const loading = runs.kind === 'loading' || assessments.kind === 'loading';
   const open = dossiers.kind === 'ready' ? dossiers.value.filter((d) => d.status !== 'done') : [];
   const week = thisWeek(open);
-  const connection = connectionState(tenant, signIn);
-  const dot = connectionDot(tenant, signIn);
+  // The connection is in the top bar (and the sign-in banner above this page), so not repeated here.
   const chip = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-well/40 px-2.5 py-1 text-fg-3';
 
   return (
@@ -177,10 +190,6 @@ export function Home({
                 <span className={chip}>
                   <span className="size-2 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} aria-hidden="true" />
                   {tenant.primaryDomain}
-                </span>
-                <span className={chip}>
-                  <StatusDot status={dot.status} busy={dot.busy} />
-                  {CONNECTION_LABEL[connection]}
                 </span>
                 <span className={chip}>
                   <CalendarClock className="size-3.5 text-subtle" aria-hidden="true" />
@@ -207,23 +216,11 @@ export function Home({
           </div>
         </header>
 
-        {/* The figures that call for work; each opens the page behind it. */}
-        <div className={cx('stagger grid gap-3', hasWorkflows ? 'grid-cols-2 @4xl:grid-cols-4' : 'grid-cols-1 @xl:grid-cols-3')}>
-          <Stat
-            label="Niet in orde"
-            tone={latest && openCounts(latest.summary).fail > 0 ? 'bad' : 'default'}
-            value={loading ? '…' : latest ? openCounts(latest.summary).fail : '–'}
-            icon={ShieldAlert}
-            chart={<Sparkline values={history.map((a) => openCounts(a.summary).fail)} tone="bad" />}
-            onClick={() => onView({ kind: 'assessments', status: ['Fail'] })}
-            title="Bevindingen van het laatste assessment die niet in orde zijn"
-            hint={
-              latest
-                ? `+${openCounts(latest.summary).warning} ${openCounts(latest.summary).warning === 1 ? 'aandachtspunt' : 'aandachtspunten'}` +
-                  (openCounts(latest.summary).accepted > 0 ? ` · ${openCounts(latest.summary).accepted} geaccepteerd` : '')
-                : 'Nog geen assessment'
-            }
-          />
+        {/*
+          What happened lately; each opens the page behind it. The findings are not repeated here:
+          they are in the security overview right below.
+        */}
+        <div className={cx('stagger grid gap-3', hasWorkflows ? 'grid-cols-1 @xl:grid-cols-3' : 'grid-cols-1 @xl:grid-cols-2')}>
           <Stat
             label="Runs, laatste 7 dagen"
             value={loading ? '…' : weekRuns.length}
@@ -302,17 +299,22 @@ export function Home({
             ) : (
               <SecurityPosture
                 summary={latest}
-                history={history.map((a) => a.summary.score).filter((score): score is number => score !== null)}
+                history={history.flatMap((a) => (a.summary.score === null ? [] : [{ score: a.summary.score, finishedAt: a.finishedAt }]))}
+                focus={focus}
                 onAll={() => onView({ kind: 'assessments' })}
-                onStatus={(status) => onView({ kind: 'assessments', status: [status] })}
-                onCategory={(category) => onView({ kind: 'assessments', status: [], category })}
+                onStatus={(status) => narrow({ ...focus, status: focus.status === status ? undefined : status })}
+                onCategory={(category) => narrow({ ...focus, category: focus.category === category ? undefined : category })}
               />
             )}
             {latest && (
               <TopFindings
                 report={report}
+                focus={focus}
+                onClear={() => narrow({})}
                 onFinding={(finding) => onView({ kind: 'assessments', finding })}
-                onAll={() => onView({ kind: 'assessments', status: ['Fail', 'Warning'] })}
+                onAll={() =>
+                  onView({ kind: 'assessments', status: focus.status ? [focus.status] : ['Fail', 'Warning'], category: focus.category })
+                }
               />
             )}
           </div>
@@ -328,7 +330,12 @@ export function Home({
               ) : runs.kind === 'error' ? (
                 <p className="text-xs text-risk-destructive">{runs.message}</p>
               ) : runs.value.length === 0 ? (
-                <EmptyState compact icon={Activity} title="Nog geen runs">
+                <EmptyState
+                  compact
+                  icon={Activity}
+                  title="Nog geen runs"
+                  action={<CardLink onClick={() => onView({ kind: 'all' })}>Naar Alle acties</CardLink>}
+                >
                   Voer een actie uit; hier zie je wat er recent gebeurde.
                 </EmptyState>
               ) : (
@@ -417,7 +424,7 @@ function DossierRow({ item, onOpen }: { item: WeekItem; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        title={dossier.name}
+        data-tip={dossier.name}
         className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left transition hover:bg-raised"
       >
         <span className={cx('mt-px w-16 shrink-0 text-xs tabular-nums', late ? 'font-medium text-risk-change' : 'text-muted')}>
@@ -452,15 +459,18 @@ function Loading() {
 function SecurityPosture({
   summary,
   history,
+  focus,
   onAll,
   onStatus,
   onCategory,
 }: {
   summary: AssessmentSummary;
   /** The scores of all assessments, oldest first. */
-  history: number[];
+  history: { score: number; finishedAt: string }[];
+  /** The status and category the findings below are narrowed to; those parts show as pressed. */
+  focus: FindingFocus;
   onAll: () => void;
-  onStatus: (status: FindingStatus) => void;
+  onStatus: (status: FocusStatus) => void;
   onCategory: (name: string) => void;
 }) {
   const { score, counts } = summary.summary;
@@ -474,7 +484,14 @@ function SecurityPosture({
   const categories = [...summary.summary.categories].sort((a, b) => (a.score ?? 101) - (b.score ?? 101));
   const parts = [
     { status: 'Fail', label: 'Niet in orde', count: open.fail, bar: 'bg-risk-destructive', text: 'text-risk-destructive', icon: CircleX },
-    { status: 'Warning', label: 'Aandacht', count: open.warning, bar: 'bg-risk-change', text: 'text-risk-change', icon: TriangleAlert },
+    {
+      status: 'Warning',
+      label: 'Aandacht',
+      count: open.warning,
+      bar: 'bg-risk-change-fill',
+      text: 'text-risk-change',
+      icon: TriangleAlert,
+    },
     { status: 'Pass', label: 'In orde', count: counts.Pass, bar: 'bg-risk-read', text: 'text-risk-read', icon: CircleCheck },
   ] as const;
   const verdict = { good: 'Op orde', warn: 'Vraagt aandacht', bad: 'Kwetsbaar', default: 'Geen score' }[tone];
@@ -483,7 +500,7 @@ function SecurityPosture({
     <section className="surface-hero @container flex min-w-0 flex-col rounded-2xl" aria-labelledby="posture-title">
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
         <div className="flex min-w-0 items-center gap-3">
-          <IconTile icon={ShieldCheck} />
+          <ShieldCheck className="size-4 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" />
           <div className="min-w-0">
             <h2 id="posture-title" className="truncate text-card-title font-semibold tracking-[-0.01em] text-fg">
               Beveiligingsstatus
@@ -519,39 +536,39 @@ function SecurityPosture({
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-          {/* Compared with the previous assessment. */}
-          <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
-            <Figure label="Sinds vorige">
-              {!comparison || delta === null ? (
-                <span className="text-body text-fg-3">Eerste meting</span>
-              ) : (
-                <span
-                  className={cx(
-                    'inline-flex items-center gap-1',
-                    delta > 0 ? 'text-risk-read' : delta < 0 ? 'text-risk-destructive' : 'text-fg-3',
-                  )}
-                >
-                  {delta > 0 ? (
-                    <ArrowUpRight className="size-4" aria-hidden="true" />
-                  ) : delta < 0 ? (
-                    <ArrowDownRight className="size-4" aria-hidden="true" />
-                  ) : (
-                    <Minus className="size-4" aria-hidden="true" />
-                  )}
-                  {delta > 0 ? `+${delta}` : delta} punten
-                </span>
-              )}
-            </Figure>
-            <Figure label="Nieuwe bevindingen">{comparison ? comparison.new : '–'}</Figure>
-            <Figure label="Opgelost">{comparison ? comparison.resolved : '–'}</Figure>
-            <Figure label="Scoreverloop">
-              {history.length >= 2 ? (
-                <Sparkline values={history} tone={tone === 'default' ? 'accent' : tone} width={96} height={26} />
-              ) : (
-                <span className="text-body text-fg-3">{history.length === 1 ? '1 meting' : `${history.length} metingen`}</span>
-              )}
-            </Figure>
-          </div>
+          {/* Compared with the previous assessment; after the first one there is nothing to compare yet. */}
+          {!comparison && history.length < 2 ? (
+            <p className="rounded-xl border border-dashed border-line px-3 py-2.5 text-body text-muted">
+              Eerste meting. Na het volgende assessment zie je hier wat er veranderde.
+            </p>
+          ) : (
+            <div className="grid grid-cols-3 gap-3">
+              <Figure label="Sinds vorige">
+                {!comparison || delta === null ? (
+                  <span className="text-body text-fg-3">Eerste meting</span>
+                ) : (
+                  <span
+                    className={cx(
+                      'inline-flex items-center gap-1',
+                      delta > 0 ? 'text-risk-read' : delta < 0 ? 'text-risk-destructive' : 'text-fg-3',
+                    )}
+                  >
+                    {delta > 0 ? (
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    ) : delta < 0 ? (
+                      <ArrowDownRight className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Minus className="size-4" aria-hidden="true" />
+                    )}
+                    {delta > 0 ? `+${delta}` : delta} punten
+                  </span>
+                )}
+              </Figure>
+              <Figure label="Nieuwe bevindingen">{comparison ? comparison.new : '–'}</Figure>
+              <Figure label="Opgelost">{comparison ? comparison.resolved : '–'}</Figure>
+            </div>
+          )}
+          {history.length >= 2 && <ScoreTrend points={history} />}
 
           {total > 0 && (
             <div>
@@ -572,12 +589,23 @@ function SecurityPosture({
                     part.count > 0 && (
                       <span
                         key={part.status}
-                        className={cx(part.bar, 'rounded-full')}
+                        data-tip={`${part.label}: ${part.count} (${Math.round((part.count / total) * 100)}%)`}
+                        className={cx(
+                          part.bar,
+                          'rounded-full transition-opacity duration-150',
+                          focus.status && focus.status !== part.status && 'opacity-35',
+                        )}
                         style={{ width: `${(part.count / total) * 100}%` }}
                       />
                     ),
                 )}
-                {open.accepted > 0 && <span className="rounded-full bg-subtle" style={{ width: `${(open.accepted / total) * 100}%` }} />}
+                {open.accepted > 0 && (
+                  <span
+                    data-tip={`Geaccepteerd: ${open.accepted}`}
+                    className="rounded-full bg-subtle"
+                    style={{ width: `${(open.accepted / total) * 100}%` }}
+                  />
+                )}
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {parts.map((part) => (
@@ -586,8 +614,14 @@ function SecurityPosture({
                     key={part.status}
                     type="button"
                     onClick={() => onStatus(part.status)}
-                    title={`Bevindingen: ${part.label.toLowerCase()}`}
-                    className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-well/30 px-3 py-2.5 text-left transition duration-150 hover:border-line-strong hover:bg-raised/60"
+                    aria-pressed={focus.status === part.status}
+                    data-tip={focus.status === part.status ? 'Filter weghalen' : `Alleen ${part.label.toLowerCase()} tonen`}
+                    className={cx(
+                      'flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition duration-150',
+                      focus.status === part.status
+                        ? 'border-accent/50 bg-accent/10'
+                        : 'border-line bg-well/30 hover:border-line-strong hover:bg-raised/60',
+                    )}
                   >
                     <part.icon className={cx('size-4.5 shrink-0', part.text)} aria-hidden="true" />
                     <span className="min-w-0 flex-1">
@@ -609,7 +643,7 @@ function SecurityPosture({
         <ul className="grid gap-x-6 gap-y-0.5 @xl:grid-cols-2">
           {categories.map((category) =>
             category.score === null ? (
-              <li key={category.key} className="flex items-center gap-3 px-2 py-1.5 text-xs" title="Geen controles van toepassing">
+              <li key={category.key} className="flex items-center gap-3 px-2 py-1.5 text-xs" data-tip="Geen controles van toepassing">
                 <span className="w-32 truncate text-subtle">{category.name}</span>
                 <span className="h-1.5 flex-1 rounded-full border border-dashed border-line" aria-hidden="true" />
                 <span className="w-8 text-right text-subtle">n.v.t.</span>
@@ -620,8 +654,16 @@ function SecurityPosture({
                 <button
                   type="button"
                   onClick={() => onCategory(category.name)}
-                  title={`Bevindingen van ${category.name}`}
-                  className="group flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition duration-150 hover:bg-raised/60"
+                  aria-pressed={focus.category === category.name}
+                  data-tip={
+                    focus.category === category.name
+                      ? 'Filter weghalen'
+                      : `${category.counts.Fail} niet in orde, ${category.counts.Warning} aandacht: toon ze hieronder`
+                  }
+                  className={cx(
+                    'group flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-xs transition duration-150',
+                    focus.category === category.name ? 'bg-accent/10 ring-1 ring-accent/30 ring-inset' : 'hover:bg-raised/60',
+                  )}
                 >
                   <span className="w-32 truncate text-fg-2 group-hover:text-fg">{category.name}</span>
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised-2" aria-hidden="true">
@@ -651,105 +693,205 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const FINDING_STATUS: Record<'Fail' | 'Warning', { label: string; icon: LucideIcon; className: string }> = {
+const FINDING_STATUS: Record<FocusStatus, { label: string; icon: LucideIcon; className: string }> = {
   Fail: { label: 'Niet in orde', icon: CircleX, className: 'text-risk-destructive' },
   Warning: { label: 'Aandacht', icon: TriangleAlert, className: 'text-risk-change' },
+  Pass: { label: 'In orde', icon: CircleCheck, className: 'text-risk-read' },
 };
 
-/** The five open findings that weigh most: severity first, then how many objects they hit. */
+/**
+ * The five findings that weigh most: severity first, then how many objects they hit. Open findings
+ * by default; narrowed by focus when a status or category above is chosen. A click anywhere on a
+ * row opens the finding; arrow keys move between the rows.
+ */
 function TopFindings({
   report,
+  focus,
+  onClear,
   onFinding,
   onAll,
 }: {
   report: Load<Assessment | null>;
+  focus: FindingFocus;
+  onClear: () => void;
   onFinding: (id: string) => void;
   onAll: () => void;
 }) {
   if (report.kind === 'ready' && report.value === null) return null;
+  const statuses: FindingStatus[] = focus.status ? [focus.status] : ['Fail', 'Warning'];
   const top =
     report.kind === 'ready' && report.value
       ? report.value.findings
-          .filter((f) => (f.status === 'Fail' || f.status === 'Warning') && f.severity !== 'Info')
+          .filter(
+            (f) =>
+              statuses.includes(f.status) &&
+              // Open findings of severity Info are no work; checks that are in order show all.
+              (f.status === 'Pass' || f.severity !== 'Info') &&
+              (!focus.category || f.category === focus.category),
+          )
           .sort(
             (a, b) =>
               SEVERITIES[a.severity].rank - SEVERITIES[b.severity].rank || b.affectedCount - a.affectedCount || a.id.localeCompare(b.id),
           )
           .slice(0, 5)
       : [];
+  const filtered = focus.status !== undefined || focus.category !== undefined;
+  const filterLabel = [focus.status && FINDING_STATUS[focus.status].label, focus.category].filter(Boolean).join(' · ');
   return (
-    <Card
-      title="Belangrijkste bevindingen"
-      description="Open bevindingen, zwaarste eerst"
-      icon={ListChecks}
-      action={<CardLink onClick={onAll}>Alle bevindingen</CardLink>}
-      bodyClassName="px-0 pb-2"
-    >
-      {report.kind === 'loading' ? (
-        <div className="px-5">
-          <Loading />
+    <div id="top-findings" className="scroll-mt-4">
+      <Card
+        title="Belangrijkste bevindingen"
+        description={filtered ? 'Gefilterd vanuit de beveiligingsstatus' : 'Open bevindingen, zwaarste eerst'}
+        icon={ListChecks}
+        action={<CardLink onClick={onAll}>{filtered ? 'Alle met dit filter' : 'Alle bevindingen'}</CardLink>}
+        bodyClassName="px-0 pb-2"
+      >
+        {filtered && (
+          <div className="mb-2 flex items-center gap-2 px-5">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-accent/10 py-0.5 pr-1 pl-2 text-xs font-medium text-accent ring-1 ring-accent/30 ring-inset">
+              {filterLabel}
+              <button
+                type="button"
+                onClick={onClear}
+                aria-label={`Filter ${filterLabel} weghalen`}
+                data-tip="Filter weghalen"
+                className="grid size-4.5 place-items-center rounded-sm transition hover:bg-accent/20"
+              >
+                <X className="size-3" aria-hidden="true" />
+              </button>
+            </span>
+          </div>
+        )}
+        {report.kind === 'loading' ? (
+          <div className="px-5">
+            <Loading />
+          </div>
+        ) : report.kind === 'error' ? (
+          <p className="px-5 text-xs text-risk-destructive">{report.message}</p>
+        ) : top.length === 0 ? (
+          <p className="flex items-center gap-2 px-5 py-2 text-body text-fg-3">
+            <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
+            {filtered ? 'Geen bevindingen met dit filter.' : 'Geen openstaande bevindingen'}
+          </p>
+        ) : (
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pijltjes verplaatsen de focus tussen de knoppen in de rijen
+          <table className="w-full table-fixed text-dense" onKeyDown={moveRowFocus}>
+            <thead>
+              <tr className="text-left text-micro tracking-[0.06em] text-subtle uppercase">
+                <th className="w-28 py-2 pr-3 pl-5 font-semibold">Prioriteit</th>
+                <th className="px-3 py-2 font-semibold">Bevinding</th>
+                <th className="hidden w-32 px-3 py-2 font-semibold @2xl:table-cell">Status</th>
+                <th className="hidden w-24 px-3 py-2 text-right font-semibold @xl:table-cell">Objecten</th>
+                <th className="w-10 py-2 pr-5">
+                  <span className="sr-only">Openen</span>
+                </th>
+              </tr>
+            </thead>
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- een klik op de rij doet wat de knop in de rij doet; met het toetsenbord is dat de knop zelf */}
+            <tbody onClick={clickRow}>
+              {top.map((finding) => {
+                // The filter above keeps only these three.
+                const status = FINDING_STATUS[finding.status as FocusStatus];
+                return (
+                  <tr key={finding.id} className={cx('group border-t border-line-subtle', tableClass.row, tableClass.rowClickable)}>
+                    <td className="py-2.5 pr-3 pl-5">
+                      <SeverityBadge severity={finding.severity} />
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <button
+                        type="button"
+                        data-row-focus
+                        onClick={() => onFinding(finding.id)}
+                        data-tip={finding.title}
+                        className={cx(tableClass.rowButton, 'block max-w-full truncate font-medium text-fg-2 group-hover:text-fg')}
+                      >
+                        {finding.title}
+                      </button>
+                      <span className="block truncate text-meta text-subtle">{finding.category}</span>
+                    </td>
+                    <td className="hidden px-3 py-2.5 @2xl:table-cell">
+                      <span className={cx('inline-flex items-center gap-1.5 text-xs whitespace-nowrap', status.className)}>
+                        <status.icon className="size-3.5" aria-hidden="true" />
+                        {status.label}
+                      </span>
+                    </td>
+                    <td className="hidden px-3 py-2.5 text-right text-xs text-muted tabular-nums @xl:table-cell">
+                      {finding.affectedCount > 0 ? finding.affectedCount.toLocaleString('nl-NL') : '–'}
+                    </td>
+                    <td className="py-2.5 pr-5 text-right">
+                      <ChevronRight
+                        className="ml-auto size-4 text-subtle opacity-0 transition group-focus-within:opacity-100 group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:group-hover:translate-x-0"
+                        aria-hidden="true"
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * The score of the last (up to 12) assessments as a line with a point per assessment; the dashed
+ * lines are the bands (80 good, 50 attention). Each point shows its date and score on hover; the
+ * whole is read out as one list.
+ */
+function ScoreTrend({ points }: { points: { score: number; finishedAt: string }[] }) {
+  const shown = points.slice(-12);
+  const x = (index: number) => (index / (shown.length - 1)) * 100;
+  // Room above and below, so the points at 0 and 100 are not cut off.
+  const y = (score: number) => 6 + (100 - score) * 0.88;
+  return (
+    <div>
+      <div className="mb-2 flex items-baseline justify-between text-xs">
+        <span className="font-medium text-fg-3">Scoreverloop</span>
+        <span className="text-subtle">laatste {shown.length} assessments</span>
+      </div>
+      <div
+        className="relative h-24 rounded-xl border border-line bg-well/30"
+        role="img"
+        aria-label={`Scoreverloop: ${shown.map((p) => `${formatDate(p.finishedAt)} ${p.score}`).join(', ')}`}
+      >
+        <div className="absolute inset-y-2 right-9 left-3">
+          {[80, 50].map((band) => (
+            <span
+              key={band}
+              className="absolute inset-x-0 border-t border-dashed border-line-strong/60"
+              style={{ top: `${y(band)}%` }}
+              aria-hidden="true"
+            >
+              <span className="absolute left-full -translate-y-1/2 pl-2 text-micro leading-none text-subtle">{band}</span>
+            </span>
+          ))}
+          <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline
+              points={shown.map((p, i) => `${x(i)},${y(p.score)}`).join(' ')}
+              fill="none"
+              stroke="var(--color-accent)"
+              strokeWidth="1.75"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {shown.map((p, i) => (
+            <span
+              key={`${p.finishedAt}-${i}`}
+              data-tip={`${formatDate(p.finishedAt)}, ${time(p.finishedAt)}: ${p.score} van 100`}
+              className={cx(
+                'absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card transition-transform duration-150 after:absolute after:-inset-2 hover:scale-150',
+                TONE_BAR[scoreTone(p.score)],
+              )}
+              style={{ left: `${x(i)}%`, top: `${y(p.score)}%` }}
+            />
+          ))}
         </div>
-      ) : report.kind === 'error' ? (
-        <p className="px-5 text-xs text-risk-destructive">{report.message}</p>
-      ) : top.length === 0 ? (
-        <p className="flex items-center gap-2 px-5 text-body text-fg-3">
-          <CircleCheck className="size-4 shrink-0 text-risk-read" aria-hidden="true" />
-          Geen openstaande bevindingen
-        </p>
-      ) : (
-        <table className="w-full table-fixed text-body">
-          <thead>
-            <tr className="text-left text-micro tracking-[0.06em] text-subtle uppercase">
-              <th className="w-28 py-2 pr-3 pl-5 font-semibold">Prioriteit</th>
-              <th className="px-3 py-2 font-semibold">Bevinding</th>
-              <th className="hidden w-32 px-3 py-2 font-semibold @2xl:table-cell">Status</th>
-              <th className="hidden w-24 px-3 py-2 text-right font-semibold @xl:table-cell">Objecten</th>
-              <th className="w-28 py-2 pr-5 pl-3 text-right font-semibold">
-                <span className="sr-only">Actie</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {top.map((finding) => {
-              const status = FINDING_STATUS[finding.status === 'Fail' ? 'Fail' : 'Warning'];
-              return (
-                <tr key={finding.id} className="group border-t border-line-subtle transition-colors hover:bg-accent/[0.045]">
-                  <td className="py-2.5 pr-3 pl-5">
-                    <SeverityBadge severity={finding.severity} />
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <span className="block truncate font-medium text-fg-2 group-hover:text-fg" title={finding.title}>
-                      {finding.title}
-                    </span>
-                    <span className="block truncate text-meta text-subtle">{finding.category}</span>
-                  </td>
-                  <td className="hidden px-3 py-2.5 @2xl:table-cell">
-                    <span className={cx('inline-flex items-center gap-1.5 text-xs whitespace-nowrap', status.className)}>
-                      <status.icon className="size-3.5" aria-hidden="true" />
-                      {status.label}
-                    </span>
-                  </td>
-                  <td className="hidden px-3 py-2.5 text-right text-xs text-muted tabular-nums @xl:table-cell">
-                    {finding.affectedCount > 0 ? finding.affectedCount.toLocaleString('nl-NL') : '–'}
-                  </td>
-                  <td className="py-2.5 pr-5 pl-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => onFinding(finding.id)}
-                      aria-label={`${finding.title} openen`}
-                      className={cx(buttonClass.secondary, 'h-7 px-2.5')}
-                    >
-                      Openen
-                      <ChevronRight className="size-3.5" aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -806,7 +948,7 @@ function RunRow({ run, onOpen }: { run: RunRecord; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        title={run.actionName}
+        data-tip={run.actionName}
         className="flex w-full items-center gap-3 rounded-lg py-1.5 pr-1 text-left transition hover:bg-raised/60"
       >
         <span className="relative rounded-lg bg-card">
@@ -880,7 +1022,7 @@ function Expiring({ tenant, className }: { tenant: Tenant; className?: string })
 
 const RISK_TONE: Record<Risk, { label: string; tile: string; dot: string }> = {
   read: { label: 'Lezen', tile: 'bg-info/12 text-info', dot: 'bg-info' },
-  change: { label: 'Wijzigen', tile: 'bg-risk-change/12 text-risk-change', dot: 'bg-risk-change' },
+  change: { label: 'Wijzigen', tile: 'bg-risk-change/12 text-risk-change', dot: 'bg-risk-change-fill' },
   destructive: { label: 'Destructief', tile: 'bg-risk-destructive/12 text-risk-destructive', dot: 'bg-risk-destructive' },
 };
 

@@ -8,6 +8,7 @@ import { ARCHITECTURE_LABEL, describeDetection, formatSize } from '../lib/packag
 import { cx } from '../lib/util';
 import { EmptyState } from './EmptyState';
 import { ErrorState, moveRowFocus, tableClass, TableSkeleton } from './Table';
+import { toast } from '../lib/toast';
 
 const COLUMNS = ['Naam', 'Versie', 'Uitgever', 'Detectie', 'Grootte', 'Gemaakt'];
 
@@ -44,6 +45,7 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
     setError(null);
     try {
       await api.removePackage(tenant.id, id);
+      toast('Pakket verwijderd');
       setConfirmId(null);
       setSelectedId(null);
       refresh();
@@ -83,7 +85,16 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
           ) : load.kind === 'error' ? (
             <ErrorState title="Pakketten niet geladen" message={load.message} onRetry={refresh} />
           ) : packages.length === 0 ? (
-            <EmptyState icon={Package} title="Nog geen pakketten">
+            <EmptyState
+              icon={Package}
+              title="Nog geen pakketten"
+              action={
+                <button type="button" onClick={onBuild} className={buttonClass.primary}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  Nieuw pakket
+                </button>
+              }
+            >
               Zet de installer met alles wat die nodig heeft in een eigen map en kies Nieuw pakket. Bij een MSI vult JorShell naam, versie,
               opdrachten en detectie zelf in.
             </EmptyState>

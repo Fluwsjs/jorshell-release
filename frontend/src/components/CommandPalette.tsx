@@ -279,7 +279,7 @@ export function CommandPalette({
           {items.length === 0 && !searching && (
             <li className="flex flex-col items-center px-4 py-8 text-center">
               <SearchX className="size-5 text-subtle" aria-hidden="true" />
-              <p className="mt-2 text-body font-medium text-fg-2">Geen resultaten voor “{needle}”</p>
+              <p className="mt-2 text-dense font-medium text-fg-2">Geen resultaten voor “{needle}”</p>
               <p className="mt-0.5 text-xs text-muted">Zoek op de naam of omschrijving van een actie, een scherm of een tenant.</p>
             </li>
           )}
@@ -315,7 +315,7 @@ export function CommandPalette({
                           <Icon className={cx('size-4 shrink-0', current === active ? 'text-accent' : 'text-muted')} aria-hidden="true" />
                         ) : null}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body text-fg">{item.label}</span>
+                          <span className="block truncate text-dense text-fg">{item.label}</span>
                           <span className="block truncate text-meta text-subtle">{item.hint}</span>
                         </span>
                         {item.badge && <span className="text-meta text-muted">{item.badge}</span>}

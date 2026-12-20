@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { CircleCheck, CircleMinus, CircleX, RotateCw, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { badgeClass, buttonClass, toneClass } from './ui';
@@ -9,12 +9,15 @@ import { cx } from '../lib/util';
  * Header cells align like their column (numbers right), rows have one hover and one selected style.
  */
 export const tableClass = {
-  table: 'w-full border-separate border-spacing-0 text-body',
+  table: 'w-full border-separate border-spacing-0 text-dense',
   thead: 'sticky top-0 z-10',
   th: 'h-9 border-b border-line bg-panel px-3 text-left text-micro font-semibold tracking-[0.06em] whitespace-nowrap text-subtle uppercase',
   td: 'border-b border-line-subtle px-3 py-2',
-  row: 'transition-colors duration-100 hover:bg-accent/[0.045]',
+  // The row also lights up while its button has keyboard focus, not only the button's outline.
+  row: 'transition-colors duration-100 hover:bg-accent/[0.045] has-[:focus-visible]:bg-accent/[0.07]',
   rowSelected: 'bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)] hover:bg-accent/12',
+  /** A row that opens something on a click anywhere (see clickRow). */
+  rowClickable: 'cursor-pointer',
   /** The cell's main button, the target of arrow-key navigation. */
   rowButton: 'rounded-sm text-left focus-visible:outline-offset-1',
 };
@@ -41,6 +44,17 @@ export function moveRowFocus(event: KeyboardEvent<HTMLElement>): void {
     all[next].focus();
     all[next].scrollIntoView({ block: 'nearest' });
   }
+}
+
+/**
+ * On a tbody: a click anywhere on a row, outside its own controls and not while selecting text,
+ * does what the row's main button (data-row-focus) does. The keyboard uses that button itself.
+ */
+export function clickRow(event: MouseEvent<HTMLElement>): void {
+  const target = event.target as HTMLElement;
+  if (target.closest('button, a, input, select, textarea, label, summary')) return;
+  if (window.getSelection()?.toString()) return;
+  target.closest('tr')?.querySelector<HTMLElement>('[data-row-focus]')?.click();
 }
 
 /** A grey placeholder bar while content loads. */

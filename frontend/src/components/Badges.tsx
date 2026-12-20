@@ -43,7 +43,7 @@ export function RiskBadge({ risk, className }: { risk: Risk; className?: string 
   const meta = RISK[risk];
   const Icon = meta.icon;
   return (
-    <span title={meta.title} className={cx(badgeClass, meta.className, className)}>
+    <span data-tip={meta.title} className={cx(badgeClass, meta.className, className)}>
       <Icon className="size-3" aria-hidden="true" />
       {meta.label}
     </span>
@@ -61,7 +61,7 @@ export function StatusDot({ status, busy = false }: { status: CheckStatus; busy?
       className={cx(
         'inline-block size-2 shrink-0',
         status === 'ok' && 'rounded-full bg-risk-read',
-        status === 'warning' && 'rotate-45 rounded-[1px] bg-risk-change',
+        status === 'warning' && 'rotate-45 rounded-[1px] bg-risk-change-fill',
         status === 'error' && 'rounded-[1px] bg-risk-destructive',
         (status === 'untested' || status === 'skipped') && 'rounded-full ring-1 ring-subtle ring-inset',
       )}
@@ -92,7 +92,7 @@ export function AuthModeBadge({ mode, className }: { mode: AuthMode; className?:
   const Icon = delegated ? UserRound : KeyRound;
   return (
     <span
-      title={
+      data-tip={
         delegated
           ? 'Verbindt met je eigen beheerdersaccount. Aanmelding blijft alleen in het geheugen van JorShell.'
           : 'Verbindt met de app-registraties JorShell-Reader en JorShell-Operator (certificaat).'
@@ -123,7 +123,7 @@ export function TenantChip({ tenant, className }: { tenant: Pick<Tenant, 'accent
 /** Marks a preview (a -WhatIf run): the run planned its changes but changed nothing. */
 export function WhatIfBadge({ className }: { className?: string }) {
   return (
-    <span title="Preview: er is niets gewijzigd" className={cx(badgeClass, 'bg-preview/10 text-preview ring-preview/30', className)}>
+    <span data-tip="Preview: er is niets gewijzigd" className={cx(badgeClass, 'bg-preview/10 text-preview ring-preview/30', className)}>
       <FlaskConical className="size-3" aria-hidden="true" />
       Preview
     </span>

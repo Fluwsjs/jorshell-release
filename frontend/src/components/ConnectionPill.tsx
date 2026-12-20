@@ -43,7 +43,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
 
   const dot = connectionDot(tenant, signIn);
   const pill =
-    'flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 text-body whitespace-nowrap text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised';
+    'flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 text-dense whitespace-nowrap text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised';
 
   // Not signed in: the pill itself starts the sign-in for this tenant.
   if (state === 'signed-out' && !failed) {
@@ -52,7 +52,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
         type="button"
         onClick={() => signIn.signIn(tenant.id)}
         disabled={otherSignIn}
-        title={
+        data-tip={
           otherSignIn
             ? 'Er loopt al een aanmelding voor een andere tenant.'
             : `Aanmelden bij ${tenant.displayName} met een beheerdersaccount van deze tenant`
@@ -88,7 +88,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Verbinding met ${tenant.displayName}: ${label}`}
-        title={`Verbinding met ${tenant.displayName}: ${label}`}
+        data-tip={`Verbinding met ${tenant.displayName}: ${label}`}
         onClick={() => setOpen((value) => !value)}
         className={cx(pill, open && 'bg-raised', failed && 'text-risk-destructive')}
       >
@@ -170,7 +170,7 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
                 type="button"
                 onClick={() => signIn.signIn(tenant.id)}
                 disabled={signIn.signingInId !== null}
-                title="Opnieuw aanmelden, bijvoorbeeld na het activeren van een rol in PIM"
+                data-tip="Opnieuw aanmelden, bijvoorbeeld na het activeren van een rol in PIM"
                 className={signedIn ? buttonClass.secondary : buttonClass.primary}
               >
                 <LogIn className="size-3.5" aria-hidden="true" />

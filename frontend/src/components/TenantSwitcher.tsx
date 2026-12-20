@@ -27,7 +27,7 @@ function TenantMark({ tenant, signIn, size = 'md' }: { tenant: Tenant; signIn: S
       aria-hidden="true"
       className={cx(
         'relative grid shrink-0 place-items-center rounded-md font-semibold text-fg',
-        size === 'md' ? 'size-7 text-body' : 'size-6 text-meta',
+        size === 'md' ? 'size-7 text-dense' : 'size-6 text-meta',
       )}
       style={{
         backgroundColor: `color-mix(in srgb, ${color} 22%, transparent)`,
@@ -53,7 +53,7 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Actieve tenant: ${active.displayName} (${active.primaryDomain}), ${activeState}. Klik om te wisselen.`}
-        title={`${active.displayName} · ${activeState}`}
+        data-tip={`${active.displayName} · ${activeState}`}
         onClick={() => setOpen((value) => !value)}
         className={cx(
           'flex h-9 max-w-64 min-w-0 items-center gap-2.5 rounded-lg pr-1.5 pl-1 text-left transition hover:bg-raised',
@@ -62,7 +62,7 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
       >
         <TenantMark tenant={active} signIn={signIn} />
         <span className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-body font-semibold text-fg">{active.displayName}</span>
+          <span className="truncate text-dense font-semibold text-fg">{active.displayName}</span>
           <span className="hidden truncate text-meta text-muted md:block">{active.primaryDomain}</span>
         </span>
         {active.isHybrid && <span className={cx(badgeClass, toneClass.neutral, 'hidden lg:inline-flex')}>Hybride</span>}
@@ -92,7 +92,7 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
                   >
                     <TenantMark tenant={tenant} signIn={signIn} size="sm" />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="truncate text-body font-medium text-fg">{tenant.displayName}</span>
+                      <span className="truncate text-dense font-medium text-fg">{tenant.displayName}</span>
                       <span className="truncate text-xs text-muted">{tenant.primaryDomain}</span>
                     </span>
                     <span className="shrink-0 text-meta text-muted">{CONNECTION_LABEL[connectionState(tenant, signIn)]}</span>
