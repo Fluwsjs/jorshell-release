@@ -17,6 +17,19 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
+## Rapport-redesign (2026-12-20): af, niet gecommit, wacht op akkoord
+
+- Alleen presentatie in `JorAssessmentReport.ps1`: model, score, checks en Excel-inhoud ongewijzigd. HTML en
+  PDF delen één ontwerpsysteem (`Get-JorReportCss`, rem-maten; `Get-JorReportPrintCss` schaalt naar A4).
+- Nieuw: omslag met kerncijfers, dashboard (meter, tegels, verdeling, categorieën, ernst, frameworks,
+  verloop), actieplan als roadmap, vaste bevindingcomponent, hoofdstuk Verantwoording (methode, gewichten,
+  tijden, beperkingen), navigatie in de browser. Inter (OFL) en het logo zitten als data-URI in het rapport.
+- `reportVersion` 3: oude rapporten en hun PDF worden bij downloaden opnieuw gemaakt.
+- **Getest:** rapporttests, assessmenttests, PSScriptAnalyzer; PDF's van de echte testtenant, een
+  stressversie en de 0.26-fixture pagina voor pagina bekeken; HTML op desktop-, tablet- en telefoonbreedte.
+- **Open:** de actieplan-groepen volgen het bestaande `effort` (snelle winst, korte termijn, project), geen
+  middellange/lange termijn. PDF-fonts zijn Type 3 (Chromium met een variabel font).
+
 ## Nulmeting fase 1 (0.36.0): af, lokaal gecommit, wacht op akkoord voor de push
 
 - Plan: [NULMETING_FASE_1_PLAN.md](NULMETING_FASE_1_PLAN.md). ADR 0008 (snapshot-opslag) en 0009 (statusmodel).

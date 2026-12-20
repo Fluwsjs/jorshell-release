@@ -57,11 +57,12 @@ AfterAll {
 Describe 'HTML report' {
     It 'has the chapters in order, the CSP and escaped names' {
         $html = Get-TestHtml
-        $order = @('Beveiligingsassessment Microsoft 365', 'Managementsamenvatting', 'Actieplan', '<h2>Bevindingen', 'Geaccepteerde risico', 'Vergelijking met het vorige assessment', 'Dekking en beperkingen', 'Bijlage: getroffen objecten')
+        # The chapter names are also in the navigation, so the order is checked on the headings.
+        $order = @('Beveiligingsassessment Microsoft 365', '<h2>Managementsamenvatting', '<h2>Actieplan', '<h2>Bevindingen', '<h2>Geaccepteerde risico', '<h2>Vergelijking met het vorige assessment', '<h2>Dekking en beperkingen', '<h2>Verantwoording', '<h2>Bijlage: getroffen objecten')
         $positions = @($order | ForEach-Object { $html.IndexOf($_) })
         $positions | Should -Not -Contain -1
         ($positions | Sort-Object) | Should -Be $positions
-        $html | Should -Match '<meta http-equiv="Content-Security-Policy" content="default-src ''none''; style-src ''unsafe-inline''; img-src data:; script-src ''unsafe-inline''">'
+        $html | Should -Match '<meta http-equiv="Content-Security-Policy" content="default-src ''none''; style-src ''unsafe-inline''; img-src data:; font-src data:; script-src ''unsafe-inline''">'
         $html | Should -Match 'Contoso &lt;script&gt;alert\(1\)&lt;/script&gt;'
         $html | Should -Not -Match '<script'
         $html | Should -Match 'Waarom dit ertoe doet:</strong> Een aanvaller komt zo binnen.'
@@ -77,6 +78,21 @@ Describe 'HTML report' {
         $html | Should -Match 'counter\(page\) " van " counter\(pages\)'
         $html | Should -Match '@page :first'
         $html | Should -Not -Match 'content: "Contoso <'
+    }
+
+    It 'shows the real figures on the cover, a trend only from two assessments, and every check that was not assessed with its reason' {
+        $record = Get-TestRecord
+        $record['trend'] = @($record['trend'][1])
+        $record['coverage'] = [ordered]@{ total = 2; assessed = 1; percent = 50; notAssessed = [ordered]@{ PermissionDenied = 1 }; categories = @() }
+        $gap = $record['findings'] | Where-Object { $_['status'] -eq 'Pass' } | Select-Object -First 1
+        $gap['status'] = 'PermissionDenied'
+        $gap['detail'] = 'Mist de rol Security Reader.'
+        $html = InModuleScope JorShell.Core -Parameters @{ R = $record; C = $context } { param($R, $C) ConvertTo-JorAssessmentHtml -Record $R -Context $C -Print }
+        $fails = [int]$record['summary']['counts']['Fail']
+        $html | Should -Match ('<span class="kpi-label">Niet in orde</span><span class="kpi-value">{0}</span>' -f $fails)
+        $html | Should -Match 'Nog geen verloop'
+        $html | Should -Not -Match '<svg class="trend"'
+        $html.Substring($html.IndexOf('Niet beoordeelde controles')) | Should -Match ([regex]::Escape($gap['id']) + '</td>.*?Geen recht</span></td><td class="small muted">Mist de rol Security Reader\.')
     }
 
     It 'adds the company name to the cover and falls back to the default colour for an invalid accent colour' {
@@ -143,7 +159,7 @@ Describe 'PDF' {
         $folder = InModuleScope JorShell.Core -Parameters @{ R = $record } { param($R) Save-JorAssessment -Record $R }
         foreach ($name in 'assessment.json', 'summary.json', 'rapport.html', 'rapport.xlsx') { Join-Path $folder $name | Should -Exist }
         Join-Path $folder 'rapport.pdf' | Should -Not -Exist
-        (Get-Content -LiteralPath (Join-Path $folder 'assessment.json') -Raw | ConvertFrom-Json).reportVersion | Should -Be 2
+        (Get-Content -LiteralPath (Join-Path $folder 'assessment.json') -Raw | ConvertFrom-Json).reportVersion | Should -Be 3
         Should -Invoke -ModuleName JorShell.Core Write-JorLog -ParameterFilter { $Level -eq 'Warn' -and $Message -like '*Edge niet gevonden*' } -Times 1
     }
 
@@ -172,11 +188,14 @@ Describe 'Reports of older assessments through the report route' {
     It 'remakes the 0.26 reports in the new style; a failing PDF gives 500 and HTML and Excel stay available' {
         Mock -ModuleName JorShell.Core Find-JorEdge { $null }
         Mock -ModuleName JorShell.Core Write-JorLog { }
+        # A PDF of the old report version is removed, not served.
+        $folder = Join-Path (Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath 'assessments') $fixtureId
+        Set-Content -LiteralPath (Join-Path $folder 'rapport.pdf') -Value 'oud'
         $pdf = Invoke-JorApiHandler -Name AssessmentReport -Id 'contoso-test' -AssessmentId $fixtureId -Format pdf
         $pdf.StatusCode | Should -Be 500
         $pdf.Body.error | Should -Be 'PDF maken lukte niet: Microsoft Edge niet gevonden.'
-        $folder = Join-Path (Get-JorTenantDataPath -Tenant 'contoso-test' -ChildPath 'assessments') $fixtureId
-        (Get-Content -LiteralPath (Join-Path $folder 'assessment.json') -Raw | ConvertFrom-Json).reportVersion | Should -Be 2
+        Join-Path $folder 'rapport.pdf' | Should -Not -Exist
+        (Get-Content -LiteralPath (Join-Path $folder 'assessment.json') -Raw | ConvertFrom-Json).reportVersion | Should -Be 3
         $html = Invoke-JorApiHandler -Name AssessmentReport -Id 'contoso-test' -AssessmentId $fixtureId -Format html
         $html.StatusCode | Should -Be 200
         [System.Text.Encoding]::UTF8.GetString($html.File.Bytes) | Should -Match 'Managementsamenvatting'

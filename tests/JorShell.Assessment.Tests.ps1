@@ -442,12 +442,13 @@ Invoke-JorCheck -Assessment $Assessment -Id 'APP-01' -Title 'Dubbel' -Severity L
         $html | Should -Match 'Contoso &lt;Test&gt;'
         $html | Should -Match '&lt;b&gt;Oud&lt;/b&gt;'
         $html | Should -Not -Match '<b>Oud'
-        $html | Should -Not -Match '<script|<link|src='
+        # Self-contained: the mark and the font are embedded as data URIs, nothing is fetched.
+        $html | Should -Not -Match '<script|<link|src="(?!data:)|url\((?!data:)'
         $html | Should -Match 'Managementsamenvatting'
         $html | Should -Match 'id="ID-02"'
         $html | Should -Match 'Dekking en beperkingen'
-        $html | Should -Match 'Gemeten:</strong> 2 Global Administrator'
-        $html | Should -Match 'Exchange Online:</strong> niet verbonden'
+        $html | Should -Match 'Gemeten(</span><span class="val">|: )2 Global Administrator'
+        $html | Should -Match 'Exchange Online</dt><dd>niet verbonden'
         # Only links to Microsoft documentation.
         @([regex]::Matches($html, 'href="(https?://[^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notlike 'https://learn.microsoft.com/*' }) | Should -BeNullOrEmpty
     }
