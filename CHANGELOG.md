@@ -3,6 +3,12 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.37.1
+
+- JorShell opent met een korte animatie: het logo en een groet, daarna schuift het logo naar zijn plek en bouwt het
+  scherm zich op. Hij speelt één keer per venster; klik of druk op Esc om hem over te slaan. Staan animaties uit in
+  Windows, dan zie je hem niet.
+
 ## 0.37.0
 
 - Toolbox: vijf nieuwe tools.

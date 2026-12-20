@@ -17,7 +17,15 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
-## Toolbox levering 2.4 (0.37.0, 2026-12-20): af, niet gecommit, wacht op akkoord
+## Openingsanimatie (0.37.1, 2026-12-20): af, uitgebracht
+
+- `components/Intro.tsx`: logo met groet (de groet van Start), het logo vliegt naar `[data-intro-logo]` in de zijbalk,
+  daarna spelen de entree-animaties van de app die tot dan op pauze stonden (`intro-hold` in `index.css`). Eén keer per
+  venster (`sessionStorage`), overslaan met klik of Esc/Enter/spatie, niet bij `prefers-reduced-motion`.
+- e2e-aanmelding (`signIn`) slaat de opening over; `e2e/intro.spec.ts` test haar.
+- **Getest:** lint, typecheck, Vitest (84), e2e (16); in de browser: fasen bekeken, het logo landt exact op het zijbalklogo.
+
+## Toolbox levering 2.4 (0.37.0, 2026-12-20): af, gecommit en uitgebracht
 
 - Op verzoek van Jordy vóór 2.3 en zonder spec. Vijf tools: Mijn publieke IP (`tool.network.publicip`, ipify),
   WHOIS / RDAP (`tool.dns.rdap`; IANA-bootstrap in `rdap.json`, WHOIS voor .eu/.be/.de/.io), Blacklistcheck

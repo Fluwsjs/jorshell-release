@@ -427,6 +427,73 @@
   animation-delay: 200ms;
 }
 
+/*
+  The opening (components/Intro.tsx). The logo comes in and breathes while the app loads; the
+  greeting rises. The app under it is mounted with intro-hold: every entrance animation in it waits
+  at its first frame, and plays when the opening lets go. intro-shell gives the frame of the app
+  (sidebar, navigation, top bar) an entrance of its own, only at this one moment.
+*/
+@keyframes intro-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-breathe {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 18px var(--glow));
+  }
+  50% {
+    filter: drop-shadow(0 0 34px var(--glow));
+  }
+}
+@keyframes intro-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-logo {
+  animation:
+    intro-logo-in 500ms var(--ease-out) both,
+    intro-breathe 2.4s ease-in-out 500ms infinite;
+}
+.intro-greeting {
+  animation: enter-rise 400ms var(--ease-out) both;
+}
+.intro-shell aside {
+  animation: enter-fade 300ms var(--ease-out) backwards;
+}
+.intro-shell aside nav {
+  animation: intro-slide 450ms var(--ease-out) 60ms backwards;
+}
+.intro-shell .canvas-glow > header {
+  animation: intro-drop 400ms var(--ease-out) 100ms backwards;
+}
+.intro-hold,
+.intro-hold * {
+  animation-play-state: paused !important;
+}
+
 /* A run of unknown length: a short bar glides along the track. */
 @keyframes run-indeterminate {
   from {
@@ -479,6 +546,11 @@ input[type='checkbox']:checked:focus {
   .nav-active::before,
   .run-indeterminate,
   .step-pulse,
+  .intro-logo,
+  .intro-greeting,
+  .intro-shell aside,
+  .intro-shell aside nav,
+  .intro-shell .canvas-glow > header,
   input[type='checkbox']:checked:focus {
     animation: none;
   }

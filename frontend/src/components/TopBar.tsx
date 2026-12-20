@@ -53,7 +53,7 @@ export function TopBar({
         {!tenant && (
           <>
             <div className="flex h-9 shrink-0 items-center gap-2.5 px-1.5" title={`JorShell ${session.version}`}>
-              <Logo className="size-7" />
+              <Logo className="size-7" data-intro-logo />
               <span className="hidden md:inline">
                 <Wordmark />
               </span>

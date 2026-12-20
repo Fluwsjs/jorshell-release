@@ -15,7 +15,8 @@ import { useLocalStorage } from './lib/useLocalStorage';
 import { useRun } from './lib/useRun';
 import { useSignIn, type SignInControl } from './lib/useSignIn';
 import { productInfo } from './lib/products';
-import { clamp, isWorkflow, safeColor } from './lib/util';
+import { shouldPlayIntro } from './lib/intro';
+import { clamp, cx, isWorkflow, safeColor } from './lib/util';
 import { FeaturesContext, useFeature } from './lib/features';
 import { ActionDetail, type Prefill } from './components/ActionDetail';
 import { ActionList, type RiskFilter } from './components/ActionList';
@@ -33,6 +34,7 @@ import { RunHistory } from './components/RunHistory';
 import { SignInBanner } from './components/SignInBanner';
 import { Sidebar } from './components/Sidebar';
 import { Splitter } from './components/Splitter';
+import { Intro } from './components/Intro';
 import { StatusScreen } from './components/StatusScreen';
 import { TenantManager } from './components/TenantManager';
 import { TopBar } from './components/TopBar';
@@ -52,6 +54,9 @@ type Boot =
 
 export default function App() {
   const [boot, setBoot] = useState<Boot>({ kind: 'loading' });
+  // The opening (components/Intro.tsx): playing, and holding the entrance animations of the app until it lets go.
+  const [intro, setIntro] = useState(() => shouldPlayIntro());
+  const [hold, setHold] = useState(intro);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,22 +85,30 @@ export default function App() {
     };
   }, []);
 
-  if (boot.kind === 'loading') {
-    return <StatusScreen kind="loading" />;
-  }
   if (boot.kind === 'error') {
     return <StatusScreen kind={boot.status === 401 ? 'auth' : 'error'} message={boot.message} />;
   }
+  if (boot.kind === 'loading' && !intro) {
+    return <StatusScreen kind="loading" />;
+  }
   return (
-    <FeaturesContext.Provider value={boot.session.features}>
-      <Shell
-        session={boot.session}
-        initialTenants={boot.tenants}
-        initialWarnings={boot.warnings}
-        actions={boot.actions}
-        actionErrors={boot.actionErrors}
-      />
-    </FeaturesContext.Provider>
+    <>
+      {boot.kind === 'ready' && (
+        // Always this wrapper, so the end of the opening does not mount the app anew.
+        <div className={cx('contents', intro && 'intro-shell', hold && 'intro-hold')}>
+          <FeaturesContext.Provider value={boot.session.features}>
+            <Shell
+              session={boot.session}
+              initialTenants={boot.tenants}
+              initialWarnings={boot.warnings}
+              actions={boot.actions}
+              actionErrors={boot.actionErrors}
+            />
+          </FeaturesContext.Provider>
+        </div>
+      )}
+      {intro && <Intro ready={boot.kind === 'ready'} user={boot.kind === 'ready' ? boot.session.user : null} setHold={setHold} setPlaying={setIntro} />}
+    </>
   );
 }
 

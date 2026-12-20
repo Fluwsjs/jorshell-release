@@ -6,8 +6,12 @@ export const repoRoot = path.resolve(import.meta.dirname, '..', '..');
 /** The environment Start-JorE2EServer.ps1 builds (the default of its -Path). */
 export const environment = path.join(repoRoot, 'tests', 'out', 'e2e');
 
-/** Signs in the way the JorShell window does: the one-time link with the session token. */
-export async function signIn(page: Page) {
+/**
+ * Signs in the way the JorShell window does: the one-time link with the session token. Without
+ * the opening (components/Intro.tsx), so tests start at once; intro.spec.ts tests the opening.
+ */
+export async function signIn(page: Page, { intro = false }: { intro?: boolean } = {}) {
+  if (!intro) await page.addInitScript(() => sessionStorage.setItem('jorshell.intro.played', '1'));
   await page.goto(`/auth?token=${process.env.JORSHELL_E2E_TOKEN}`);
   await expect(page.getByRole('heading', { name: 'Start', exact: true })).toBeVisible();
 }
