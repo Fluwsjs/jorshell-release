@@ -60,6 +60,14 @@ export function pickRuns(runs: RunRecord[]): { latest: RunRecord | null; baselin
   return { latest, baseline, running: own.find((run) => run.status === 'running') ?? null };
 }
 
+/**
+ * Whether the result read on opening may replace the state of a tenant: only while nothing else
+ * happened. A check started meanwhile, or "not checked" from Ochtendcheck uitvoeren, stays.
+ */
+export function acceptsFirstLoad(status: string | undefined): boolean {
+  return status === undefined || status === 'idle';
+}
+
 /** Keys of the current check that the baseline did not have; none without a usable baseline. */
 export function newKeys(current: CheckResult, baseline: CheckResult | null): Set<string> {
   if (!baseline || baseline.status === 'Error' || evidenceOf(baseline).notChecked) return new Set();

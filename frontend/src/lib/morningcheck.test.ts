@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evidenceOf, newKeys, pickRuns, reportText, runQueue, signalTone } from './morningcheck';
+import { acceptsFirstLoad, evidenceOf, newKeys, pickRuns, reportText, runQueue, signalTone } from './morningcheck';
 import type { CheckResult, RunRecord } from '../types';
 
 const check = (status: CheckResult['status'], evidence: unknown, summary = 's'): CheckResult => ({
@@ -155,5 +155,14 @@ describe('reportText', () => {
     expect(text).toContain('- Niet compliant: 50+ - aandacht');
     expect(text).toContain('B: mislukt (time-out)');
     expect(text).toContain('C: gestopt');
+  });
+});
+
+describe('acceptsFirstLoad', () => {
+  it('lets the result read on opening replace only an untouched state', () => {
+    expect(acceptsFirstLoad(undefined)).toBe(true);
+    expect(acceptsFirstLoad('idle')).toBe(true);
+    // Ochtendcheck uitvoeren was clicked before the late result arrived.
+    for (const status of ['not-checked', 'waiting', 'running', 'done', 'failed', 'stopped']) expect(acceptsFirstLoad(status)).toBe(false);
   });
 });

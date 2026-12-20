@@ -22,6 +22,7 @@ import { cx } from '../lib/util';
 import {
   MORNING_ACTION,
   MORNING_CHECKS,
+  acceptsFirstLoad,
   evidenceOf,
   newKeys,
   pickRuns,
@@ -121,24 +122,27 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
     setState((current) => ({ ...current, [id]: { ...(current[id] ?? { status: 'idle', checks: [], baseline: [] }), ...value } }));
   }, []);
 
-  // Reads the latest and the baseline result of a tenant from its runs.
-  const load = useCallback(
-    async (tenant: Tenant, runs: RunRecord[]) => {
-      const { latest, baseline, running } = pickRuns(runs);
-      const [now, before] = await Promise.all([
-        latest ? api.runResult(tenant.id, latest.runId).catch(() => null) : null,
-        baseline ? api.runResult(tenant.id, baseline.runId).catch(() => null) : null,
-      ]);
-      patch(tenant.id, {
-        status: latest ? 'done' : 'idle',
-        checkedAt: latest?.startedAt,
-        checks: now?.checks ?? [],
-        baseline: before?.checks ?? [],
-      });
-      return running;
-    },
-    [patch],
-  );
+  // Reads the latest and the baseline result of a tenant from its runs. On opening (first) the
+  // result arrives late and must not overwrite what the user started in the meantime.
+  const load = useCallback(async (tenant: Tenant, runs: RunRecord[], first = false) => {
+    const { latest, baseline, running } = pickRuns(runs);
+    const [now, before] = await Promise.all([
+      latest ? api.runResult(tenant.id, latest.runId).catch(() => null) : null,
+      baseline ? api.runResult(tenant.id, baseline.runId).catch(() => null) : null,
+    ]);
+    const value: TenantCheck = {
+      status: latest ? 'done' : 'idle',
+      checkedAt: latest?.startedAt,
+      checks: now?.checks ?? [],
+      baseline: before?.checks ?? [],
+    };
+    setState((current) => {
+      const item = current[tenant.id];
+      if (first && !acceptsFirstLoad(item?.status)) return current;
+      return { ...current, [tenant.id]: { ...item, ...value } };
+    });
+    return running;
+  }, []);
 
   // Follows a run until it ends, then reads all runs again for the result and the baseline.
   const follow = useCallback(
@@ -199,7 +203,7 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
       if (runsByTenant && !known) continue;
       loaded.current.add(tenant.id);
       (known ? Promise.resolve(known) : api.runs(tenant.id))
-        .then((list) => load(tenant, list))
+        .then((list) => load(tenant, list, true))
         .then((running) => {
           if (running) void follow(tenant, running.runId, signal);
         })

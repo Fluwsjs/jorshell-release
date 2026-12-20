@@ -9,6 +9,8 @@ collega's in JorShell voordat ze bijwerken.
   managementsamenvatting, een actieplan in stappen, bevindingen met meting, impact en advies, en een hoofdstuk
   over de werkwijze en de beperkingen. De inhoud en de score zijn niet veranderd.
 - Rapporten van eerdere assessments worden bij het downloaden opnieuw gemaakt in het nieuwe ontwerp.
+- Ochtendcheck: een tenant die niet is aangemeld, bleef soms op "Nog niet gecontroleerd" staan als je de check direct
+  na het openen startte. Hij staat nu goed op "Niet gecontroleerd".
 
 ## 0.36.2
 
