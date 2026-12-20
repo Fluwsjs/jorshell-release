@@ -3,6 +3,13 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.36.3
+
+- Het assessmentrapport (HTML en PDF) heeft een nieuw ontwerp: een omslag met de kerncijfers, een overzichtelijke
+  managementsamenvatting, een actieplan in stappen, bevindingen met meting, impact en advies, en een hoofdstuk
+  over de werkwijze en de beperkingen. De inhoud en de score zijn niet veranderd.
+- Rapporten van eerdere assessments worden bij het downloaden opnieuw gemaakt in het nieuwe ontwerp.
+
 ## 0.36.2
 
 - Het logo heeft geen donker vlak meer om de J. Het ziet er nu ook goed uit in het lichte thema.
