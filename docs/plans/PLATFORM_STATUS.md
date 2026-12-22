@@ -17,12 +17,15 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
-## UI-afwerking (0.38.1, 2026-12-22): af, gecommit, niet uitgebracht
+## UI-afwerking (0.38.1, 2026-12-22): af
 
 - Punten C1 t/m C8 uit `docs/reviews/UI_AUDIT_2026-12-22.md` (lokaal). `tabular-nums` van `body` af (maakte het koppelteken 40%
   breder; zet het alleen op cijfers), `text-xs` 13 px en `text-meta` 12 px, `--color-line-input` in licht `#828a96`, exportmenu,
   één statuswoord en scorenotatie (gelijk aan het rapport), link "Naar inhoud".
 - **Open uit de audit:** A1 en A2 (invoer kwijt, Terug), B1 t/m B6 (Start en Assessments), A3 en A4 (onboarding, kleine vensters).
+
+- **Wisselvallige test in CI:** `keeps the contract of GET /api/tenants/:id/runs/:runId/events` (`JorShell.Contract.Tests.ps1`)
+  faalde bij 0.36.1 en 0.38.1 zonder wijziging in de servercode; lokaal niet na te bootsen. Oorzaak nog uitzoeken.
 
 ## UI 4.0: rust en interactie (0.38.0, 2026-12-20): af, niet gecommit
 
