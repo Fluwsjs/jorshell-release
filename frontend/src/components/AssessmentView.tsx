@@ -35,6 +35,8 @@ import {
   segmentClass,
   segmentedClass,
   Sparkline,
+  menuItemClass,
+  popoverClass,
 } from './ui';
 import { api } from '../api';
 import type {
@@ -65,6 +67,7 @@ import {
   type FrameworkKey,
 } from '../lib/assessment';
 import { toast } from '../lib/toast';
+import { usePopover } from '../lib/usePopover';
 
 interface Props {
   tenant: Tenant;
@@ -369,16 +372,14 @@ function AssessmentList({
                 aria-current={active ? 'true' : undefined}
                 onClick={() => onSelect(item.id)}
                 className={cx(
-                  'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition',
+                  'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left transition',
                   active ? 'bg-raised' : 'hover:bg-raised/60',
                 )}
               >
-                <span className={cx('w-11 text-lg font-semibold tabular-nums', scoreClass(score))}>
-                  {score === null ? '–' : `${score}%`}
-                </span>
+                <span className={cx('w-9 text-lg font-semibold tabular-nums', scoreClass(score))}>{score ?? '–'}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium text-fg">{shortDate.format(new Date(item.startedAt))}</span>
-                  <span className="block truncate text-meta text-subtle">
+                  <span className="block text-meta text-subtle">
                     {open.fail} niet in orde · {open.warning} aandacht
                     {open.accepted > 0 ? ` · ${open.accepted} geaccepteerd` : ''}
                     {item.partial ? ' · deels' : ''}
@@ -487,6 +488,7 @@ function AssessmentReport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFinding]);
   const [downloading, setDownloading] = useState<AssessmentReportFormat | null>(null);
+  const exportMenu = usePopover();
   const download = (format: AssessmentReportFormat) => {
     setDownloadError(null);
     setDownloading(format);
@@ -520,36 +522,65 @@ function AssessmentReport({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1.5" role="group" aria-label="Rapport downloaden">
-          {(
-            [
-              ['pdf', 'PDF'],
-              ['html', 'HTML'],
-              ['xlsx', 'Excel'],
-              ['json', 'JSON'],
-            ] as [AssessmentReportFormat, string][]
-          ).map(([format, label]) => (
+        <div className="flex items-center gap-1.5">
+          <div ref={exportMenu.ref} className="relative">
             <button
-              key={format}
               type="button"
-              onClick={() => download(format)}
+              onClick={() => exportMenu.setOpen((value) => !value)}
               disabled={downloading !== null}
-              aria-busy={downloading === format || undefined}
-              className={format === 'pdf' ? buttonClass.primary : buttonClass.secondary}
+              aria-busy={downloading !== null || undefined}
+              aria-expanded={exportMenu.open}
+              aria-haspopup="menu"
+              className={buttonClass.secondary}
             >
-              {downloading === format ? (
+              {downloading ? (
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
               ) : (
                 <Download className="size-3.5" aria-hidden="true" />
               )}
-              {label}
+              Exporteren
+              <ChevronDown className={cx('size-3.5 text-subtle transition', exportMenu.open && 'rotate-180')} aria-hidden="true" />
             </button>
-          ))}
+            {exportMenu.open && (
+              <div
+                role="menu"
+                aria-label="Rapport downloaden"
+                className={cx(popoverClass, 'top-full right-0 mt-1.5 w-40 origin-top-right p-1.5')}
+              >
+                {(
+                  [
+                    ['pdf', 'PDF'],
+                    ['html', 'HTML'],
+                    ['xlsx', 'Excel'],
+                    ['json', 'JSON'],
+                  ] as [AssessmentReportFormat, string][]
+                ).map(([format, label]) => (
+                  <button
+                    key={format}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      exportMenu.setOpen(false);
+                      download(format);
+                    }}
+                    className={menuItemClass}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfirmRemove(true)}
+            aria-label="Verwijderen"
+            data-tip="Assessment verwijderen"
+            className={cx(buttonClass.secondary, 'px-2! enabled:hover:border-risk-destructive/60 enabled:hover:text-risk-destructive')}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+          </button>
         </div>
-        <button type="button" onClick={() => setConfirmRemove(true)} className={buttonClass.dangerOutline}>
-          <Trash2 className="size-3.5" aria-hidden="true" />
-          Verwijderen
-        </button>
       </div>
       {confirmRemove && (
         <RemoveAssessmentDialog
@@ -574,7 +605,7 @@ function AssessmentReport({
           </ScoreGauge>
           {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
             <div className="-mt-3 text-center text-meta text-muted">
-              vorige keer {assessment.comparison.previousScore}% (
+              vorige keer {assessment.comparison.previousScore} (
               {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
               {assessment.summary.score - assessment.comparison.previousScore})
             </div>
@@ -591,7 +622,7 @@ function AssessmentReport({
             <div className="mt-2 flex flex-col items-center">
               <Sparkline values={trend} tone={scoreTone(assessment.summary.score) === 'bad' ? 'bad' : 'accent'} />
               <span className="text-meta text-subtle">Laatste {trend.length} assessments</span>
-              <span className="sr-only">Scoreverloop: {trend.map((score) => `${score}%`).join(', ')}</span>
+              <span className="sr-only">Scoreverloop: {trend.join(', ')}</span>
             </div>
           )}
         </div>
@@ -602,7 +633,7 @@ function AssessmentReport({
               <>
                 <span className={cx('block truncate text-meta', item.score === null ? 'text-subtle' : 'text-muted')}>{item.name}</span>
                 <span className={cx('block text-xl font-semibold tabular-nums', item.score === null ? 'text-subtle' : 'text-fg')}>
-                  {item.score === null ? '–' : `${item.score}%`}
+                  {item.score ?? '–'}
                 </span>
                 <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised-2">
                   <span className={cx('grow-x block h-full', scoreBar(item.score))} style={{ width: `${item.score ?? 0}%` }} />
@@ -1072,7 +1103,7 @@ function RemoveAssessmentDialog({
   return (
     <Dialog
       title="Assessment verwijderen?"
-      description={`Assessment van ${when} · score ${assessment.summary.score ?? '–'}%`}
+      description={`Assessment van ${when} · score ${assessment.summary.score ?? '–'}`}
       tone="danger"
       onClose={onClose}
       footer={

@@ -1172,7 +1172,7 @@ function HistoryBlock({
       action={
         typeof state === 'object' && state.dossiers.length > 0 ? (
           <button type="button" onClick={onOpenDossiers} className="text-xs text-accent hover:underline">
-            Naar dossiers
+            Naar on- en offboarding
           </button>
         ) : null
       }
@@ -1180,10 +1180,10 @@ function HistoryBlock({
       {state === 'loading' && (
         <p className="flex items-center gap-2 text-xs text-muted">
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-          Runs en dossiers lezen…
+          Runs en on- en offboardings lezen…
         </p>
       )}
-      {state === 'error' && <p className="text-xs text-muted">De runs en dossiers konden niet worden gelezen.</p>}
+      {state === 'error' && <p className="text-xs text-muted">De runs en on- en offboardings konden niet worden gelezen.</p>}
       {typeof state === 'object' && (
         <>
           {state.dossiers.length > 0 && (

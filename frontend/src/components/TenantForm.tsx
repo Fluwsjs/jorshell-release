@@ -663,9 +663,10 @@ function Field({
   return (
     <div>
       <label htmlFor={name} className="mb-1.5 block text-body font-medium text-fg-2">
-        {label}
+        {/* The space keeps the spoken name in two words: "Naam verplicht". */}
+        {label}{' '}
         {required && (
-          <span className="ml-0.5 text-accent" aria-label="verplicht">
+          <span className="text-accent" aria-label="verplicht">
             *
           </span>
         )}
@@ -701,7 +702,7 @@ function Toggle({
         >
           <span
             className={cx(
-              'inline-block size-4 rounded-full bg-fg shadow transition duration-200 ease-[cubic-bezier(0.3,1.5,0.6,1)]',
+              'inline-block size-4 rounded-full bg-fg shadow transition duration-200 ease-out',
               checked ? 'translate-x-[18px]' : 'translate-x-0.5',
             )}
           />

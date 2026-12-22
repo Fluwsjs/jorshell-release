@@ -17,7 +17,7 @@ test('Start: een status en een categorie filteren de belangrijkste bevindingen',
 
   // A category narrows further; a second click on the status takes that part away again.
   await page.getByRole('button', { name: /^Identiteit\s*47/ }).click();
-  await expect(findings.getByRole('button', { name: 'Filter Aandacht · Identiteit weghalen' })).toBeVisible();
+  await expect(findings.getByRole('button', { name: 'Filter Aandachtspunt · Identiteit weghalen' })).toBeVisible();
   await attention.click();
   await expect(findings.getByRole('button', { name: 'Filter Identiteit weghalen' })).toBeVisible();
   await findings.getByRole('button', { name: 'Filter Identiteit weghalen' }).click();

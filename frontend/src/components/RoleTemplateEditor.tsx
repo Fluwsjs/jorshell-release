@@ -391,13 +391,13 @@ export function RoleTemplateEditor({ tenant }: Props) {
                 'Checklist onboarding',
                 defaults.onboardingChecklist,
                 (v) => setDefaults({ ...defaults, onboardingChecklist: v }),
-                'Taken die elk onboardingdossier krijgt, zoals laptop klaarzetten.',
+                'Taken die elke onboarding krijgt, zoals laptop klaarzetten.',
               )}
               {listField(
                 'Checklist offboarding',
                 defaults.offboardingChecklist,
                 (v) => setDefaults({ ...defaults, offboardingChecklist: v }),
-                'Taken die elk offboardingdossier krijgt, zoals laptop en pasje innemen.',
+                'Taken die elke offboarding krijgt, zoals laptop en pasje innemen.',
               )}
               {tenant.isHybrid && (
                 <>

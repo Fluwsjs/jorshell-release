@@ -74,9 +74,13 @@ export function DossierView({ tenant, actions, refreshKey, onOpenAction, onOpenR
         <PageContainer className="space-y-5 py-6">
           {error && <Banner tone="danger">{error}</Banner>}
           {loadError ? (
-            <ErrorState title="De dossiers konden niet worden geladen" message={loadError} onRetry={() => setReload((n) => n + 1)} />
+            <ErrorState
+              title="De on- en offboardings konden niet worden geladen"
+              message={loadError}
+              onRetry={() => setReload((n) => n + 1)}
+            />
           ) : dossiers === null ? (
-            <ListSkeleton label="Dossiers laden" />
+            <ListSkeleton label="On- en offboardings laden" />
           ) : dossiers.length === 0 ? (
             <EmptyState
               icon={Workflow}
@@ -303,7 +307,7 @@ function DossierCard({
         </form>
         {confirming ? (
           <span className="flex items-center gap-2">
-            <span className="text-xs text-fg-3">Dossier verwijderen? Runs blijven in de historie.</span>
+            <span className="text-xs text-fg-3">{KIND_LABEL[dossier.kind]} verwijderen? Runs blijven in de historie.</span>
             <button type="button" onClick={() => setConfirming(false)} className={cx(buttonClass.ghost, 'h-7!')}>
               Annuleren
             </button>

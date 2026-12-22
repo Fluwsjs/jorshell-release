@@ -7,7 +7,7 @@ import { isSignedIn, type SignInControl } from '../lib/useSignIn';
 import { cx } from '../lib/util';
 import { StatusDot } from './Badges';
 import { TenantMark } from './ui';
-import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, buttonClass, scoreTone } from './ui';
+import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, badgeClass, buttonClass, scoreTone, toneClass } from './ui';
 import { Skeleton } from './Table';
 import { MorningCheck } from './MorningCheck';
 import { MORNING_ACTION } from '../lib/morningcheck';
@@ -106,11 +106,7 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onOpenView, onMan
                       <p className="truncate text-card-title font-semibold text-fg">{tenant.displayName}</p>
                       <p className="truncate font-mono text-xs text-muted">{tenant.primaryDomain}</p>
                     </div>
-                    {tenant.id === activeId && (
-                      <span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-micro font-medium text-accent ring-1 ring-accent/30 ring-inset">
-                        Actief
-                      </span>
-                    )}
+                    {tenant.id === activeId && <span className={cx(badgeClass, toneClass.info)}>Actief</span>}
                   </div>
 
                   <dl className="relative mt-4 grid grid-cols-3 gap-px border-y border-line bg-line">

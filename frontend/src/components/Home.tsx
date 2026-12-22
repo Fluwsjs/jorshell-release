@@ -255,7 +255,7 @@ export function Home({
           />
           {hasWorkflows && (
             <Stat
-              label="Open dossiers"
+              label="Open on- en offboardings"
               value={dossiers.kind === 'loading' ? '…' : open.length}
               icon={FolderOpen}
               onClick={() => onView({ kind: 'dossiers' })}
@@ -347,7 +347,7 @@ export function Home({
                 title="Deze week"
                 description="On- en offboarding"
                 icon={CalendarCheck}
-                footer={<CardLink onClick={() => onView({ kind: 'dossiers' })}>Alle dossiers</CardLink>}
+                footer={<CardLink onClick={() => onView({ kind: 'dossiers' })}>Alle on- en offboardings</CardLink>}
               >
                 {dossiers.kind === 'loading' ? (
                   <Loading />
@@ -486,7 +486,7 @@ function SecurityPosture({
     { status: 'Fail', label: 'Niet in orde', count: open.fail, bar: 'bg-risk-destructive', text: 'text-risk-destructive', icon: CircleX },
     {
       status: 'Warning',
-      label: 'Aandacht',
+      label: 'Aandachtspunt',
       count: open.warning,
       bar: 'bg-risk-change-fill',
       text: 'text-risk-change',
@@ -669,7 +669,7 @@ function SecurityPosture({
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised-2" aria-hidden="true">
                     <span
                       className={cx('grow-x block h-full rounded-full', TONE_BAR[scoreTone(category.score)])}
-                      style={{ width: `${Math.max(category.score, 2)}%` }}
+                      style={{ width: `${category.score}%` }}
                     />
                   </span>
                   <span className="w-8 text-right text-body font-semibold text-fg tabular-nums">{category.score}</span>
@@ -695,7 +695,7 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
 
 const FINDING_STATUS: Record<FocusStatus, { label: string; icon: LucideIcon; className: string }> = {
   Fail: { label: 'Niet in orde', icon: CircleX, className: 'text-risk-destructive' },
-  Warning: { label: 'Aandacht', icon: TriangleAlert, className: 'text-risk-change' },
+  Warning: { label: 'Aandachtspunt', icon: TriangleAlert, className: 'text-risk-change' },
   Pass: { label: 'In orde', icon: CircleCheck, className: 'text-risk-read' },
 };
 

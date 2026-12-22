@@ -264,7 +264,7 @@ function TenantDetail({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="border-b border-line bg-canvas px-6 pt-5 pb-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3.5">
+          <div className="flex min-w-0 flex-1 basis-80 items-start gap-3.5">
             <TenantMark color={tenant.accentColor} />
             <div className="min-w-0">
               <h2 className="truncate text-title font-semibold tracking-tight text-fg">{tenant.displayName}</h2>
@@ -276,8 +276,10 @@ function TenantDetail({
               <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
                 {tenant.primaryDomain}
                 {tenant.initialDomain ? ` · ${tenant.initialDomain}` : ''} ·
-                <code className="font-mono whitespace-nowrap">{tenant.tenantId}</code>
-                <CopyButton value={tenant.tenantId} label="Tenant-ID kopiëren" />
+                <span className="flex items-center gap-1.5">
+                  <code className="font-mono whitespace-nowrap">{tenant.tenantId}</code>
+                  <CopyButton value={tenant.tenantId} label="Tenant-ID kopiëren" />
+                </span>
               </p>
             </div>
           </div>
@@ -385,7 +387,7 @@ function TenantDetail({
             </Banner>
           )}
 
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2.5">
             {servicesFor(tenant).map((service) => {
               const check = tenant.connection.services[service];
               return (

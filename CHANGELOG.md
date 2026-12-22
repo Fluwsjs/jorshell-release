@@ -3,6 +3,16 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.38.1
+
+- Beter leesbaar: uitleg, knoppen en labels zijn iets groter, en koppeltekens staan niet meer te ruim (zoals in
+  "Run-historie"). In het lichte thema hebben invoervelden een duidelijke rand.
+- Assessments: de vier downloadknoppen zitten nu onder Exporteren, en Verwijderen is een kleine knop ernaast.
+- Dezelfde woorden als in het rapport: overal "Aandachtspunt" als status en een score van 0 tot 100 zonder procentteken.
+  Op Start heet "Open dossiers" nu "Open on- en offboardings".
+- Tenantbeheer: het verbindingslabel valt niet meer buiten zijn kaart.
+- Toetsenbord en schermlezer: druk op Tab en Enter om met "Naar inhoud" het menu over te slaan.
+
 ## 0.38.0
 
 - Een rustiger, zakelijker uiterlijk: geen gloed en kleurverlopen meer, iconen zonder vakjes in kaartkoppen, en geen

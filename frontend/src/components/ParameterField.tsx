@@ -419,7 +419,7 @@ export function ParameterField({ tenantId, parameter, value, error, onChange, va
         >
           <span
             className={cx(
-              'inline-block size-4 rounded-full bg-white shadow transition duration-200 ease-[cubic-bezier(0.3,1.5,0.6,1)]',
+              'inline-block size-4 rounded-full bg-white shadow transition duration-200 ease-out',
               checked ? 'translate-x-[18px]' : 'translate-x-0.5',
             )}
           />
@@ -607,9 +607,10 @@ export function ParameterField({ tenantId, parameter, value, error, onChange, va
     <div className={cx(inline && 'grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1')}>
       <div className={cx('flex items-baseline gap-2', !inline && 'mb-1.5')}>
         <label id={`${id}-label`} htmlFor={inline ? undefined : id} className="text-body font-medium text-fg-2">
-          {label}
+          {/* The space keeps the spoken name in two words: "Naam verplicht". */}
+          {label}{' '}
           {parameter.required && (
-            <span className="ml-0.5 text-accent" aria-label="verplicht">
+            <span className="text-accent" aria-label="verplicht">
               *
             </span>
           )}

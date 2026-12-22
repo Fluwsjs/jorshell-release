@@ -65,15 +65,16 @@
 
   /*
     Type scale. micro: counters and tiny tags; meta: badges, timestamps, table metadata; xs: labels,
-    help text, buttons; dense: table cells and dense lists (navigation, top bar, palette, logs);
+    help text, buttons (13 px, like dense); dense: table cells and dense lists (navigation, top bar, palette, logs);
     body: running text and card content, the same 14 px as the page; sm: inputs; card-title; title: page title.
+    tabular-nums goes on figures only (never on body): in Inter it also widens the hyphen by 40%.
   */
   --text-micro: 0.6875rem;
   --text-micro--line-height: 0.875rem;
-  --text-meta: 0.6875rem;
+  --text-meta: 0.75rem;
   --text-meta--line-height: 1rem;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1.125rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.1875rem;
   --text-dense: 0.8125rem;
   --text-dense--line-height: 1.25rem;
   --text-body: 0.875rem;
@@ -124,7 +125,8 @@
   --color-line-subtle: rgb(15 23 42 / 0.06);
   --color-line: rgb(15 23 42 / 0.09);
   --color-line-strong: rgb(15 23 42 / 0.18);
-  --color-line-input: rgb(15 23 42 / 0.16);
+  /* 3:1 on white and on the page. */
+  --color-line-input: #828a96;
 
   --color-fg: #0f1419;
   --color-fg-2: #232a33;
@@ -202,8 +204,6 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 14px;
-    /* Figures line up in tables, counters and scores. */
-    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
   }

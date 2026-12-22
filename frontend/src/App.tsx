@@ -461,6 +461,17 @@ function Workspace({
     <div className="flex h-full flex-col" style={rootStyle}>
       {/* The tenant's own color, fading out to the right: always visible which tenant this is. */}
       <div className="h-[2px] shrink-0 bg-linear-to-r from-(--tenant) via-(--tenant)/70 to-(--tenant)/10" aria-hidden="true" />
+      {/* First stop for Tab: past the sidebar and the top bar. */}
+      <a
+        href="#inhoud"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('inhoud')?.focus();
+        }}
+        className="fixed top-2 left-2 z-50 -translate-y-16 rounded-md bg-accent-solid px-3 py-2 text-dense font-medium text-on-accent focus:translate-y-0"
+      >
+        Naar inhoud
+      </a>
       <Toaster />
       <TooltipLayer />
       <CommandPalette
@@ -506,7 +517,7 @@ function Workspace({
           />
           {/* Start only: elsewhere the top-bar pill and the action panel ask for the sign-in where it is needed. */}
           {view.kind === 'home' && <SignInBanner tenant={tenant} signIn={signIn} />}
-          <div className="flex min-h-0 flex-1">
+          <div id="inhoud" tabIndex={-1} className="flex min-h-0 flex-1 focus:outline-none">
             <ErrorBoundary label="Dit scherm" resetKey={`${tenant.id}:${view.kind}`} className="flex-1">
               {view.kind === 'tenants' ? (
                 <main className="enter-children flex min-w-0 flex-1">

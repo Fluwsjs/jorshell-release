@@ -91,7 +91,9 @@ test('assessment openen: score, belangrijkste bevindingen, een bevinding openen'
   const view = page.getByRole('region', { name: 'Assessments' });
   await expect(view.getByRole('img', { name: `Totaalscore: ${assessment.summary.score} van 100` })).toBeVisible();
   // The PDF comes first among the reports.
-  await expect(view.getByRole('group', { name: 'Rapport downloaden' }).getByRole('button')).toHaveText(['PDF', 'HTML', 'Excel', 'JSON']);
+  await view.getByRole('button', { name: 'Exporteren' }).click();
+  await expect(view.getByRole('menuitem')).toHaveText(['PDF', 'HTML', 'Excel', 'JSON']);
+  await page.keyboard.press('Escape');
   const first = view.getByRole('heading', { name: "Top 10 risico's" }).locator('..').getByRole('button').first();
   const title = await first.locator('span.truncate').first().innerText();
   await first.click();
