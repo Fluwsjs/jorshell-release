@@ -276,7 +276,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                         onClick={() => setOpenKey(open ? null : key)}
                         className={cx('cursor-pointer align-top', open ? 'bg-raised/70' : tableClass.row)}
                       >
-                        <td className="w-6 border-b border-line-subtle py-1.5 pl-2 text-subtle">
+                        <td className="w-9 border-b border-line-subtle py-1.5 pl-5 text-subtle">
                           <button
                             type="button"
                             data-row-focus
@@ -327,7 +327,7 @@ export function AuditLog({ tenants, activeTenant, actions, refreshKey, initialKi
                         <td className="border-b border-line-subtle px-3 py-1.5 text-muted" data-tip={`${entry.user} op ${entry.computer}`}>
                           <span className="block max-w-36 truncate">{personName(entry.user)}</span>
                         </td>
-                        <td className="max-w-96 border-b border-line-subtle px-3 py-1.5 text-fg-3">
+                        <td className="max-w-96 border-b border-line-subtle pr-6 pl-3 py-1.5 text-fg-3">
                           <span className="line-clamp-2 break-words">{entry.detail ?? ''}</span>
                         </td>
                       </tr>
@@ -380,7 +380,7 @@ function AuditDetail({ entry }: { entry: AuditEntry }) {
           <div className="min-w-0 space-y-2">
             {entry.detail && <p className="text-xs leading-relaxed break-words whitespace-pre-wrap text-fg-2">{entry.detail}</p>}
             {parameters ? (
-              <pre className="max-h-64 overflow-auto rounded-md border border-line bg-panel p-2.5 font-mono text-meta leading-5 text-fg-3">
+              <pre className="max-h-64 overflow-auto rounded-md border border-line bg-well p-2.5 font-mono text-meta leading-5 text-fg-3">
                 {parameters}
               </pre>
             ) : (

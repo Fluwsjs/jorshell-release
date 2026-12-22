@@ -48,21 +48,6 @@ export function personName(user: string): string {
 /** Workflows show their steps live on the Result tab instead of the log. */
 export const isWorkflow = (actionId: string, product: string) => product === 'Workflows' || actionId.startsWith('workflow.');
 
-/**
- * How many of the dates fall on each of the last `days` local days, oldest first; today is last.
- * Dates before that window (or in the future) are left out.
- */
-export function dailyCounts(dates: string[], days: number, now: Date = new Date()): number[] {
-  const key = (d: Date) => d.toLocaleDateString('sv-SE');
-  const counts = new Map<string, number>();
-  for (const iso of dates) counts.set(key(new Date(iso)), (counts.get(key(new Date(iso))) ?? 0) + 1);
-  return Array.from({ length: days }, (_, i) => {
-    const day = new Date(now);
-    day.setDate(now.getDate() - (days - 1 - i));
-    return counts.get(key(day)) ?? 0;
-  });
-}
-
 /** Good morning, afternoon or evening, by the local hour. */
 export function greeting(now: Date = new Date()): string {
   const hour = now.getHours();

@@ -159,7 +159,13 @@ function HashCard() {
       <div className="space-y-4">
         <div className={cx(segmentedClass, 'h-8 w-fit')} role="group" aria-label="Algoritme">
           {ALGORITHMS.map((name) => (
-            <button key={name} type="button" aria-pressed={algorithm === name} className={segmentClass(algorithm === name)} onClick={() => setAlgorithm(name)}>
+            <button
+              key={name}
+              type="button"
+              aria-pressed={algorithm === name}
+              className={segmentClass(algorithm === name)}
+              onClick={() => setAlgorithm(name)}
+            >
               {name}
             </button>
           ))}
@@ -168,7 +174,13 @@ function HashCard() {
           <label htmlFor={inputId} className={labelClass}>
             Tekst
           </label>
-          <textarea id={inputId} value={text} onChange={(event) => setText(event.target.value)} rows={3} className={cx(inputClass, 'py-2 font-mono text-xs')} />
+          <textarea
+            id={inputId}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            rows={3}
+            className={cx(inputClass, 'py-2 font-mono text-xs')}
+          />
         </div>
         {result.error ? <Banner tone="danger">{result.error}</Banner> : <Output label={`${algorithm} (hex)`} value={result.hash} />}
       </div>
@@ -203,7 +215,13 @@ function CodingCard() {
           {[CODINGS.slice(0, 2), CODINGS.slice(2)].map((group) => (
             <div key={group[0].id} className={cx(segmentedClass, 'h-8 w-fit')} role="group" aria-label={group[0].label.split(' ')[0]}>
               {group.map((item) => (
-                <button key={item.id} type="button" aria-pressed={mode === item.id} className={segmentClass(mode === item.id)} onClick={() => setMode(item.id)}>
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={mode === item.id}
+                  className={segmentClass(mode === item.id)}
+                  onClick={() => setMode(item.id)}
+                >
                   {item.label}
                 </button>
               ))}
@@ -214,7 +232,13 @@ function CodingCard() {
           <label htmlFor={inputId} className={labelClass}>
             Invoer
           </label>
-          <textarea id={inputId} value={text} onChange={(event) => setText(event.target.value)} rows={3} className={cx(inputClass, 'py-2 font-mono text-xs')} />
+          <textarea
+            id={inputId}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            rows={3}
+            className={cx(inputClass, 'py-2 font-mono text-xs')}
+          />
         </div>
         {result.error ? <Banner tone="danger">{result.error}</Banner> : <Output label="Uitvoer" value={result.output} multiline />}
       </div>
@@ -229,21 +253,33 @@ function TimeCard() {
   const formats = parsed?.date ? formatTime(parsed.date) : null;
 
   return (
-    <Card title="Tijd omzetten" description="Unix-tijd, Windows FILETIME en AD-tijd (zoals lastLogonTimestamp en pwdLastSet) of een ISO-datum.">
+    <Card
+      title="Tijd omzetten"
+      description="Unix-tijd, Windows FILETIME en AD-tijd (zoals lastLogonTimestamp en pwdLastSet) of een ISO-datum."
+    >
       <div className="space-y-4">
         <div>
           <label htmlFor={inputId} className={labelClass}>
             Tijd
           </label>
           <div className="flex gap-2">
-            <input id={inputId} value={text} onChange={(event) => setText(event.target.value)} className={cx(inputClass, 'h-9 font-mono text-xs')} />
+            <input
+              id={inputId}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              className={cx(inputClass, 'h-9 font-mono text-xs')}
+            />
             <button type="button" className={buttonClass.secondary} onClick={() => setText(String(Math.floor(Date.now() / 1000)))}>
               Nu
             </button>
           </div>
         </div>
         <p className="text-xs text-muted" aria-live="polite">
-          {parsed ? `Gelezen als: ${TIME_KIND_LABEL[parsed.kind]}.` : text.trim() ? 'Onbekend formaat: gebruik een getal (Unix of FILETIME) of een datum als 2024-02-29T12:00:00Z.' : ''}
+          {parsed
+            ? `Gelezen als: ${TIME_KIND_LABEL[parsed.kind]}.`
+            : text.trim()
+              ? 'Onbekend formaat: gebruik een getal (Unix of FILETIME) of een datum als 2024-02-29T12:00:00Z.'
+              : ''}
         </p>
         {formats && (
           <div className="space-y-3">
@@ -276,7 +312,9 @@ export function GeneratorsPanel({ onBack }: { onBack: () => void }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <PageContainer className="space-y-5 py-5">
-          <Banner tone="info">Alles gebeurt in je browser: er gaat niets naar de server, en er wordt niets bewaard in de geschiedenis.</Banner>
+          <Banner tone="info">
+            Alles gebeurt in je browser: er gaat niets naar de server, en er wordt niets bewaard in de geschiedenis.
+          </Banner>
           <div className="grid items-start gap-5 lg:grid-cols-2">
             <PasswordCard />
             <GuidCard />

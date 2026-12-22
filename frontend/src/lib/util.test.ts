@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, cx, dailyCounts, formatDuration, greeting, personName, safeColor } from './util';
+import { clamp, cx, formatDuration, greeting, personName, safeColor } from './util';
 import { describeDetection, formatSize } from './packages';
 import type { IntunePackage } from '../types';
 
@@ -45,16 +45,6 @@ describe('describeDetection', () => {
     expect(detection({ type: 'msi', productCode: '{ABC}' })).toBe('MSI-productcode {ABC}');
     expect(detection({ type: 'app', name: '7-Zip', version: '24.08' })).toBe("App '7-Zip' 24.08 of nieuwer in de lijst met apps");
     expect(detection({ type: 'file', path: 'C:\\Program Files\\7-Zip', name: '7z.exe' })).toBe('Bestand C:\\Program Files\\7-Zip\\7z.exe');
-  });
-});
-
-describe('dailyCounts', () => {
-  it('counts per local day, oldest first, and leaves out older and future dates', () => {
-    const now = new Date(2026, 11, 18, 15, 0);
-    const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 30).toISOString();
-    const dates = [at(18, 9), at(18, 14), at(17, 23), at(12, 10), at(11, 10), at(19, 8)];
-    expect(dailyCounts(dates, 7, now)).toEqual([1, 0, 0, 0, 0, 1, 2]);
-    expect(dailyCounts([], 3, now)).toEqual([0, 0, 0]);
   });
 });
 

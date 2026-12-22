@@ -3,6 +3,14 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.39.0
+
+- JorShell heeft een nieuw ontwerp, van het laadscherm tot de laatste tabel: rustiger, met een nieuw lettertype, in donker en licht.
+- De bovenbalk is weg. Tenant, verbinding, zoeken, lopende runs, updates en je account staan nu in de zijbalk.
+- Start toont de beveiligingsscore in één blok, met de belangrijkste bevindingen er direct onder. Alle tenants is nu een tabel.
+- Terug (Alt+pijl links) gaat naar het vorige scherm.
+- Het formulier voor onboarding is breder, met twee kolommen. In een klein venster zie je bij acties de lijst of de details.
+
 ## 0.38.1
 
 - Beter leesbaar: uitleg, knoppen en labels zijn iets groter, en koppeltekens staan niet meer te ruim (zoals in

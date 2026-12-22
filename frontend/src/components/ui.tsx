@@ -1,7 +1,6 @@
-import { Component, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Component, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
-  Building2,
   Check,
   CircleAlert,
   CircleCheck,
@@ -14,16 +13,16 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import type { RunStatus } from '../types';
+import type { RunStatus, Tenant } from '../types';
 import { cx, safeColor } from '../lib/util';
 import { copyText } from '../lib/toast';
 
 /**
- * The content column of every page: 32 px on both sides, at most 1440 px wide, against the sidebar.
+ * The content column of every page: 24 px on both sides, at most 1440 px wide, against the sidebar.
  * Banner, page head and content all sit in it, so their edges line up.
  */
 export function PageContainer({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx('w-full max-w-[1440px] px-8', className)}>{children}</div>;
+  return <div className={cx('w-full max-w-[1440px] px-6', className)}>{children}</div>;
 }
 
 /** The head of every screen: title, one line of explanation, and the actions of the screen on the right. */
@@ -31,7 +30,6 @@ export function PageHeader({
   title,
   description,
   icon: Icon,
-  leading,
   actions,
   children,
   className,
@@ -40,34 +38,27 @@ export function PageHeader({
   description?: ReactNode;
   /** Only on a detail screen (one tool, one item); overview screens have no icon by the title. */
   icon?: LucideIcon;
-  /** Shown before the title instead of an icon, e.g. the tenant color. */
-  leading?: ReactNode;
   actions?: ReactNode;
   /** Below the title: tabs, filters or facts. */
   children?: ReactNode;
   className?: string;
 }) {
   return (
-    <header className={cx('relative shrink-0 border-b border-line bg-canvas pt-6 pb-5', className)}>
+    <header className={cx('relative shrink-0 border-b border-line bg-canvas py-4', className)}>
       <PageContainer>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* basis-64: the actions wrap below the title before the title can shrink to nothing. */}
-          <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-            {leading}
-            {Icon && !leading && (
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
-                <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
-              </span>
-            )}
-            <div className="min-w-0">
-              <h1 className="truncate text-title font-semibold tracking-[-0.02em] text-fg">{title}</h1>
-              {description && <div className="mt-1 text-body text-muted">{description}</div>}
+          <div className="min-w-0 flex-1 basis-64">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {Icon && <Icon className="size-5 shrink-0 text-accent" strokeWidth={1.75} aria-hidden="true" />}
+              <h1 className="truncate text-title font-semibold tracking-[-0.015em] text-fg">{title}</h1>
             </div>
+            {description && <div className="mt-0.5 text-dense text-muted">{description}</div>}
           </div>
           {/* max-w-full: in a narrow column the actions wrap among themselves instead of sticking out. */}
           {actions && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {children && <div className="mt-4">{children}</div>}
+        {children && <div className="mt-3.5">{children}</div>}
       </PageContainer>
     </header>
   );
@@ -77,7 +68,6 @@ export function PageHeader({
 export function Card({
   title,
   description,
-  icon,
   action,
   footer,
   children,
@@ -86,8 +76,6 @@ export function Card({
 }: {
   title?: ReactNode;
   description?: ReactNode;
-  /** A small icon before the title. */
-  icon?: LucideIcon;
   /** A link or button next to the title; in a narrow card it moves to the foot. */
   action?: ReactNode;
   /** Always in the foot of the card, on the right. */
@@ -97,11 +85,11 @@ export function Card({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cx('surface @container flex min-w-0 flex-col rounded-2xl', className)}>
-      {(title || action) && <CardHeader title={title} description={description} icon={icon} action={action} />}
-      <div className={cx('min-w-0 flex-1 px-5 pt-3 pb-4', bodyClassName)}>{children}</div>
+    <section className={cx('surface @container flex min-w-0 flex-col rounded-xl', className)}>
+      {(title || action) && <CardHeader title={title} description={description} action={action} />}
+      <div className={cx('min-w-0 flex-1 px-4 pt-2.5 pb-4', bodyClassName)}>{children}</div>
       {(footer || action) && (
-        <div className={cx('-mt-2 flex items-center justify-end gap-2 px-5 pb-3', !footer && '@xs:hidden')}>
+        <div className={cx('-mt-2 flex items-center justify-end gap-2 px-4 pb-3', !footer && '@xs:hidden')}>
           {action && <div className="@xs:hidden">{action}</div>}
           {footer}
         </div>
@@ -114,25 +102,12 @@ export function Card({
  * The head of a card: the title on one line (cut off with an ellipsis, never wrapped) and an
  * optional link on the right. Below 20rem of card width the link moves to the foot (see Card).
  */
-export function CardHeader({
-  title,
-  description,
-  icon: Icon,
-  action,
-}: {
-  title?: ReactNode;
-  description?: ReactNode;
-  icon?: LucideIcon;
-  action?: ReactNode;
-}) {
+export function CardHeader({ title, description, action }: { title?: ReactNode; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-5 pt-4">
-      <div className="flex min-w-0 items-center gap-2.5">
-        {Icon && <Icon className="size-4 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" />}
-        <div className="min-w-0">
-          {title && <h2 className="truncate text-card-title font-semibold tracking-[-0.01em] text-fg">{title}</h2>}
-          {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
-        </div>
+    <div className="flex items-center justify-between gap-3 px-4 pt-3.5">
+      <div className="min-w-0">
+        {title && <h2 className="truncate text-card-title font-semibold text-fg">{title}</h2>}
+        {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
       </div>
       {action && <div className="hidden shrink-0 @xs:block">{action}</div>}
     </div>
@@ -153,117 +128,18 @@ export function CardLink({ onClick, children }: { onClick: () => void; children:
   );
 }
 
-const TILE_TONE = {
-  accent: 'border-accent/25 bg-accent/12 text-accent',
-  default: 'border-line-strong/70 bg-raised-2 text-fg-3',
-  good: 'border-risk-read/25 bg-risk-read/12 text-risk-read',
-  warn: 'border-risk-change/25 bg-risk-change/12 text-risk-change',
-  bad: 'border-risk-destructive/25 bg-risk-destructive/12 text-risk-destructive',
+type ScoreTone = 'default' | 'good' | 'warn' | 'bad';
+
+const TONE_FILL: Record<ScoreTone, string> = {
+  default: 'bg-subtle',
+  good: 'bg-risk-read',
+  warn: 'bg-risk-change-fill',
+  bad: 'bg-risk-destructive',
 };
 
-/** An icon in a small tinted tile, where the tone carries meaning: action rows (risk), feed items (status), tool cards. */
-export function IconTile({
-  icon: Icon,
-  tone = 'accent',
-  size = 'md',
-  className,
-}: {
-  icon: LucideIcon;
-  tone?: keyof typeof TILE_TONE;
-  size?: 'sm' | 'md' | 'lg';
-  className?: string;
-}) {
-  return (
-    <span
-      className={cx(
-        'grid shrink-0 place-items-center border',
-        { sm: 'size-7 rounded-lg', md: 'size-8 rounded-lg', lg: 'size-10 rounded-xl' }[size],
-        TILE_TONE[tone],
-        className,
-      )}
-      aria-hidden="true"
-    >
-      <Icon className={{ sm: 'size-3.5', md: 'size-4', lg: 'size-5' }[size]} strokeWidth={1.75} />
-    </span>
-  );
-}
-
 /**
- * A key figure; with onClick the whole card is a button to the page behind the figure. The tone
- * colors the figure and the icon; chart (a Sparkline) sits beside the figure.
- */
-export function Stat({
-  label,
-  value,
-  unit,
-  hint,
-  tone = 'default',
-  icon: Icon,
-  chart,
-  onClick,
-  title,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  unit?: string;
-  hint?: ReactNode;
-  tone?: 'default' | 'good' | 'warn' | 'bad';
-  icon?: LucideIcon;
-  /** A small chart beside the figure, e.g. a Sparkline of the last days. */
-  chart?: ReactNode;
-  onClick?: () => void;
-  /** Tooltip with what the figure counts. */
-  title?: string;
-}) {
-  const valueClass = { default: 'text-fg', good: 'text-risk-read', warn: 'text-risk-change', bad: 'text-risk-destructive' }[tone];
-  const body = (
-    <>
-      <span className="flex items-center gap-2">
-        {Icon && (
-          <Icon
-            className={cx('size-3.5 shrink-0', tone === 'default' ? 'text-subtle' : valueClass)}
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-        )}
-        <span className="flex min-w-0 items-center gap-2 truncate text-xs font-medium text-muted">{label}</span>
-      </span>
-      <span className="mt-3 flex items-end justify-between gap-3">
-        <span className="flex items-baseline gap-1.5">
-          <span className={cx('text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums', valueClass)}>
-            {typeof value === 'number' && Number.isInteger(value) ? <CountUp value={value} /> : value}
-          </span>
-          {unit && <span className="text-xs text-muted">{unit}</span>}
-        </span>
-        {chart && <span className="mb-0.5 shrink-0">{chart}</span>}
-      </span>
-      {/* One line, so the figures of a row of tiles stand on one baseline. */}
-      {hint && <span className="mt-2.5 block truncate border-t border-line-subtle pt-2.5 text-xs leading-snug text-subtle">{hint}</span>}
-    </>
-  );
-  const className = 'surface block h-full min-w-0 rounded-2xl px-4 pt-4 pb-3';
-  return onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      data-tip={title}
-      className={cx(
-        className,
-        'group w-full text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0',
-      )}
-    >
-      {body}
-    </button>
-  ) : (
-    <div className={className} data-tip={title}>
-      {body}
-    </div>
-  );
-}
-
-/**
- * A row of values as a small line with a soft area under it; the last point is marked. Decorative
- * next to a figure that says the same, so it is hidden from screen readers.
+ * A row of values as a small line; the last point is marked. Decorative next to a figure that says
+ * the same, so it is hidden from screen readers.
  */
 export function Sparkline({
   values,
@@ -272,188 +148,72 @@ export function Sparkline({
   height = 32,
 }: {
   values: number[];
-  tone?: 'accent' | 'good' | 'warn' | 'bad';
+  tone?: 'accent' | 'bad';
   width?: number;
   height?: number;
 }) {
-  const id = useId();
   // Without at least two points or with nothing but zeros the line says nothing: leave it out.
   if (values.length < 2 || values.every((v) => v === 0)) return null;
   const max = Math.max(...values, 1);
   const min = Math.min(...values, 0);
   const step = width / (values.length - 1);
   const y = (v: number) => 3 + (height - 6) * (1 - (v - min) / (max - min || 1));
-  const points = values.map((v, i) => `${(i * step).toFixed(1)},${y(v).toFixed(1)}`);
-  const color = {
-    accent: 'var(--color-accent)',
-    good: 'var(--color-risk-read)',
-    warn: 'var(--color-risk-change-fill)',
-    bad: 'var(--color-risk-destructive)',
-  }[tone];
+  const color = tone === 'bad' ? 'var(--color-risk-destructive)' : 'var(--color-accent)';
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="overflow-visible">
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,${height} ${points.join(' ')} ${width},${height}`} fill={`url(#${CSS.escape(id)})`} />
-      <polyline points={points.join(' ')} fill="none" stroke={color} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline
+        points={values.map((v, i) => `${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}
+        fill="none"
+        stroke={color}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
       <circle cx={width} cy={y(values[values.length - 1])} r="2.5" fill={color} />
     </svg>
   );
 }
 
-/**
- * The security score as a 270° gauge with tick marks and a gradient arc, the figure large in the
- * middle. The figure and the label carry the meaning; the color only supports it.
- */
-export function ScoreGauge({
-  score,
-  tone,
-  size = 208,
-  label,
-  children,
-}: {
-  score: number | null;
-  tone: 'default' | 'good' | 'warn' | 'bad';
-  size?: number;
-  label: string;
-  children?: ReactNode;
-}) {
-  const id = useId();
-  const stroke = 12;
-  const radius = (size - stroke) / 2 - 8;
-  const c = size / 2;
-  const sweep = 270;
-  const length = (2 * Math.PI * radius * sweep) / 360;
-  const color = {
-    default: 'var(--color-accent)',
-    good: 'var(--color-risk-read)',
-    warn: 'var(--color-risk-change-fill)',
-    bad: 'var(--color-risk-destructive)',
-  }[tone];
-  const arc = (deg: number) => {
-    const a = ((135 + deg) * Math.PI) / 180;
-    return [c + radius * Math.cos(a), c + radius * Math.sin(a)];
-  };
-  const [sx, sy] = arc(0);
-  const [ex, ey] = arc(sweep);
-  const path = `M ${sx} ${sy} A ${radius} ${radius} 0 1 1 ${ex} ${ey}`;
-  const ticks = Array.from({ length: 28 }, (_, i) => {
-    const a = ((135 + (i * sweep) / 27) * Math.PI) / 180;
-    const r1 = radius + stroke / 2 + 4;
-    const r2 = r1 + (i % 9 === 0 ? 6 : 3);
-    return { x1: c + r1 * Math.cos(a), y1: c + r1 * Math.sin(a), x2: c + r2 * Math.cos(a), y2: c + r2 * Math.sin(a), major: i % 9 === 0 };
-  });
+/** A score of 0-100 as a thin bar, in the color of its band. Always beside the figure itself. */
+export function Meter({ score, className }: { score: number | null; className?: string }) {
   return (
-    <div
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-      role="img"
-      aria-label={score === null ? `${label}: geen score` : `${label}: ${score} van 100`}
-    >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0" aria-hidden="true">
-        <defs>
-          <linearGradient id={id} x1="0" x2="1" y1="1" y2="0">
-            <stop offset="0%" stopColor={color} stopOpacity="0.55" />
-            <stop offset="100%" stopColor={color} />
-          </linearGradient>
-        </defs>
-        {ticks.map((t, i) => (
-          <line key={i} {...t} strokeWidth={t.major ? 1.5 : 1} className={t.major ? 'stroke-line-strong' : 'stroke-line'} />
-        ))}
-        <path d={path} fill="none" strokeWidth={stroke} strokeLinecap="round" className="stroke-raised-2" />
-        {score !== null && score > 0 && (
-          <path
-            d={path}
-            fill="none"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            stroke={`url(#${CSS.escape(id)})`}
-            className="ring-draw"
-            strokeDasharray={length}
-            strokeDashoffset={length * (1 - Math.min(100, score) / 100)}
-            style={{ '--ring-length': `${length}px` } as CSSProperties}
-          />
-        )}
-      </svg>
-      <div className="relative text-center" aria-hidden="true">
-        <span className="block text-hero font-semibold tracking-[-0.04em] text-fg tabular-nums">
+    <span className={cx('block h-1 overflow-hidden rounded-full bg-raised-2', className)} aria-hidden="true">
+      {score !== null && score > 0 && (
+        <span
+          className={cx('grow-x block h-full rounded-full', TONE_FILL[scoreTone(score)])}
+          style={{ width: `${Math.min(100, score)}%` }}
+        />
+      )}
+    </span>
+  );
+}
+
+/**
+ * The one score a screen is about: the figure large, and a bar with ticks at the borders of the
+ * bands (50 and 80), so you see how far it is from the next one.
+ */
+export function ScoreFigure({ score, label }: { score: number | null; label: string }) {
+  return (
+    <div role="img" aria-label={score === null ? `${label}: geen score` : `${label}: ${score} van 100`}>
+      <p className="flex items-baseline gap-2" aria-hidden="true">
+        <span className="text-display font-semibold tracking-[-0.04em] text-fg tabular-nums">
           {score === null ? '–' : <CountUp value={score} />}
         </span>
-        {children}
+        <span className="text-dense text-muted">van 100</span>
+      </p>
+      <div className="relative mt-3.5" aria-hidden="true">
+        <Meter score={score} className="h-1.5" />
+        <span className="absolute top-full left-1/2 mt-1 h-1 w-px bg-subtle" />
+        <span className="absolute top-full left-[80%] mt-1 h-1 w-px bg-subtle" />
       </div>
     </div>
   );
 }
 
 /** Below 50 bad, below 80 attention, else good: the same bands on every screen with a score. */
-export function scoreTone(score: number | null): 'default' | 'good' | 'warn' | 'bad' {
+export function scoreTone(score: number | null): ScoreTone {
   if (score === null) return 'default';
   return score >= 80 ? 'good' : score >= 50 ? 'warn' : 'bad';
-}
-
-/**
- * A score of 0-100 as a ring, with the figure in the middle. The tone colors the arc; the figure and
- * the label carry the meaning, so it never rests on color alone.
- */
-export function ScoreRing({
-  score,
-  tone,
-  size = 128,
-  label,
-  children,
-}: {
-  score: number | null;
-  tone: 'default' | 'good' | 'warn' | 'bad';
-  size?: number;
-  /** What the score measures, for screen readers. */
-  label: string;
-  /** Below the figure, inside the ring. */
-  children?: ReactNode;
-}) {
-  const stroke = size >= 96 ? 8 : 5;
-  const radius = (size - stroke) / 2;
-  const length = 2 * Math.PI * radius;
-  const arc = { default: 'stroke-raised-2', good: 'stroke-risk-read', warn: 'stroke-risk-change-fill', bad: 'stroke-risk-destructive' }[
-    tone
-  ];
-  return (
-    <div
-      className="relative grid shrink-0 place-items-center"
-      style={{ width: size, height: size }}
-      role="img"
-      aria-label={score === null ? `${label}: geen score` : `${label}: ${score} van 100`}
-    >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-raised-2" />
-        {score !== null && score > 0 && (
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            className={cx('ring-draw', arc)}
-            strokeDasharray={length}
-            strokeDashoffset={length * (1 - Math.min(100, score) / 100)}
-            style={{ '--ring-length': `${length}px` } as CSSProperties}
-          />
-        )}
-      </svg>
-      <div className="relative text-center" aria-hidden="true">
-        <span
-          className={cx('block leading-none font-semibold tracking-tight tabular-nums', size >= 96 ? 'text-display' : 'text-card-title')}
-        >
-          {score === null ? '–' : <CountUp value={score} />}
-        </span>
-        {children}
-      </div>
-    </div>
-  );
 }
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -485,15 +245,15 @@ export function CountUp({ value }: { value: number }) {
 
 /** The colors of a small status label: one set for run, check, table, risk and finding badges. */
 export const toneClass = {
-  good: 'text-risk-read bg-risk-read/10 ring-risk-read/30',
-  warn: 'text-risk-change bg-risk-change/10 ring-risk-change/35',
-  bad: 'text-risk-destructive bg-risk-destructive/10 ring-risk-destructive/35',
-  info: 'text-info bg-info/10 ring-info/30',
-  neutral: 'text-muted bg-raised ring-line',
+  good: 'text-risk-read bg-risk-read/12',
+  warn: 'text-risk-change bg-risk-change/10',
+  bad: 'text-risk-destructive bg-risk-destructive/10',
+  info: 'text-info bg-info/10',
+  neutral: 'text-fg-3 bg-raised-2',
 };
 
 /** The shape of every small status label; combine with a toneClass. */
-export const badgeClass = 'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-px text-meta font-medium ring-1 ring-inset';
+export const badgeClass = 'inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-px text-meta font-medium';
 
 const RUN_STATUS: Record<RunStatus, { label: string; icon: LucideIcon; className: string }> = {
   running: { label: 'Bezig', icon: LoaderCircle, className: toneClass.info },
@@ -535,12 +295,12 @@ export function Avatar({ name, className }: { name: string; className?: string }
 }
 
 const buttonBase =
-  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium transition duration-150 enabled:motion-safe:active:scale-[.97] disabled:cursor-not-allowed disabled:text-subtle';
+  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap transition-colors duration-(--duration-fast) disabled:cursor-not-allowed disabled:text-subtle';
 
 /** The buttons of the app. primary: the one main action of a screen or panel; danger: a destructive confirmation. */
 export const buttonClass = {
-  primary: `${buttonBase} bg-accent-solid text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] enabled:hover:bg-accent-solid-hover disabled:bg-raised disabled:shadow-none`,
-  secondary: `${buttonBase} border border-line-strong/70 bg-raised/70 text-fg-2 shadow-[inset_0_1px_0_var(--surface-edge)] enabled:hover:border-line-strong enabled:hover:bg-raised-2 enabled:hover:text-fg disabled:bg-transparent disabled:shadow-none`,
+  primary: `${buttonBase} bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover disabled:bg-raised`,
+  secondary: `${buttonBase} border border-line text-fg-2 enabled:hover:border-line-strong enabled:hover:bg-raised enabled:hover:text-fg`,
   ghost: `${buttonBase} text-fg-3 enabled:hover:bg-raised enabled:hover:text-fg`,
   /** Blue outline, for a next step beside the main button, such as signing in. */
   outline: `${buttonBase} border border-accent/50 text-accent enabled:hover:bg-accent/10 disabled:border-line`,
@@ -552,33 +312,33 @@ export const buttonClass = {
 };
 
 /** A segmented control: options side by side in one frame, one chosen. Give the frame its height (h-7, h-9). */
-export const segmentedClass = 'flex items-center gap-0.5 rounded-lg border border-line bg-well/60 p-0.5';
+export const segmentedClass = 'flex items-center gap-0.5 rounded-lg border border-line p-0.5';
 
 /** One option in a segmentedClass frame. */
 export const segmentClass = (active: boolean) =>
   cx(
-    'flex h-full items-center gap-1.5 rounded-md px-2.5 text-xs transition duration-150',
-    active
-      ? 'bg-raised-2 font-medium text-fg shadow-[inset_0_1px_0_var(--surface-edge),0_1px_2px_rgb(0_0_0/0.3)] ring-1 ring-line-strong ring-inset'
-      : 'text-muted hover:text-fg-2',
+    'flex h-full items-center gap-1.5 rounded-sm px-2.5 text-xs whitespace-nowrap transition-colors duration-(--duration-fast)',
+    active ? 'bg-raised-2 font-medium text-fg' : 'text-muted hover:text-fg-2',
   );
 
 /** A filter that switches on and off on its own (several can be on): a pill with aria-pressed. */
 export const chipClass = (active: boolean) =>
   cx(
-    'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs transition duration-150',
-    active ? 'border-accent/60 bg-accent/10 text-fg' : 'border-line text-muted hover:border-line-strong hover:bg-raised/60 hover:text-fg-2',
+    'inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors duration-(--duration-fast)',
+    active
+      ? 'border-line-strong bg-raised-2 text-fg'
+      : 'border-line text-muted hover:border-line-strong hover:bg-raised/60 hover:text-fg-2',
   );
 
 /** A menu or popover that hangs under its button: add the position (top-full right-0 mt-1.5) and a width. */
-export const popoverClass = 'pop-in absolute z-40 rounded-xl border border-line-strong/70 bg-card shadow-(--shadow-pop)';
+export const popoverClass = 'pop-in absolute z-40 rounded-xl border border-line bg-card shadow-pop';
 
 /** One row in a menu: icon, label and an optional mark on the right. */
 export const menuItemClass =
   'flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-body text-fg-2 transition duration-150 enabled:hover:bg-raised enabled:hover:text-fg disabled:cursor-not-allowed disabled:opacity-50';
 
 /** A key on the keyboard, as in Ctrl K or Esc. */
-export const kbdClass = 'rounded-sm border border-line bg-raised px-1.5 py-px font-sans text-meta leading-4 text-muted';
+export const kbdClass = 'rounded-sm border border-line px-1.5 py-px font-sans text-meta leading-4 text-muted';
 
 /** Search fields and selects in a filter bar: one height, radius and focus ring on every page. Add the width and padding. */
 export const fieldClass =
@@ -614,12 +374,12 @@ export function Banner({
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cx(
-        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-body text-fg-2',
+        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 text-dense text-fg-2',
         meta.className,
         className,
       )}
     >
-      <Icon className={cx('size-4.5 shrink-0', meta.iconClass, busy && 'animate-spin')} aria-hidden="true" />
+      <Icon className={cx('size-4 shrink-0', meta.iconClass, busy && 'animate-spin')} aria-hidden="true" />
       <div className="min-w-0 flex-1 leading-relaxed">{children}</div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
@@ -684,7 +444,7 @@ export function Dialog({
 
   return (
     <div
-      className="reveal fixed inset-0 z-50 grid place-items-center bg-well/70 p-6 backdrop-blur-sm"
+      className="reveal fixed inset-0 z-50 grid place-items-center bg-black/55 p-6"
       role="presentation"
       onMouseDown={(event) => event.target === event.currentTarget && close.current()}
     >
@@ -695,14 +455,10 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className="pop-in flex max-h-full w-full max-w-md flex-col rounded-2xl border border-line-strong/70 bg-card shadow-pop focus:outline-none"
+        className="pop-in flex max-h-full w-full max-w-md flex-col rounded-3xl border border-line bg-card shadow-pop focus:outline-none"
       >
         <div className="flex items-start gap-3 px-5 pt-5 pb-3">
-          {tone === 'danger' && (
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-risk-destructive/12 text-risk-destructive">
-              <TriangleAlert className="size-4" aria-hidden="true" />
-            </span>
-          )}
+          {tone === 'danger' && <TriangleAlert className="mt-0.5 size-4 shrink-0 text-risk-destructive" aria-hidden="true" />}
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-card-title font-semibold text-fg">
               {title}
@@ -794,20 +550,25 @@ export class ErrorBoundary extends Component<
   }
 }
 
-/** The tenant's own color as a block with a building: recognisable at a glance. */
-export function TenantMark({ color, className }: { color: string; className?: string }) {
-  const tint = safeColor(color);
+/** A tenant's mark: its first letter on its own color, recognisable at a glance. children: a status dot in the corner. */
+export function TenantMark({
+  tenant,
+  className,
+  children,
+}: {
+  tenant: Pick<Tenant, 'displayName' | 'accentColor'>;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const tint = safeColor(tenant.accentColor);
   return (
     <span
-      className={cx('grid size-10 shrink-0 place-items-center rounded-lg border', className)}
-      style={{
-        backgroundColor: `color-mix(in srgb, ${tint} 16%, transparent)`,
-        borderColor: `color-mix(in srgb, ${tint} 45%, transparent)`,
-        color: tint,
-      }}
+      className={cx('relative grid size-7 shrink-0 place-items-center rounded-md text-dense font-semibold text-fg', className)}
+      style={{ backgroundColor: `color-mix(in srgb, ${tint} 38%, var(--color-card))` }}
       aria-hidden="true"
     >
-      <Building2 className="size-5" />
+      {tenant.displayName.trim().charAt(0).toUpperCase() || '?'}
+      {children}
     </span>
   );
 }

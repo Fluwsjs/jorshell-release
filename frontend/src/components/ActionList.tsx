@@ -1,6 +1,6 @@
 import { forwardRef, useState, type KeyboardEvent } from 'react';
 import { Search, SearchX, Star, X } from 'lucide-react';
-import { Banner, IconTile, PageContainer, PageHeader, buttonClass, segmentClass, segmentedClass } from './ui';
+import { Banner, PageContainer, PageHeader, buttonClass, fieldClass, segmentClass, segmentedClass } from './ui';
 import { actionIcon, productInfo } from '../lib/products';
 import type { ActionManifest, Risk } from '../types';
 import { cx } from '../lib/util';
@@ -82,7 +82,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
         }
         actions={
           <>
-            <div role="radiogroup" aria-label="Filter op risico" className={cx(segmentedClass, 'h-9')}>
+            <div role="radiogroup" aria-label="Filter op risico" className={cx(segmentedClass, 'h-8')}>
               {RISK_FILTERS.map((filter) => {
                 const active = riskFilter === filter.value;
                 return (
@@ -102,8 +102,8 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
               })}
             </div>
 
-            <div className="relative w-72 max-w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" aria-hidden="true" />
+            <div className="relative w-60 max-w-full">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-subtle" aria-hidden="true" />
               <input
                 ref={searchRef}
                 type="search"
@@ -112,7 +112,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
                 onKeyDown={onSearchKey}
                 placeholder="Zoek acties…"
                 aria-label="Zoek acties"
-                className="h-9 w-full rounded-lg border border-line-input bg-panel pr-8 pl-9 text-dense text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                className={cx(fieldClass, 'w-full pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden')}
               />
               {search && (
                 <button
@@ -135,7 +135,7 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
         </PageContainer>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-4">
         {actions.length === 0 ? (
           <EmptyState
             icon={SearchX}
@@ -162,12 +162,12 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
             const GroupIcon = groupBy === 'product' ? productInfo(group)?.icon : undefined;
             return (
               <div key={group}>
-                <div className="sticky top-0 z-10 flex items-center gap-2 bg-canvas/95 px-2.5 pt-5 pb-2 backdrop-blur">
+                <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line-subtle bg-canvas px-2.5 pt-4 pb-1.5">
                   {GroupIcon && <GroupIcon className="size-3.5 shrink-0 text-subtle" strokeWidth={1.75} aria-hidden="true" />}
-                  <span className="text-xs font-semibold text-fg-2">{group}</span>
-                  <span className="rounded-md bg-raised px-1.5 text-micro font-medium text-subtle tabular-nums">{items.length}</span>
+                  <span className="text-dense font-medium text-fg">{group}</span>
+                  <span className="text-meta text-subtle tabular-nums">{items.length}</span>
                 </div>
-                <ul className="space-y-px">
+                <ul className="space-y-px pt-1">
                   {items.map((action) => (
                     <ActionRow
                       key={action.id}
@@ -191,9 +191,6 @@ export const ActionList = forwardRef<HTMLInputElement, Props>(function ActionLis
   );
 });
 
-/** Reading is blue, changing amber, destructive red: the same colors as the risk badge. */
-const RISK_TILE = { read: 'accent', change: 'warn', destructive: 'bad' } as const;
-
 interface RowProps {
   action: ActionManifest;
   selected: boolean;
@@ -208,18 +205,17 @@ interface RowProps {
 }
 
 function ActionRow({ action, selected, compact, showCategory, favorite, disabled, onSelect, onToggleFavorite }: RowProps) {
+  const Icon = actionIcon(action);
   // Counts clicks on the star, so only a click (not opening the list) makes it bounce.
   const [starClicks, setStarClicks] = useState(0);
   return (
     <li
       className={cx(
-        'group relative flex items-center gap-1 rounded-lg pr-3 pl-1.5 transition duration-150',
-        compact ? 'py-1.5' : 'py-2',
-        selected ? 'bg-accent/10' : 'hover:bg-raised',
+        'group flex min-h-9 items-center gap-1 rounded-md pr-2.5 pl-1 transition-colors duration-(--duration-fast)',
+        selected ? 'bg-raised-2' : 'hover:bg-raised',
         disabled && 'opacity-50',
       )}
     >
-      {selected && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-accent" aria-hidden="true" />}
       <button
         type="button"
         onClick={() => {
@@ -229,11 +225,11 @@ function ActionRow({ action, selected, compact, showCategory, favorite, disabled
         aria-pressed={favorite}
         aria-label={favorite ? `${action.name} uit favorieten halen` : `${action.name} aan favorieten toevoegen`}
         className={cx(
-          'rounded-md p-1.5 transition',
+          'rounded-md p-1.5 transition-colors',
           favorite ? 'text-accent' : 'text-subtle opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-accent',
         )}
       >
-        <Star key={starClicks} className={cx('size-4', favorite && 'fill-accent', starClicks > 0 && 'pop')} aria-hidden="true" />
+        <Star key={starClicks} className={cx('size-3.5', favorite && 'fill-accent', starClicks > 0 && 'pop')} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -241,15 +237,16 @@ function ActionRow({ action, selected, compact, showCategory, favorite, disabled
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
         data-tip={compact ? action.description : undefined}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-not-allowed"
+        className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left disabled:cursor-not-allowed"
       >
-        <IconTile icon={actionIcon(action)} tone={RISK_TILE[action.risk]} size={compact ? 'sm' : 'md'} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-dense font-medium text-fg">{action.name}</span>
-          {!compact && <span className="mt-0.5 block truncate text-xs text-muted">{action.description}</span>}
+        <Icon className={cx('size-4 shrink-0', selected ? 'text-accent' : 'text-subtle')} strokeWidth={1.75} aria-hidden="true" />
+        {/* Name and description on one line; in a narrow list the description goes below the name. */}
+        <span className="flex min-w-0 flex-1 flex-col py-1 @3xl:flex-row @3xl:items-baseline @3xl:gap-3">
+          <span className={cx('truncate text-dense font-medium text-fg', !compact && '@3xl:w-72 @3xl:shrink-0')}>{action.name}</span>
+          {!compact && <span className="min-w-0 truncate text-xs text-muted">{action.description}</span>}
         </span>
         {showCategory && !compact && (
-          <span className="hidden w-36 shrink-0 truncate text-xs text-subtle @3xl:block">{action.category}</span>
+          <span className="hidden w-36 shrink-0 truncate text-xs text-subtle @5xl:block">{action.category}</span>
         )}
         <span className="flex w-24 shrink-0 justify-end">
           <RiskBadge risk={action.risk} />

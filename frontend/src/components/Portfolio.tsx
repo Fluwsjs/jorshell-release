@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ClipboardCheck, History, Plus, Settings2 } from 'lucide-react';
+import { ClipboardCheck, History, Plus, Settings2 } from 'lucide-react';
 import { api } from '../api';
 import type { AssessmentSummary, ParameterValue, RunRecord, Tenant, View } from '../types';
 import { SERVICE_LABEL, formatDate, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { isSignedIn, type SignInControl } from '../lib/useSignIn';
 import { cx } from '../lib/util';
 import { StatusDot } from './Badges';
-import { TenantMark } from './ui';
-import { PageContainer, PageHeader, RunStatusBadge, ScoreRing, badgeClass, buttonClass, scoreTone, toneClass } from './ui';
+import { Meter, PageContainer, PageHeader, RunStatusBadge, TenantMark, badgeClass, buttonClass, toneClass } from './ui';
 import { Skeleton } from './Table';
 import { MorningCheck } from './MorningCheck';
 import { MORNING_ACTION } from '../lib/morningcheck';
@@ -17,7 +16,7 @@ interface Props {
   activeId: string;
   signIn: SignInControl;
   onOpen: (tenantId: string) => void;
-  /** Makes the tenant active and opens one of its screens: the quick actions on a card. */
+  /** Makes the tenant active and opens one of its screens: the quick actions in a row. */
   onOpenView: (tenantId: string, view: View) => void;
   onManage: () => void;
   onOpenUser: (tenantId: string, upn: string) => void;
@@ -77,130 +76,156 @@ export function Portfolio({ tenants, activeId, signIn, onOpen, onOpenView, onMan
           </button>
         }
       />
-      <PageContainer className="space-y-6 py-6">
+      <PageContainer className="space-y-4 py-5">
         <MorningCheck tenants={sorted} runsByTenant={runsByTenant} signIn={signIn} onOpenUser={onOpenUser} onOpenAction={onOpenAction} />
-        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {sorted.map((tenant) => {
-            const fact = facts[tenant.id];
-            const assessment = fact?.assessment ?? null;
-            const score = assessment?.summary.score ?? null;
-            const tone = scoreTone(score);
-            const signedIn = tenant.authMode === 'delegated' && isSignedIn(tenant, signIn) && tenant.session;
-            return (
-              // The card opens the tenant; the bar at the bottom goes straight to one of its screens.
-              <li
-                key={tenant.id}
-                className={cx(
-                  'surface group flex flex-col overflow-hidden rounded-2xl transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0',
-                  tenant.id === activeId && 'ring-1 ring-accent/40',
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpen(tenant.id)}
-                  className="relative flex w-full flex-1 flex-col text-left focus-visible:-outline-offset-2"
-                >
-                  <div className="relative flex items-start gap-3 px-5 pt-4">
-                    <TenantMark color={tenant.accentColor} className="size-9" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-card-title font-semibold text-fg">{tenant.displayName}</p>
-                      <p className="truncate font-mono text-xs text-muted">{tenant.primaryDomain}</p>
-                    </div>
-                    {tenant.id === activeId && <span className={cx(badgeClass, toneClass.info)}>Actief</span>}
-                  </div>
-
-                  <dl className="relative mt-4 grid grid-cols-3 gap-px border-y border-line bg-line">
-                    <div className="bg-card/95 px-5 py-3">
-                      <dt className="text-meta text-subtle">Score</dt>
-                      <dd className="mt-1">
-                        {fact ? (
-                          <ScoreRing score={score} tone={tone} size={44} label="Score" />
-                        ) : (
-                          <span className="text-xl font-semibold text-fg-3">…</span>
-                        )}
-                      </dd>
-                    </div>
-                    <div className="bg-card/95 px-5 py-3">
-                      <dt className="text-meta text-subtle">Niet in orde</dt>
-                      <dd
-                        className={cx(
-                          'mt-0.5 text-xl font-semibold tabular-nums',
-                          assessment && assessment.summary.counts.Fail > 0 ? 'text-risk-destructive' : 'text-fg-3',
-                        )}
-                      >
-                        {fact ? (assessment?.summary.counts.Fail ?? '–') : '…'}
-                      </dd>
-                    </div>
-                    <div className="bg-card/95 px-5 py-3">
-                      <dt className="text-meta text-subtle">Assessment</dt>
-                      <dd className="mt-1.5 truncate text-xs text-fg-3">
-                        {assessment ? formatDate(assessment.finishedAt) : fact ? 'Nog niet' : '…'}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="flex flex-1 flex-col gap-2 px-5 py-3 text-xs">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-3">
-                      {servicesFor(tenant).map((service) => (
-                        <span key={service} className="flex items-center gap-1.5" data-tip={serviceStatus(tenant, service).label}>
-                          <StatusDot status={serviceStatus(tenant, service).status} />
-                          {SERVICE_LABEL[service]}
-                        </span>
-                      ))}
-                      <span className="ml-auto text-subtle">
+        <div className="surface overflow-x-auto rounded-xl">
+          <table className="w-full min-w-[56rem] text-dense">
+            <thead>
+              <tr className="border-b border-line text-left text-xs text-muted">
+                <th scope="col" className="py-2.5 pr-3 pl-4 font-medium">
+                  Tenant
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-medium">
+                  Verbinding
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-medium">
+                  Beveiligingsscore
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right font-medium">
+                  Niet in orde
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-medium">
+                  Laatste activiteit
+                </th>
+                <th scope="col" className="py-2.5 pr-4 pl-3">
+                  <span className="sr-only">Openen</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line-subtle">
+              {sorted.map((tenant) => {
+                const fact = facts[tenant.id];
+                const assessment = fact?.assessment ?? null;
+                const score = assessment?.summary.score ?? null;
+                const fails = assessment?.summary.counts.Fail ?? 0;
+                const signedIn = tenant.authMode === 'delegated' && isSignedIn(tenant, signIn) && tenant.session;
+                return (
+                  // The whole row opens the tenant for the mouse; its name is the button for the keyboard.
+                  <tr
+                    key={tenant.id}
+                    onClick={() => onOpen(tenant.id)}
+                    className="cursor-pointer transition-colors duration-(--duration-fast) hover:bg-raised"
+                  >
+                    <td className="py-3 pr-3 pl-4">
+                      <div className="flex items-center gap-3">
+                        <TenantMark tenant={tenant} className="size-8" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onOpen(tenant.id);
+                              }}
+                              className="truncate rounded-sm font-medium text-fg hover:underline"
+                            >
+                              {tenant.displayName}
+                            </button>
+                            {tenant.id === activeId && <span className={cx(badgeClass, toneClass.neutral)}>Actief</span>}
+                          </div>
+                          <p className="truncate text-xs text-muted">{tenant.primaryDomain}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-fg-3">
+                        {servicesFor(tenant).map((service) => (
+                          <span
+                            key={service}
+                            className="flex items-center gap-1.5 whitespace-nowrap"
+                            data-tip={serviceStatus(tenant, service).label}
+                          >
+                            <StatusDot status={serviceStatus(tenant, service).status} />
+                            {SERVICE_LABEL[service]}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="mt-0.5 max-w-56 truncate text-muted">
                         {tenant.authMode !== 'delegated'
                           ? 'App-registraties'
                           : signedIn
                             ? `Aangemeld als ${tenant.session?.account}`
                             : 'Niet aangemeld'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-subtle">
-                      {fact?.error ? (
-                        <span className="text-risk-destructive">{fact.error}</span>
-                      ) : fact?.lastRun ? (
+                      </p>
+                    </td>
+                    <td className="px-3 py-3">
+                      {!fact ? (
+                        <Skeleton className="h-2.5 w-28" />
+                      ) : assessment ? (
                         <>
-                          <span className="min-w-0 flex-1 truncate">
-                            Laatst: {fact.lastRun.actionName}, {formatDateTime(fact.lastRun.startedAt)}
-                          </span>
-                          <RunStatusBadge status={fact.lastRun.status} />
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-7 font-semibold text-fg tabular-nums">{score ?? '–'}</span>
+                            <Meter score={score} className="w-24" />
+                          </div>
+                          <p className="mt-0.5 text-xs text-muted">{formatDate(assessment.finishedAt)}</p>
                         </>
-                      ) : fact ? (
-                        <span>Nog geen runs</span>
                       ) : (
-                        <Skeleton className="h-2.5 w-40" />
+                        <span className="text-xs text-muted">{fact.error ? '–' : 'Nog geen assessment'}</span>
                       )}
-                      <ArrowRight
-                        className="size-3.5 shrink-0 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </div>
-                </button>
-                <div className="flex items-center gap-1 border-t border-line-subtle px-3 py-1.5">
-                  {(
-                    [
-                      { label: 'Assessments', icon: ClipboardCheck, view: { kind: 'assessments' } },
-                      { label: 'Run-historie', icon: History, view: { kind: 'history' } },
-                      { label: 'Beheer', icon: Settings2, view: { kind: 'tenants' } },
-                    ] as const
-                  ).map((quick) => (
-                    <button
-                      key={quick.label}
-                      type="button"
-                      onClick={() => onOpenView(tenant.id, quick.view)}
-                      aria-label={`${quick.label} van ${tenant.displayName}`}
-                      className={cx(buttonClass.ghost, 'h-7 px-2')}
+                    </td>
+                    <td
+                      className={cx('px-3 py-3 text-right tabular-nums', fails > 0 ? 'font-semibold text-risk-destructive' : 'text-muted')}
                     >
-                      <quick.icon className="size-3.5" aria-hidden="true" />
-                      {quick.label}
-                    </button>
-                  ))}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                      {assessment ? fails : '–'}
+                    </td>
+                    <td className="px-3 py-3 text-xs">
+                      {!fact ? (
+                        <Skeleton className="h-2.5 w-40" />
+                      ) : fact.error ? (
+                        <span className="text-risk-destructive">{fact.error}</span>
+                      ) : fact.lastRun ? (
+                        <>
+                          <div className="flex items-center gap-2">
+                            <span className="max-w-52 truncate text-fg-2">{fact.lastRun.actionName}</span>
+                            <RunStatusBadge status={fact.lastRun.status} />
+                          </div>
+                          <p className="mt-0.5 text-muted">{formatDateTime(fact.lastRun.startedAt)}</p>
+                        </>
+                      ) : (
+                        <span className="text-muted">Nog geen runs</span>
+                      )}
+                    </td>
+                    <td className="py-3 pr-4 pl-3">
+                      <div className="flex justify-end gap-0.5">
+                        {(
+                          [
+                            { label: 'Assessments', icon: ClipboardCheck, view: { kind: 'assessments' } },
+                            { label: 'Run-historie', icon: History, view: { kind: 'history' } },
+                            { label: 'Beheer', icon: Settings2, view: { kind: 'tenants' } },
+                          ] as const
+                        ).map((quick) => (
+                          <button
+                            key={quick.label}
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onOpenView(tenant.id, quick.view);
+                            }}
+                            aria-label={`${quick.label} van ${tenant.displayName}`}
+                            data-tip={quick.label}
+                            className={buttonClass.icon}
+                          >
+                            <quick.icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </PageContainer>
     </section>
   );

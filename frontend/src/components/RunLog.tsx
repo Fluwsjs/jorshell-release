@@ -70,7 +70,7 @@ export function RunLog({ entries, running = false }: { entries: RunEvent[]; runn
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="sticky top-0 z-1 flex flex-wrap items-center gap-2 border-b border-raised bg-panel px-4 py-1.5">
+      <div className="sticky top-0 z-1 flex flex-wrap items-center gap-2 border-b border-line-subtle bg-canvas px-4 py-1.5">
         <div role="group" aria-label="Logniveau" className={cx(segmentedClass, 'h-7')}>
           {FILTERS.map(({ value, label }) => (
             <button

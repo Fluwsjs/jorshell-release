@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   CircleAlert,
   CircleCheck,
@@ -28,7 +27,8 @@ import {
   Banner,
   buttonClass,
   Card,
-  IconTile,
+  chipClass,
+  fieldClass,
   PageContainer,
   PageHeader,
   RunStatusBadge,
@@ -189,13 +189,13 @@ function ToolGrid({
               type="button"
               aria-pressed={onlyFavorites}
               onClick={() => onOnlyFavorites(!onlyFavorites)}
-              className={cx(buttonClass.secondary, 'h-9', onlyFavorites && 'border-accent/50 text-accent')}
+              className={chipClass(onlyFavorites)}
             >
-              <Star className={cx('size-3.5', onlyFavorites && 'fill-current')} aria-hidden="true" />
+              <Star className={cx('size-3.5', onlyFavorites && 'fill-accent text-accent')} aria-hidden="true" />
               Favorieten
             </button>
-            <div className="relative w-72 max-w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" aria-hidden="true" />
+            <div className="relative w-60 max-w-full">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-subtle" aria-hidden="true" />
               <input
                 type="search"
                 value={search}
@@ -206,7 +206,7 @@ function ToolGrid({
                 }}
                 placeholder="Zoek tools…"
                 aria-label="Zoek tools"
-                className="h-9 w-full rounded-lg border border-line-input bg-panel pr-8 pl-9 text-body text-fg placeholder:text-subtle focus:border-accent/70 focus:ring-2 focus:ring-accent/20 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                className={cx(fieldClass, 'w-full pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden')}
               />
               {search && (
                 <button
@@ -255,32 +255,35 @@ function ToolGrid({
             </EmptyState>
           ) : (
             groups.map(([category, items]) => (
-              <section key={category} aria-labelledby={`tool-group-${category}`}>
-                <h2 id={`tool-group-${category}`} className="eyebrow mb-2">
+              <section
+                key={category}
+                aria-labelledby={`tool-group-${category}`}
+                className="grid gap-x-6 gap-y-1 border-t border-line pt-4 first:border-t-0 first:pt-0 lg:grid-cols-[11rem_minmax(0,1fr)]"
+              >
+                <h2 id={`tool-group-${category}`} className="pt-2 text-dense font-medium text-fg">
                   {category}
                 </h2>
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-3">
+                <ul className="-mx-2.5 grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-x-3 gap-y-0.5 lg:mx-0">
                   {items.map((tool) => {
                     const Icon = toolIcon(tool);
                     const favorite = favorites.includes(tool.id);
                     return (
-                      <li key={tool.id} className="relative">
+                      <li key={tool.id} className="group relative">
                         <button
                           id={`tool-tile-${tool.id}`}
                           type="button"
                           onClick={() => onOpen(tool.id)}
-                          className="surface group flex h-full w-full items-start gap-3.5 rounded-2xl p-4 pr-11 text-left transition duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0"
+                          className="flex h-full w-full items-start gap-3 rounded-lg px-2.5 py-2 pr-10 text-left transition-colors duration-(--duration-fast) hover:bg-raised"
                         >
-                          <IconTile icon={Icon} size="lg" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-body font-semibold text-fg group-hover:text-accent">{tool.name}</span>
-                            <span className="mt-1 line-clamp-2 text-xs text-muted">{tool.description}</span>
-                          </span>
-                          {/* Says what a click does, once the pointer or the focus is on the card. */}
-                          <ArrowRight
-                            className="absolute right-4 bottom-4 size-3.5 text-accent opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:group-hover:translate-x-0"
+                          <Icon
+                            className="mt-0.5 size-4 shrink-0 text-subtle transition-colors group-hover:text-accent"
+                            strokeWidth={1.75}
                             aria-hidden="true"
                           />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-dense font-medium text-fg">{tool.name}</span>
+                            <span className="mt-0.5 line-clamp-2 text-xs text-muted">{tool.description}</span>
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -288,7 +291,11 @@ function ToolGrid({
                           aria-label={`${tool.name} als favoriet`}
                           data-tip={favorite ? 'Favoriet: klik om weg te halen' : 'Maak favoriet'}
                           onClick={() => onToggleFavorite(tool.id)}
-                          className={cx(buttonClass.icon, 'absolute top-3 right-3')}
+                          className={cx(
+                            buttonClass.icon,
+                            'absolute top-1.5 right-1.5',
+                            !favorite && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+                          )}
                         >
                           <Star className={cx('size-4', favorite && 'fill-current text-accent')} aria-hidden="true" />
                         </button>

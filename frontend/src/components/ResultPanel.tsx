@@ -161,7 +161,7 @@ export function ResultPanel({
     <section
       aria-label="Resultaat en log"
       style={collapsed ? undefined : { height }}
-      className={cx('panel-enter @container flex flex-col border-t border-line bg-panel', collapsed ? 'h-10 shrink-0' : 'min-h-30 shrink')}
+      className={cx('panel-enter @container flex flex-col border-t border-line bg-canvas', collapsed ? 'h-10 shrink-0' : 'min-h-30 shrink')}
     >
       <div className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
         <div role="tablist" aria-label="Resultaatweergave" className="flex shrink-0 items-center self-stretch">

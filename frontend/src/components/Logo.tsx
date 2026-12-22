@@ -7,5 +7,5 @@ export function Logo({ className, ...rest }: Omit<ComponentProps<'img'>, 'src' |
 }
 
 export function Wordmark() {
-  return <span className="text-[17px] font-bold tracking-tight text-fg">JorShell</span>;
+  return <span className="text-body font-semibold tracking-[-0.01em] text-fg">JorShell</span>;
 }

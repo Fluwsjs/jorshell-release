@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, LoaderCircle, LogIn, LogOut, PlugZap, Settings2 } from 'lucide-react';
+import { ChevronRight, LoaderCircle, LogIn, LogOut, PlugZap, Settings2 } from 'lucide-react';
 import type { CheckStatus, ConnectionTestRun, Tenant } from '../types';
 import { connectionDot, connectionState, formatDateTime, serviceStatus, servicesFor } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
@@ -12,6 +12,8 @@ interface Props {
   tenant: Tenant;
   signIn: SignInControl;
   testing: boolean;
+  /** The sidebar is narrow: only the status or the sign-in icon. */
+  collapsed: boolean;
   onTest: () => Promise<ConnectionTestRun>;
   onManage: () => void;
 }
@@ -19,11 +21,11 @@ interface Props {
 const SERVICE_NAME = { graph: 'Microsoft Graph', exchange: 'Exchange Online', teams: 'Teams', ad: 'On-prem AD' } as const;
 
 /**
- * The connection with the active tenant in one quiet pill: a status dot (shape and color, the same as
- * in the tenant switcher) and a label that gives way to the dot alone in narrow windows. Not signed
- * in, a click starts the sign-in; otherwise the details and the buttons open in a popover.
+ * The connection with the active tenant, right under its name in the sidebar: a status dot (shape and
+ * color) and a label. Not signed in, a click starts the sign-in; otherwise the details and the buttons
+ * open beside it.
  */
-export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Props) {
+export function ConnectionPill({ tenant, signIn, testing, collapsed, onTest, onManage }: Props) {
   const { open, setOpen, ref } = usePopover();
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const state = connectionState(tenant, signIn);
@@ -42,8 +44,10 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
   };
 
   const dot = connectionDot(tenant, signIn);
-  const pill =
-    'flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 text-dense whitespace-nowrap text-fg-2 transition enabled:hover:border-line-strong enabled:hover:bg-raised';
+  const row = cx(
+    'flex h-8 w-full items-center rounded-md text-xs transition-colors enabled:hover:bg-raised',
+    collapsed ? 'justify-center' : 'gap-2 px-2.5',
+  );
 
   // Not signed in: the pill itself starts the sign-in for this tenant.
   if (state === 'signed-out' && !failed) {
@@ -52,17 +56,24 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
         type="button"
         onClick={() => signIn.signIn(tenant.id)}
         disabled={otherSignIn}
+        aria-label={collapsed ? `Aanmelden bij ${tenant.displayName}` : undefined}
         data-tip={
           otherSignIn
             ? 'Er loopt al een aanmelding voor een andere tenant.'
             : `Aanmelden bij ${tenant.displayName} met een beheerdersaccount van deze tenant`
         }
-        className={cx(pill, 'disabled:cursor-not-allowed disabled:opacity-50')}
+        data-tip-side="right"
+        className={cx(row, 'disabled:cursor-not-allowed disabled:opacity-50')}
       >
-        <StatusDot status="untested" />
-        <span className="hidden text-muted xl:inline">Niet aangemeld</span>
-        <span className="hidden h-3.5 w-px bg-line xl:inline" aria-hidden="true" />
-        <span className="font-medium text-accent">Aanmelden</span>
+        {collapsed ? (
+          <LogIn className="size-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+        ) : (
+          <>
+            <StatusDot status="untested" />
+            <span className="mr-auto text-muted">Niet aangemeld</span>
+            <span className="font-medium text-accent">Aanmelden</span>
+          </>
+        )}
       </button>
     );
   }
@@ -82,28 +93,33 @@ export function ConnectionPill({ tenant, signIn, testing, onTest, onManage }: Pr
   const signedIn = state === 'connected' || state === 'partial';
 
   return (
-    <div ref={ref} className="relative shrink-0">
+    <div ref={ref} className="relative w-full">
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Verbinding met ${tenant.displayName}: ${label}`}
-        data-tip={`Verbinding met ${tenant.displayName}: ${label}`}
+        data-tip={collapsed ? `Verbinding met ${tenant.displayName}: ${label}` : undefined}
+        data-tip-side="right"
         onClick={() => setOpen((value) => !value)}
-        className={cx(pill, open && 'bg-raised', failed && 'text-risk-destructive')}
+        className={cx(row, open && 'bg-raised', failed ? 'text-risk-destructive' : 'text-fg-3')}
       >
         <span key={state} className="pop grid">
           <StatusDot status={dot.status} busy={dot.busy} />
         </span>
-        <span className="hidden max-w-48 truncate xl:inline">{label}</span>
-        <ChevronDown className={cx('size-3.5 text-subtle transition', open && 'rotate-180')} aria-hidden="true" />
+        {!collapsed && (
+          <>
+            <span className="flex-1 truncate text-left">{label}</span>
+            <ChevronRight className="size-3.5 text-subtle" aria-hidden="true" />
+          </>
+        )}
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label={`Verbinding met ${tenant.displayName}`}
-          className={cx(popoverClass, 'top-full right-0 mt-1.5 w-[22rem] origin-top-right p-4')}
+          className={cx(popoverClass, 'top-0 left-full ml-3 w-[22rem] origin-top-left p-4')}
         >
           <p className="flex items-center gap-2 text-sm font-semibold text-fg">
             <StatusDot status={dot.status} busy={dot.busy} />

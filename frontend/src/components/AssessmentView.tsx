@@ -30,7 +30,8 @@ import {
   Dialog,
   fieldClass,
   PageHeader,
-  ScoreGauge,
+  Meter,
+  ScoreFigure,
   scoreTone,
   segmentClass,
   segmentedClass,
@@ -142,13 +143,6 @@ function scoreClass(score: number | null): string {
   return 'text-risk-destructive';
 }
 
-function scoreBar(score: number | null): string {
-  if (score === null) return 'bg-subtle';
-  if (score >= 80) return 'bg-risk-read';
-  if (score >= 50) return 'bg-risk-change-fill';
-  return 'bg-risk-destructive';
-}
-
 type ListLoad = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; items: AssessmentSummary[] };
 type DetailLoad = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; assessment: Assessment };
 
@@ -247,7 +241,7 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
         description={<>{tenant.displayName} · controles die alleen lezen, met rapport in PDF, HTML, Excel en JSON</>}
         actions={
           <>
-            <div role="radiogroup" aria-label="Onderdeel" className={cx(segmentedClass, 'h-9')}>
+            <div role="radiogroup" aria-label="Onderdeel" className={cx(segmentedClass, 'h-8')}>
               {(
                 [
                   ['assessments', 'Assessments'],
@@ -319,7 +313,7 @@ export function AssessmentView({ tenant, refreshKey, onNewAssessment, initialSta
           apps, licenties, Exchange, Intune, SharePoint en Secure Score, en wijzigt niets.
         </EmptyState>
       ) : (
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <AssessmentList items={list.items} selectedId={selectedId} onSelect={setSelectedId} />
           <div className="min-w-0 flex-1 overflow-auto">
             {detail.kind === 'loading' || detail.kind === 'idle' ? (
@@ -359,21 +353,21 @@ function AssessmentList({
   onSelect: (id: string) => void;
 }) {
   return (
-    <nav aria-label="Eerdere assessments" className="w-60 shrink-0 overflow-y-auto border-r border-line-subtle bg-panel/60 p-2">
-      <ul className="space-y-1">
+    <nav aria-label="Eerdere assessments" className="shrink-0 overflow-auto border-b border-line p-2 lg:w-60 lg:border-r lg:border-b-0">
+      <ul className="flex gap-1 lg:block lg:space-y-px">
         {items.map((item) => {
           const active = item.id === selectedId;
           const score = item.summary.score;
           const open = openCounts(item.summary);
           return (
-            <li key={item.id}>
+            <li key={item.id} className="shrink-0">
               <button
                 type="button"
                 aria-current={active ? 'true' : undefined}
                 onClick={() => onSelect(item.id)}
                 className={cx(
                   'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left transition',
-                  active ? 'bg-raised' : 'hover:bg-raised/60',
+                  active ? 'bg-raised-2' : 'hover:bg-raised',
                 )}
               >
                 <span className={cx('w-9 text-lg font-semibold tabular-nums', scoreClass(score))}>{score ?? '–'}</span>
@@ -501,10 +495,10 @@ function AssessmentReport({
   };
 
   return (
-    <div className="space-y-6 px-6 py-5">
+    <div className="@container max-w-[1200px] space-y-6 px-6 py-5">
       <div className="flex flex-wrap items-start gap-4">
         <div className="mr-auto min-w-0">
-          <h2 className="text-sm font-semibold text-fg">Assessment van {dateTime.format(new Date(assessment.startedAt))}</h2>
+          <h2 className="text-card-title font-semibold text-fg">Assessment van {dateTime.format(new Date(assessment.startedAt))}</h2>
           <p className="mt-0.5 text-xs text-muted">
             Door {assessment.user.split('\\').pop()} · {formatDuration(assessment.durationMs)} · JorShell {assessment.version}
           </p>
@@ -597,60 +591,65 @@ function AssessmentReport({
         </p>
       )}
 
-      {/* Scores: the total as a gauge, the categories beside it. */}
-      <div className="grid items-start gap-3 xl:grid-cols-[13rem_minmax(0,1fr)]">
-        <div className="surface-hero flex flex-col items-center rounded-2xl px-4 pt-2 pb-4">
-          <ScoreGauge score={assessment.summary.score} tone={scoreTone(assessment.summary.score)} size={176} label="Totaalscore">
-            <span className="mt-1 block text-xs text-subtle">Totaalscore</span>
-          </ScoreGauge>
-          {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
-            <div className="-mt-3 text-center text-meta text-muted">
-              vorige keer {assessment.comparison.previousScore} (
-              {assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
-              {assessment.summary.score - assessment.comparison.previousScore})
-            </div>
-          )}
-          {assessment.coverage && assessment.coverage.percent !== null && (
-            <div className="mt-1 text-center text-meta text-muted" data-tip={coverageGaps(assessment.coverage.notAssessed) || undefined}>
-              Dekking {assessment.coverage.percent}%
-              <span className="sr-only">
-                : {assessment.coverage.assessed} van {assessment.coverage.total} controles beoordeeld
-              </span>
-            </div>
-          )}
+      {/* The total on the left, the categories it is made of beside it. */}
+      <div className="surface grid rounded-xl @3xl:grid-cols-[15rem_minmax(0,1fr)]">
+        <div className="border-b border-line-subtle p-4 @3xl:border-r @3xl:border-b-0">
+          <p className="mb-1 text-dense font-medium text-fg-2">Totaalscore</p>
+          <ScoreFigure score={assessment.summary.score} label="Totaalscore" />
+          <dl className="mt-4 space-y-1.5 text-xs">
+            {assessment.comparison?.previousScore != null && assessment.summary.score !== null && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted">Vorige keer</dt>
+                <dd className="text-fg-2 tabular-nums">
+                  {assessment.comparison.previousScore} ({assessment.summary.score - assessment.comparison.previousScore >= 0 ? '+' : ''}
+                  {assessment.summary.score - assessment.comparison.previousScore})
+                </dd>
+              </div>
+            )}
+            {assessment.coverage && assessment.coverage.percent !== null && (
+              <div className="flex justify-between gap-2" data-tip={coverageGaps(assessment.coverage.notAssessed) || undefined}>
+                <dt className="text-muted">Dekking</dt>
+                <dd className="text-fg-2 tabular-nums">
+                  {assessment.coverage.percent}%
+                  <span className="sr-only">
+                    : {assessment.coverage.assessed} van {assessment.coverage.total} controles beoordeeld
+                  </span>
+                </dd>
+              </div>
+            )}
+          </dl>
           {trend && (
-            <div className="mt-2 flex flex-col items-center">
-              <Sparkline values={trend} tone={scoreTone(assessment.summary.score) === 'bad' ? 'bad' : 'accent'} />
-              <span className="text-meta text-subtle">Laatste {trend.length} assessments</span>
+            <div className="mt-4">
+              <Sparkline values={trend} width={200} height={36} tone={scoreTone(assessment.summary.score) === 'bad' ? 'bad' : 'accent'} />
+              <span className="mt-1.5 block text-xs text-muted">Laatste {trend.length} assessments</span>
               <span className="sr-only">Scoreverloop: {trend.join(', ')}</span>
             </div>
           )}
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
+        <div className="grid content-start gap-x-4 p-2 @2xl:grid-cols-2">
           {assessment.summary.categories.map((item) => {
             const active = category === item.name;
+            const gaps = coverageGaps(categoryCoverage(assessment, item.key)?.notAssessed);
+            const row = 'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left';
             const body = (
               <>
-                <span className={cx('block truncate text-meta', item.score === null ? 'text-subtle' : 'text-muted')}>{item.name}</span>
-                <span className={cx('block text-xl font-semibold tabular-nums', item.score === null ? 'text-subtle' : 'text-fg')}>
-                  {item.score ?? '–'}
+                <span className="min-w-0 flex-1">
+                  <span className={cx('block truncate text-dense', item.score === null ? 'text-muted' : 'font-medium text-fg')}>
+                    {item.name}
+                  </span>
+                  <span className="block truncate text-xs text-muted">
+                    {item.score === null ? 'Niet van toepassing' : `${item.counts.Fail} niet in orde · ${item.counts.Warning} aandacht`}
+                    {gaps && ` · niet beoordeeld: ${gaps}`}
+                  </span>
                 </span>
-                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-raised-2">
-                  <span className={cx('grow-x block h-full', scoreBar(item.score))} style={{ width: `${item.score ?? 0}%` }} />
-                </span>
-                <span className="mt-1.5 block text-meta text-subtle">
-                  {item.score === null ? 'Niet van toepassing' : `${item.counts.Fail} niet in orde · ${item.counts.Warning} aandacht`}
-                </span>
-                {(() => {
-                  const gaps = coverageGaps(categoryCoverage(assessment, item.key)?.notAssessed);
-                  return gaps ? <span className="mt-0.5 block text-meta text-subtle">Niet beoordeeld: {gaps}</span> : null;
-                })()}
+                {item.score !== null && <Meter score={item.score} className="w-20 shrink-0" />}
+                <span className="w-7 shrink-0 text-right text-dense font-semibold text-fg tabular-nums">{item.score ?? '–'}</span>
               </>
             );
             // A category without applicable checks has no findings to show.
             if (item.score === null) {
               return (
-                <div key={item.key} className="surface rounded-xl p-3.5">
+                <div key={item.key} className={row} data-tip={gaps ? `Niet beoordeeld: ${gaps}` : undefined}>
                   {body}
                 </div>
               );
@@ -660,7 +659,7 @@ function AssessmentReport({
                 key={item.key}
                 type="button"
                 aria-pressed={active}
-                data-tip={active ? 'Filter weghalen' : `Bevindingen van ${item.name} tonen`}
+                data-tip={gaps ? `Niet beoordeeld: ${gaps}` : active ? 'Filter weghalen' : `Bevindingen van ${item.name} tonen`}
                 onClick={() => {
                   setCategory(active ? null : item.name);
                   findingsRef.current?.scrollIntoView({
@@ -668,10 +667,7 @@ function AssessmentReport({
                     block: 'start',
                   });
                 }}
-                className={cx(
-                  'surface rounded-xl p-3.5 text-left transition duration-150',
-                  active ? 'border-accent/60 ring-1 ring-accent/40' : 'hover:border-line-strong',
-                )}
+                className={cx(row, 'transition-colors duration-(--duration-fast)', active ? 'bg-raised-2' : 'hover:bg-raised')}
               >
                 {body}
               </button>
@@ -682,20 +678,23 @@ function AssessmentReport({
 
       {(assessment.frameworks ?? []).length > 0 && (
         <div>
-          <h3 className="eyebrow mb-2">Frameworks</h3>
-          <div className="grid gap-3 md:grid-cols-2">
+          <h3 className="mb-2 text-card-title font-semibold text-fg">Frameworks</h3>
+          <ul className="surface divide-y divide-line-subtle rounded-xl px-4">
             {(assessment.frameworks ?? []).map((item) => (
-              <div key={item.key} className="surface rounded-xl p-3.5">
-                <div className="text-body font-medium text-fg">
+              <li key={item.key} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-dense">
+                <span className="min-w-0 flex-1 basis-60 text-fg">
                   {item.label}: {item.passed} van {item.total} gecontroleerde punten in orde
-                </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised-2">
-                  <div className="grow-x h-full bg-accent" style={{ width: `${item.total ? (100 * item.passed) / item.total : 0}%` }} />
-                </div>
-              </div>
+                </span>
+                <span className="block h-1 w-40 overflow-hidden rounded-full bg-raised-2" aria-hidden="true">
+                  <span
+                    className="grow-x block h-full rounded-full bg-accent"
+                    style={{ width: `${item.total ? (100 * item.passed) / item.total : 0}%` }}
+                  />
+                </span>
+              </li>
             ))}
-          </div>
-          <p className="mt-1.5 text-meta text-subtle">Geen volledige audit: alleen de punten die JorShell controleert.</p>
+          </ul>
+          <p className="mt-1.5 text-xs text-muted">Geen volledige audit: alleen de punten die JorShell controleert.</p>
         </div>
       )}
 
@@ -703,23 +702,23 @@ function AssessmentReport({
 
       {/* Top risks */}
       <div>
-        <h3 className="eyebrow mb-2">Top 10 risico&apos;s</h3>
+        <h3 className="mb-2 text-card-title font-semibold text-fg">Top 10 risico&apos;s</h3>
         {top.length === 0 ? (
           <p className="text-xs text-muted">Geen openstaande risico&apos;s gevonden.</p>
         ) : (
-          <ol className="divide-y divide-raised overflow-hidden surface rounded-xl">
+          <ol className="surface divide-y divide-line-subtle overflow-hidden rounded-xl">
             {top.map((finding, index) => (
               <li key={finding.id}>
                 <button
                   type="button"
                   onClick={() => showFinding(finding.id)}
-                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-body transition hover:bg-raised"
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-dense transition-colors hover:bg-raised"
                 >
                   <span className="w-5 text-right text-xs text-subtle tabular-nums">{index + 1}</span>
                   <SeverityBadge severity={finding.severity} />
                   <StatusLabel status={finding.status} compact />
                   <span className="min-w-0 flex-1 truncate text-fg">{finding.title}</span>
-                  <span className="hidden max-w-[40%] truncate text-xs text-muted lg:block">{finding.detail}</span>
+                  <span className="hidden w-[42%] shrink-0 truncate text-xs text-muted @3xl:block">{finding.detail}</span>
                 </button>
               </li>
             ))}
@@ -730,7 +729,7 @@ function AssessmentReport({
       {/* All findings */}
       <div ref={findingsRef} className="scroll-mt-4">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h3 className="eyebrow mr-2">Bevindingen</h3>
+          <h3 className="mr-2 text-card-title font-semibold text-fg">Bevindingen</h3>
           {STATUS_ORDER.filter((status) => MAIN_STATUSES.includes(status) || shownCount(status) > 0 || statusFilter.includes(status)).map(
             (status) => {
               const active = statusFilter.includes(status);
@@ -772,7 +771,7 @@ function AssessmentReport({
               type="button"
               onClick={() => setCategory(null)}
               aria-label={`Filter op categorie ${category} weghalen`}
-              className="flex h-7 items-center gap-1.5 rounded-full border border-accent/60 bg-raised px-2.5 text-xs text-fg transition hover:bg-raised-2"
+              className="flex h-7 items-center gap-1.5 rounded-md border border-line-strong bg-raised-2 px-2.5 text-xs text-fg transition-colors hover:bg-line-strong"
             >
               {category}
               <X className="size-3.5 text-muted" aria-hidden="true" />
@@ -798,8 +797,8 @@ function AssessmentReport({
             .filter((group) => group.findings.length > 0)
             .map(({ category, findings }) => (
               <div key={category.key} className="mb-4">
-                <h4 className="mb-1.5 text-body font-semibold text-fg-2">{category.name}</h4>
-                <ul className="divide-y divide-raised overflow-hidden surface rounded-xl">
+                <h4 className="mb-1.5 text-dense font-medium text-fg-2">{category.name}</h4>
+                <ul className="surface divide-y divide-line-subtle overflow-hidden rounded-xl">
                   {findings.map((finding) => (
                     <FindingRow
                       key={finding.id}
@@ -845,14 +844,15 @@ function Comparison({ comparison, onShow }: { comparison: NonNullable<Assessment
   ];
   return (
     <div>
-      <h3 className="eyebrow mb-2">
-        Sinds het vorige assessment <span className="font-normal normal-case">({dateTime.format(new Date(comparison.previousAt))})</span>
+      <h3 className="mb-2 text-card-title font-semibold text-fg">
+        Sinds het vorige assessment{' '}
+        <span className="text-xs font-normal text-muted">({dateTime.format(new Date(comparison.previousAt))})</span>
       </h3>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="surface grid divide-y divide-line-subtle rounded-xl md:grid-cols-3 md:divide-x md:divide-y-0">
         {parts.map((part) => {
           const items: ComparisonItem[] = comparison[part.key];
           return (
-            <div key={part.key} className="surface rounded-xl p-3">
+            <div key={part.key} className="min-w-0 p-3">
               <div className="flex items-baseline gap-2">
                 <span className={cx('text-xl font-semibold tabular-nums', part.className)}>{items.length}</span>
                 <span className="text-xs text-fg-3">{part.label}</span>
@@ -916,7 +916,10 @@ function FindingRow({
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className={cx('flex w-full items-center gap-3 px-3 py-2 text-left text-body transition', open ? 'bg-raised' : 'hover:bg-raised/60')}
+        className={cx(
+          'flex w-full items-center gap-3 px-3 py-2 text-left text-dense transition-colors',
+          open ? 'bg-raised' : 'hover:bg-raised/60',
+        )}
       >
         {open ? (
           <ChevronDown className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
@@ -945,7 +948,7 @@ function FindingRow({
         <StatusLabel status={finding.status} />
       </button>
       {open && (
-        <div className="space-y-2.5 border-t border-raised bg-panel/50 px-10 py-3 text-xs leading-relaxed">
+        <div className="space-y-2.5 border-t border-line-subtle bg-canvas px-10 py-3 text-xs leading-relaxed">
           {((finding.tags ?? []).length > 0 || finding.effort) && (
             <div className="flex flex-wrap items-center gap-1.5">
               {finding.effort && (
@@ -1038,7 +1041,7 @@ function StatusLabel({ status, compact = false }: { status: FindingStatus; compa
   const meta = STATUSES[status] ?? STATUSES.Error;
   const Icon = meta.icon;
   return (
-    <span className={cx('flex shrink-0 items-center gap-1 text-xs', meta.className, !compact && 'w-36 justify-end')}>
+    <span className={cx('flex shrink-0 items-center gap-1 text-xs', meta.className, compact ? 'w-30' : 'w-36 justify-end')}>
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       {meta.label}
     </span>

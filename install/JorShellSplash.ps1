@@ -11,7 +11,8 @@
               Logbestand openen and Sluiten; the screen then stays until one is chosen.
       LogFile the file Logbestand openen opens (else the folder of -StatusFile).
       Choice  set by the screen: 'retry' (the screen starts over at the first step) or 'close'.
-    The screen shows four steps: Modules controleren, Server starten, Interface laden and Klaar.
+    The screen shows four steps: Modules controleren, Server starten, Interface laden and Klaar. The
+    current one stands large, and the progress bar has a part for each.
     It follows the text in -StatusFile (Start-JorShell.ps1 and the server write their steps
     there). A line '<percent> <text>' moves the progress bar towards that percentage; below 40 it
     is the first step, from 40 the second. 'ready <process id>' means the JorShell window opens
@@ -20,7 +21,7 @@
 .PARAMETER StatusFile
     File with the current step.
 .PARAMETER Version
-    Version shown at the bottom.
+    Version shown at the top right.
 .PARAMETER Icon
     Icon for the taskbar button.
 .PARAMETER TimeoutSeconds
@@ -55,20 +56,20 @@ $window = {
     $light = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction SilentlyContinue).AppsUseLightTheme -eq 1
     $colors = if ($light) {
         @{
-            Bg = '#FFFFFF'; Line = '#E9EAEC'; Fg = '#0F1419'; Fg2 = '#232A33'; Fg3 = '#3A434E'; Muted = '#545E6A'; Subtle = '#5A636F'; Track = '#E5E8EC'
-            Accent = '#2563EB'; Solid = '#2563EB'; Glow = '#162563EB'; Shadow = '0.16'; Ok = '#036B4E'; Bad = '#B42D2D'; OnAccent = '#FFFFFF'
+            Bg = '#FFFFFF'; Line = '#DFE1E5'; Fg = '#14161A'; Fg2 = '#2A2E35'; Fg3 = '#414751'; Muted = '#565D68'; Track = '#E7E9ED'
+            Accent = '#1F5FD6'; Solid = '#1F5FD6'; Shadow = '0.16'; Bad = '#B4292F'; OnAccent = '#FFFFFF'
         }
     }
     else {
         @{
-            Bg = '#0A0E15'; Line = '#222B3B'; Fg = '#F3F6FC'; Fg2 = '#D5DCE8'; Fg3 = '#B8C1D0'; Muted = '#A1AABB'; Subtle = '#8693A7'; Track = '#1D2739'
-            Accent = '#3478F6'; Solid = '#2B66D9'; Glow = '#263478F6'; Shadow = '0.6'; Ok = '#20C997'; Bad = '#F06475'; OnAccent = '#FFFFFF'
+            Bg = '#0B0C0F'; Line = '#282C34'; Fg = '#EEF0F3'; Fg2 = '#D3D7DD'; Fg3 = '#B0B6C0'; Muted = '#9BA2AD'; Track = '#272B33'
+            Accent = '#6BA3FF'; Solid = '#2F6BEA'; Shadow = '0.6'; Bad = '#F4727A'; OnAccent = '#FFFFFF'
         }
     }
     $steps = 'Modules controleren', 'Server starten', 'Interface laden', 'Klaar'
-    # Every step with its own state: a dot and the name (done, busy, waiting or failed).
-    $pips = for ($i = 0; $i -lt $steps.Count; $i++) {
-        "        <StackPanel Grid.Column=`"$($i * 2)`" Orientation=`"Horizontal`"><Ellipse x:Name=`"Pip$i`" Width=`"6`" Height=`"6`" Fill=`"{Line}`" VerticalAlignment=`"Center`"/><TextBlock x:Name=`"PipLabel$i`" Text=`"$($steps[$i])`" FontSize=`"11`" Foreground=`"{Subtle}`" Margin=`"6,0,0,0`" TextTrimming=`"CharacterEllipsis`" VerticalAlignment=`"Center`"/></StackPanel>"
+    # One part of the progress bar for every step; the name of the current step stands above it.
+    $parts = for ($i = 0; $i -lt $steps.Count; $i++) {
+        "        <Grid x:Name=`"Part$i`" Grid.Column=`"$($i * 2)`"><Border CornerRadius=`"1.5`" Background=`"{Track}`"/><Border x:Name=`"Fill$i`" Width=`"0`" HorizontalAlignment=`"Left`" CornerRadius=`"1.5`" Background=`"{Accent}`"/></Grid>"
     }
     $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -89,7 +90,7 @@ $window = {
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Box" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+            <Border x:Name="Box" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -109,73 +110,52 @@ $window = {
   </Window.Resources>
   <Grid Margin="20">
     <Grid.RenderTransform><TranslateTransform x:Name="Lift"/></Grid.RenderTransform>
-    <Border CornerRadius="16" Background="{Bg}" BorderBrush="{Line}" BorderThickness="1">
+    <Border CornerRadius="10" Background="{Bg}" BorderBrush="{Line}" BorderThickness="1">
       <Border.Effect>
         <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="{Shadow}" Color="#000000"/>
       </Border.Effect>
     </Border>
-    <!-- A soft blue light from above. -->
-    <Border CornerRadius="16" Margin="1">
-      <Border.Background>
-        <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.75" RadiusY="0.8">
-          <GradientStop Color="{Glow}" Offset="0"/>
-          <GradientStop Color="#003478F6" Offset="1"/>
-        </RadialGradientBrush>
-      </Border.Background>
-    </Border>
-    <Grid Margin="36,44,36,24">
+    <Grid Margin="32,28,32,32">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
-      <Image x:Name="Logo" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center"/>
-      <TextBlock Grid.Row="1" Text="JorShell" FontSize="30" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{Fg}" HorizontalAlignment="Center" Margin="0,20,0,0"/>
-      <TextBlock Grid.Row="2" Text="Beheerplatform voor Microsoft 365" FontSize="13" Foreground="{Muted}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
-      <StackPanel Grid.Row="3" Margin="0,40,0,0" Orientation="Horizontal">
-        <Ellipse x:Name="StageDot" Width="8" Height="8" Fill="{Accent}" VerticalAlignment="Center"/>
-        <TextBlock x:Name="StageLabel" FontSize="13" FontWeight="SemiBold" Foreground="{Fg}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+      <StackPanel Orientation="Horizontal">
+        <Image x:Name="Logo" Width="32" Height="32" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="JorShell" FontSize="16" FontWeight="SemiBold" Foreground="{Fg}" Margin="12,0,0,0" VerticalAlignment="Center"/>
       </StackPanel>
-      <TextBlock x:Name="Detail" Grid.Row="4" FontSize="12" Foreground="{Muted}" Margin="18,3,0,0" TextTrimming="CharacterEllipsis"/>
-      <StackPanel x:Name="ErrorPanel" Grid.Row="5" Margin="0,4,0,0" Visibility="Collapsed">
-        <TextBlock x:Name="ErrorText" FontSize="12" Foreground="{Fg3}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="72" Margin="18,0,0,0"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+      <TextBlock x:Name="Version" FontSize="12" Foreground="{Muted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <TextBlock x:Name="StageLabel" Grid.Row="1" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{Fg}" Margin="0,56,0,0" TextWrapping="Wrap"/>
+      <Grid x:Name="DetailRow" Grid.Row="2" Margin="0,6,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock x:Name="Detail" FontSize="13" Foreground="{Muted}" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="StepCount" Grid.Column="1" FontSize="13" Foreground="{Muted}" Margin="16,0,0,0"/>
+      </Grid>
+      <StackPanel x:Name="ErrorPanel" Grid.Row="3" Margin="0,8,0,0" Visibility="Collapsed">
+        <TextBlock x:Name="ErrorText" FontSize="13" Foreground="{Fg3}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="72"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
           <Button x:Name="CloseButton" Content="Sluiten" Style="{StaticResource Button}"/>
           <Button x:Name="LogButton" Content="Logbestand openen" Style="{StaticResource Button}"/>
           <Button x:Name="RetryButton" Content="Opnieuw proberen" Style="{StaticResource Primary}" IsDefault="True"/>
         </StackPanel>
       </StackPanel>
-      <Grid x:Name="Track" Grid.Row="6" Height="3" Margin="0,16,0,0">
-        <Border CornerRadius="1.5" Background="{Track}"/>
-        <Border x:Name="Fill" Width="0" HorizontalAlignment="Left" CornerRadius="1.5" Background="{Accent}">
-          <Border.Effect>
-            <DropShadowEffect BlurRadius="8" ShadowDepth="0" Opacity="0.5" Color="{Accent}"/>
-          </Border.Effect>
-        </Border>
-      </Grid>
-      <Grid Grid.Row="7" Margin="0,14,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-{Pips}
-      </Grid>
-      <Grid Grid.Row="8" Margin="0,18,0,0">
-        <TextBlock x:Name="Version" FontSize="11" Foreground="{Subtle}"/>
-        <TextBlock x:Name="StepCount" FontSize="11" Foreground="{Subtle}" HorizontalAlignment="Right"/>
+      <Grid x:Name="Track" Grid.Row="4" Height="3" Margin="0,24,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+{Parts}
       </Grid>
     </Grid>
   </Grid>
 </Window>
 '@
-    $xaml = $xaml.Replace('{Pips}', ($pips -join "`n"))
+    $xaml = $xaml.Replace('{Parts}', ($parts -join "`n"))
     foreach ($name in $colors.Keys) { $xaml = $xaml.Replace("{$name}", $colors[$name]) }
     $form = [System.Windows.Markup.XamlReader]::Parse($xaml)
     $track = $form.FindName('Track')
-    $fill = $form.FindName('Fill')
+    $detailRow = $form.FindName('DetailRow')
+    $filled = [double[]]::new($steps.Count)
     $errorPanel = $form.FindName('ErrorPanel')
     $detail = $form.FindName('Detail')
     if ($Version) { $form.FindName('Version').Text = "Versie $Version" }
@@ -187,7 +167,7 @@ $window = {
         $logo = [System.Windows.Media.Imaging.BitmapImage]::new()
         $logo.BeginInit()
         $logo.UriSource = [uri]::new($State.Logo)
-        $logo.DecodePixelWidth = 216
+        $logo.DecodePixelWidth = 96
         $logo.CacheOption = 'OnLoad'
         $logo.EndInit()
         $form.FindName('Logo').Source = $logo
@@ -195,49 +175,34 @@ $window = {
     $form.Add_MouseLeftButtonDown({ $form.DragMove() })
     $converter = [System.Windows.Media.BrushConverter]::new()
     $brush = @{}
-    foreach ($name in 'Accent', 'Bad', 'Ok', 'Fg', 'Muted', 'Subtle', 'Line') { $brush[$name] = $converter.ConvertFromString($colors[$name]) }
+    foreach ($name in 'Bad', 'Fg') { $brush[$name] = $converter.ConvertFromString($colors[$name]) }
 
     # No movement when Windows is set to show fewer animations; the bar still fills.
     $motion = [System.Windows.SystemParameters]::ClientAreaAnimation
-    function Invoke-Animation($Target, $Property, [double]$From, [double]$To, [double]$Seconds, [switch]$Forever, [switch]$Reverse) {
+    function Invoke-Animation($Target, $Property, [double]$From, [double]$To, [double]$Seconds) {
         $animation = [System.Windows.Media.Animation.DoubleAnimation]::new($From, $To, [System.Windows.Duration]::new([timespan]::FromSeconds($Seconds)))
         $ease = [System.Windows.Media.Animation.CubicEase]::new()
-        $ease.EasingMode = if ($Forever) { 'EaseInOut' } else { 'EaseOut' }
+        $ease.EasingMode = 'EaseOut'
         $animation.EasingFunction = $ease
-        if ($Forever) { $animation.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever }
-        $animation.AutoReverse = [bool]$Reverse
         $Target.BeginAnimation($Property, $animation)
-        $animation
     }
     $opacity = [System.Windows.UIElement]::OpacityProperty
     if ($motion) {
         $form.Opacity = 0
         $form.Add_Loaded({
-                $null = Invoke-Animation $form $opacity 0 1 0.3
-                $null = Invoke-Animation $form.FindName('Lift') ([System.Windows.Media.TranslateTransform]::YProperty) 10 0 0.4
+                Invoke-Animation $form $opacity 0 1 0.3
+                Invoke-Animation $form.FindName('Lift') ([System.Windows.Media.TranslateTransform]::YProperty) 10 0 0.4
             })
     }
 
-    # Steps before $Active are done, $Active is busy (or failed), the rest waits; 4 = all done.
-    # The current step shows above the bar; the row below the bar shows all four with their state.
+    # $Active is the step that is busy (or failed); 4 = all done.
     $script:shownStep = -1
-    $stageDot = $form.FindName('StageDot')
     $stageLabel = $form.FindName('StageLabel')
     function Show-Step([int]$Active, [switch]$Failed) {
         $current = [math]::Min($Active, $steps.Count - 1)
-        $finished = $Active -ge $steps.Count
         $stageLabel.Text = if ($Failed) { "$($steps[$current]) is mislukt" } else { $steps[$current] }
         $stageLabel.Foreground = if ($Failed) { $brush.Bad } else { $brush.Fg }
-        $stageDot.Fill = if ($Failed) { $brush.Bad } elseif ($finished) { $brush.Ok } else { $brush.Accent }
-        for ($i = 0; $i -lt $steps.Count; $i++) {
-            $done = $i -lt $Active -or $finished
-            $busy = $i -eq $Active
-            $form.FindName("Pip$i").Fill = if ($done) { $brush.Ok } elseif ($busy) { if ($Failed) { $brush.Bad } else { $brush.Accent } } else { $brush.Line }
-            $form.FindName("PipLabel$i").Foreground = if ($done) { $brush.Muted } elseif ($busy) { if ($Failed) { $brush.Bad } else { $brush.Fg } } else { $brush.Subtle }
-        }
         $form.FindName('StepCount').Text = "Stap $($current + 1) van $($steps.Count)"
-        if ($motion -and -not $Failed -and -not $finished -and $Active -ne $script:shownStep) { $null = Invoke-Animation $stageDot $opacity 1 0.35 0.8 -Forever -Reverse }
-        elseif ($Failed -or $finished) { $stageDot.BeginAnimation($opacity, $null) }
         $script:shownStep = if ($Failed) { -1 } else { $Active }
     }
 
@@ -245,6 +210,7 @@ $window = {
     # it keeps moving during a long step and never runs ahead of the start.
     $reset = {
         $script:progress = 0.0
+        [array]::Clear($filled)
         $script:target = 0.08
         $script:step = 0
         $script:failed = $false
@@ -263,12 +229,12 @@ $window = {
     $close = {
         if ($script:closingAt) { return }
         $script:closingAt = [datetime]::UtcNow
-        if ($motion) { $null = Invoke-Animation $form $opacity $form.Opacity 0 0.2 }
+        if ($motion) { Invoke-Animation $form $opacity $form.Opacity 0 0.2 }
     }
 
     $form.FindName('RetryButton').Add_Click({
             $errorPanel.Visibility = 'Collapsed'
-            $detail.Visibility = 'Visible'
+            $detailRow.Visibility = 'Visible'
             $track.Visibility = 'Visible'
             $State.Error = $null
             & $reset
@@ -299,7 +265,7 @@ $window = {
                 $form.FindName('ErrorText').Text = [string]$State.Error
                 $form.FindName('ErrorText').ToolTip = [string]$State.Error
                 $track.Visibility = 'Collapsed'
-                $detail.Visibility = 'Collapsed'
+                $detailRow.Visibility = 'Collapsed'
                 $errorPanel.Visibility = 'Visible'
                 $null = $form.FindName('RetryButton').Focus()
             }
@@ -313,7 +279,17 @@ $window = {
             $script:lastFrame = $now
             $tau = if ($script:readyAt) { 0.12 } else { 5.0 }
             $script:progress += ($script:target - $script:progress) * (1 - [math]::Exp(-$elapsed / $tau))
-            $fill.Width = [math]::Max(0, $track.ActualWidth * $script:progress)
+            # Below 40% is the first part, from there the second; the third fills while the window opens.
+            $inStep = switch ($script:step) {
+                0 { $script:progress / 0.4 }
+                1 { ($script:progress - 0.4) / 0.6 }
+                default { $script:progress }
+            }
+            for ($i = 0; $i -lt $steps.Count; $i++) {
+                $goal = if ($i -lt $script:step) { 1 } elseif ($i -eq $script:step) { [math]::Clamp($inStep, 0, 1) } else { 0 }
+                $filled[$i] += ($goal - $filled[$i]) * (1 - [math]::Exp(-$elapsed / 0.12))
+                $form.FindName("Fill$i").Width = $form.FindName("Part$i").ActualWidth * $filled[$i]
+            }
 
             if (($now - $script:lastRead).TotalMilliseconds -lt 150 -or $script:closingAt) { return }
             $script:lastRead = $now

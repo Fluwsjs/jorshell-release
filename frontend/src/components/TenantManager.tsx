@@ -20,7 +20,7 @@ import { api, ApiError } from '../api';
 import type { Check as CheckResult, ConnectionTestResult, ConnectionTestRun, Tenant } from '../types';
 import { SERVICE_LABEL, formatDateTime, servicesFor } from '../lib/connection';
 import { isSignedIn, isSigningIn, type SignInControl, type SignInService } from '../lib/useSignIn';
-import { cx, formatDuration, formatTime, safeColor } from '../lib/util';
+import { cx, formatDuration, formatTime } from '../lib/util';
 import { AuthModeBadge, StatusDot, StatusPill } from './Badges';
 import { TenantMark } from './ui';
 import { EmptyState } from './EmptyState';
@@ -67,7 +67,7 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
         }
       />
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line-subtle bg-panel/40">
+        <section aria-label="Tenants" className="flex w-80 shrink-0 flex-col border-r border-line-subtle">
           {warnings.length > 0 && (
             <div className="space-y-1 border-b border-line-subtle bg-risk-change/5 px-4 py-2.5">
               {warnings.map((warning) => (
@@ -96,7 +96,7 @@ export function TenantManager({ tenants, warnings, activeId, testingId, onTestin
                       isSelected ? 'bg-raised' : 'hover:bg-raised/60',
                     )}
                   >
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: safeColor(tenant.accentColor) }} />
+                    <TenantMark tenant={tenant} />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
                       <span className="flex items-center gap-1.5 truncate text-body font-medium text-fg">
                         {tenant.displayName}
@@ -262,10 +262,10 @@ function TenantDetail({
   const setupCommand = `.\\setup\\New-JorShellTenantApp.ps1 -TenantId ${tenant.tenantId} -Id ${tenant.id}`;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-line bg-canvas px-6 pt-5 pb-5">
+      <header className="border-b border-line bg-canvas px-6 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 basis-80 items-start gap-3.5">
-            <TenantMark color={tenant.accentColor} />
+            <TenantMark tenant={tenant} className="size-9 text-body" />
             <div className="min-w-0">
               <h2 className="truncate text-title font-semibold tracking-tight text-fg">{tenant.displayName}</h2>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -657,7 +657,7 @@ function RoleResult({ result }: { result: ConnectionTestResult['roles'][number] 
   const ownAccount = result.role === 'Account';
 
   return (
-    <div className="rounded-lg border border-line-subtle bg-panel/60 p-3.5">
+    <div className="rounded-lg border border-line-subtle bg-canvas p-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-semibold text-fg">
           {ownAccount ? 'Eigen account' : result.role === 'Reader' ? 'JorShell-Reader' : 'JorShell-Operator'}

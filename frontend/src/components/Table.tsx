@@ -11,11 +11,11 @@ import { cx } from '../lib/util';
 export const tableClass = {
   table: 'w-full border-separate border-spacing-0 text-dense',
   thead: 'sticky top-0 z-10',
-  th: 'h-9 border-b border-line bg-panel px-3 text-left text-micro font-semibold tracking-[0.06em] whitespace-nowrap text-subtle uppercase',
-  td: 'border-b border-line-subtle px-3 py-2',
+  th: 'h-9 border-b border-line bg-canvas px-3 first:pl-6 last:pr-6 text-left text-xs font-medium whitespace-nowrap text-muted',
+  td: 'border-b border-line-subtle px-3 py-2 first:pl-6 last:pr-6',
   // The row also lights up while its button has keyboard focus, not only the button's outline.
-  row: 'transition-colors duration-100 hover:bg-accent/[0.045] has-[:focus-visible]:bg-accent/[0.07]',
-  rowSelected: 'bg-accent/10 shadow-[inset_3px_0_0_var(--color-accent)] hover:bg-accent/12',
+  row: 'transition-colors duration-100 hover:bg-raised has-[:focus-visible]:bg-raised',
+  rowSelected: 'bg-accent/12 hover:bg-accent/15',
   /** A row that opens something on a click anywhere (see clickRow). */
   rowClickable: 'cursor-pointer',
   /** The cell's main button, the target of arrow-key navigation. */

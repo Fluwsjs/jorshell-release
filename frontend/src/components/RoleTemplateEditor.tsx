@@ -336,7 +336,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           {(fileProblems.length > 0 || saveProblems.length > 0 || (dirty && problems.length > 0)) && (
-            <div className="space-y-2 px-5 pt-4">
+            <div className="space-y-2 px-6 pt-4">
               {fileProblems.length > 0 && (
                 <Banner>
                   <p className="mb-1 font-medium text-fg">roletemplates.json bevat fouten; die profielen staan hier niet.</p>
@@ -431,9 +431,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
                       aria-current={p.key === selectedKey ? 'true' : undefined}
                       className={cx(
                         'relative flex w-full flex-col items-start rounded-lg px-3 py-2 text-left transition',
-                        p.key === selectedKey
-                          ? 'bg-raised text-fg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-accent'
-                          : 'text-fg-3 hover:bg-raised/60',
+                        p.key === selectedKey ? 'bg-raised-2 text-fg' : 'text-fg-3 hover:bg-raised',
                       )}
                     >
                       <span className="truncate text-body font-medium">{p.name || 'Nieuw profiel'}</span>

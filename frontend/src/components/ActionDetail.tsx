@@ -25,10 +25,16 @@ import { RiskBadge, TenantChip } from './Badges';
 import { formatDay } from './DossierView';
 import { EmptyState } from './EmptyState';
 import { ParameterField } from './ParameterField';
-import { badgeClass, buttonClass, kbdClass, toneClass } from './ui';
+import { buttonClass, kbdClass } from './ui';
 
 /** Same limit as $script:JorPreviewMaxMinutes on the server: older previews cannot be executed. */
 const PREVIEW_MAX_MINUTES = 30;
+
+/** Fields that need the full width, also when the panel is wide enough for two columns. */
+const WIDE_FIELDS = new Set<ActionParameter['type']>(['multiline', 'user-list', 'installer', 'package', 'role-template', 'bool']);
+
+/** Two columns once the panel has room for them (a workflow, or a panel dragged wider). */
+const FIELD_GRID = 'grid items-start gap-x-4 gap-y-4 @xl:grid-cols-2';
 
 /** How each risk runs: the safety flow the form below enforces. */
 const RISK_FLOW: Record<Risk, string> = {
@@ -48,7 +54,8 @@ export interface Prefill {
 interface Props {
   action: ActionManifest | null;
   tenant: Tenant;
-  width: number;
+  /** In pixels, or '100%' when it takes the place of the list. */
+  width: number | string;
   running: boolean;
   /** When set, the action cannot run for the active tenant. */
   blockedReason?: string;
@@ -65,7 +72,11 @@ interface Props {
 export function ActionDetail({ action, tenant, width, running, blockedReason, signIn, prefill, currentRun, onRun, onClose }: Props) {
   const applied = prefill && action && prefill.actionId === action.id ? prefill : null;
   return (
-    <aside aria-label="Actiedetails" style={{ width }} className="fade-children flex shrink-0 flex-col border-l border-line bg-panel">
+    <aside
+      aria-label="Actiedetails"
+      style={{ width }}
+      className="fade-children @container flex min-w-0 shrink-0 flex-col border-l border-line bg-canvas"
+    >
       {action ? (
         // key resets the form state (and a preview) for another action, tenant or prefill
         <ActionForm
@@ -237,16 +248,17 @@ function ActionForm({
   const ready = readiness(action, tenant, signIn, blockedReason);
   const setField = (name: string, value: ParameterValue) => setValues((current) => ({ ...current, [name]: value }));
   const field = (parameter: ActionParameter) => (
-    <ParameterField
-      key={parameter.name}
-      tenantId={tenant.id}
-      parameter={parameter}
-      value={values[parameter.name]}
-      error={errors[parameter.name]}
-      onChange={(value) => setField(parameter.name, value)}
-      values={values}
-      onSetField={setField}
-    />
+    <div key={parameter.name} className={cx('min-w-0', WIDE_FIELDS.has(parameter.type) && 'col-span-full')}>
+      <ParameterField
+        tenantId={tenant.id}
+        parameter={parameter}
+        value={values[parameter.name]}
+        error={errors[parameter.name]}
+        onChange={(value) => setField(parameter.name, value)}
+        values={values}
+        onSetField={setField}
+      />
+    </div>
   );
   // Options most runs leave alone; folded open when one of them has an error.
   const advanced = action.parameters.filter((parameter) => parameter.advanced);
@@ -431,63 +443,33 @@ function ActionForm({
           }
         }}
       >
-        <div className="border-b border-line px-5 pt-5 pb-5">
+        <div className="border-b border-line px-5 py-4">
           <div className="flex items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-3">
-              <ProductIcon className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs text-subtle">
+              <p className="flex items-center gap-1.5 truncate text-xs text-muted">
+                <ProductIcon className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 {action.product} · {action.category}
               </p>
-              <h2 className="mt-0.5 text-card-title leading-snug font-semibold tracking-tight text-fg">{action.name}</h2>
+              <h2 className="mt-1 text-title leading-snug font-semibold tracking-[-0.015em] text-fg">{action.name}</h2>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Actie sluiten"
               data-tip="Sluiten"
-              className={cx(buttonClass.icon, '-mt-0.5 -mr-2')}
+              className={cx(buttonClass.icon, '-mt-1 -mr-2')}
             >
               <X className="size-4" aria-hidden="true" />
             </button>
           </div>
-          <p className="mt-3 text-body leading-relaxed text-fg-3">{action.description}</p>
-
-          <dl className="mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2.5 text-xs">
-            <dt className="text-subtle">Risico</dt>
-            <dd className="space-y-1.5">
-              <RiskBadge risk={action.risk} />
-              <p className="leading-relaxed text-fg-3">{RISK_FLOW[action.risk]}</p>
-            </dd>
-            {services.length > 0 && (
-              <>
-                <dt className="text-subtle">Verbindt met</dt>
-                <dd className="flex flex-wrap gap-1">
-                  {services.map((service) => (
-                    <span key={service} className={cx(badgeClass, toneClass.neutral)}>
-                      {service}
-                    </span>
-                  ))}
-                </dd>
-              </>
-            )}
-            {(action.graphScopes ?? []).length > 0 && (
-              <>
-                <dt className="text-subtle">Graph-rechten</dt>
-                <dd className="flex flex-wrap gap-1">
-                  {action.graphScopes?.map((scope) => (
-                    <code key={scope} className="rounded-sm bg-raised px-1.5 py-px font-mono text-meta text-fg-3">
-                      {scope}
-                    </code>
-                  ))}
-                </dd>
-              </>
-            )}
-          </dl>
+          <p className="mt-1.5 max-w-[65ch] text-dense leading-relaxed text-fg-3">{action.description}</p>
+          <div className="mt-3 flex items-baseline gap-2 text-xs">
+            <RiskBadge risk={action.risk} />
+            <p className="leading-relaxed text-muted">{RISK_FLOW[action.risk]}</p>
+          </div>
 
           {(action.warnings ?? []).length > 0 && (
-            <ul className="mt-4 space-y-1.5 rounded-lg border border-risk-change/35 bg-risk-change/8 px-3 py-2.5 text-xs leading-relaxed text-fg-2">
+            <ul className="mt-3 space-y-1.5 rounded-lg border border-risk-change/35 bg-risk-change/8 px-3 py-2.5 text-xs leading-relaxed text-fg-2">
               {action.warnings?.map((warning) => (
                 <li key={warning} className="flex gap-2">
                   <TriangleAlert className="mt-px size-3.5 shrink-0 text-risk-change" aria-hidden="true" />
@@ -497,10 +479,22 @@ function ActionForm({
             </ul>
           )}
 
-          {/* For console use: the names Invoke-JorAction takes. */}
-          <details className="mt-4 text-xs text-subtle">
-            <summary className="w-fit cursor-pointer rounded-sm select-none hover:text-muted">Technische details</summary>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          {/* What it connects to, and for console use the names Invoke-JorAction takes. */}
+          <details className="mt-3 text-xs text-muted">
+            <summary className="w-fit cursor-pointer rounded-sm select-none hover:text-fg-2">Technische details</summary>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5">
+              {services.length > 0 && (
+                <>
+                  <dt>Verbindt met</dt>
+                  <dd className="text-fg-3">{services.join(', ')}</dd>
+                </>
+              )}
+              {(action.graphScopes ?? []).length > 0 && (
+                <>
+                  <dt>Graph-rechten</dt>
+                  <dd className="font-mono text-meta break-all text-fg-3">{action.graphScopes?.join(', ')}</dd>
+                </>
+              )}
               <dt>Actie</dt>
               <dd className="font-mono break-all text-fg-3">{action.id}</dd>
               {action.parameters.length > 0 && (
@@ -521,13 +515,13 @@ function ActionForm({
             <p className="text-sm text-muted">Deze actie heeft geen parameters.</p>
           ) : (
             <>
-              {action.parameters.filter((parameter) => !parameter.advanced).map(field)}
+              <div className={FIELD_GRID}>{action.parameters.filter((parameter) => !parameter.advanced).map(field)}</div>
               {advanced.length > 0 && (
                 <details open={moreOpen || advancedError} onToggle={(event) => setMoreOpen(event.currentTarget.open)} className="group">
                   <summary className="w-fit cursor-pointer rounded-sm text-body font-medium text-muted select-none hover:text-fg-2">
                     Meer opties
                   </summary>
-                  <div className="mt-3 space-y-4">{advanced.map(field)}</div>
+                  <div className={cx('mt-3', FIELD_GRID)}>{advanced.map(field)}</div>
                 </details>
               )}
             </>
@@ -535,7 +529,7 @@ function ActionForm({
         </form>
       </div>
 
-      <div className="space-y-2.5 border-t border-line bg-card/40 px-5 py-3.5">
+      <div className="space-y-2.5 border-t border-line bg-card px-5 py-3.5">
         {isChange && ready.kind === 'ready' && (
           <FlowSteps step={previewState === 'ready' || previewState === 'empty' ? (submitting ? 3 : 2) : 1} />
         )}
@@ -637,7 +631,7 @@ function ActionForm({
                   onClick={execute}
                   disabled={busy || !confirmed}
                   className={cx(
-                    'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:cursor-not-allowed disabled:bg-raised disabled:text-subtle',
+                    'flex h-9 w-full items-center justify-center gap-2 rounded-md text-dense font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-raised disabled:text-subtle',
                     isDestructive
                       ? 'bg-risk-destructive text-on-risk enabled:hover:brightness-110'
                       : 'bg-risk-change text-on-risk enabled:hover:brightness-110',
@@ -672,7 +666,7 @@ function ActionForm({
           aria-keyshortcuts="Control+Enter"
           disabled={busy || ready.kind !== 'ready'}
           className={cx(
-            'flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition enabled:motion-safe:active:scale-[.98] disabled:bg-raised disabled:text-subtle',
+            'flex h-9 w-full items-center justify-center gap-2 rounded-md text-dense font-semibold transition-colors disabled:bg-raised disabled:text-subtle',
             isChange && previewState !== 'none'
               ? 'border border-line-strong text-fg-2 enabled:hover:bg-raised'
               : 'bg-accent-solid text-on-accent enabled:hover:bg-accent-solid-hover',

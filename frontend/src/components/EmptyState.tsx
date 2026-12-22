@@ -8,26 +8,30 @@ interface Props {
   children?: ReactNode;
   /** A button or link that solves the emptiness, e.g. "Nieuw assessment". */
   action?: ReactNode;
-  /** Compact: inside a card or a narrow panel. */
+  /** Inside a card or a narrow panel: one quiet line instead of a centered block. */
   compact?: boolean;
   className?: string;
 }
 
-/** Where there is nothing to show yet: what is missing and what to do, centered. */
+/** Where there is nothing to show yet: what is missing and what to do. */
 export function EmptyState({ icon: Icon, title, children, action, compact = false, className }: Props) {
+  if (compact) {
+    return (
+      <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-2 py-1', className)}>
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-dense text-fg-3">{title}</p>
+          {children && <div className="mt-0.5 max-w-[70ch] text-xs text-muted">{children}</div>}
+        </div>
+        {action}
+      </div>
+    );
+  }
   return (
-    <div className={cx('flex flex-col items-center text-center', compact ? 'px-4 py-6' : 'px-6 py-16', className)}>
-      <span
-        className={cx(
-          'pop grid place-items-center rounded-2xl border border-accent/20 bg-accent/8 text-accent',
-          compact ? 'size-10' : 'size-14',
-        )}
-      >
-        <Icon className={compact ? 'size-4.5' : 'size-6'} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-      <p className={cx('mt-4 font-semibold tracking-[-0.01em] text-fg', compact ? 'text-body' : 'text-card-title')}>{title}</p>
-      {children && <div className="mt-1 max-w-md text-xs leading-relaxed text-muted">{children}</div>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className={cx('flex flex-col items-center px-6 py-20 text-center', className)}>
+      <Icon className="size-6 text-subtle" strokeWidth={1.5} aria-hidden="true" />
+      <p className="mt-4 text-body font-semibold text-fg">{title}</p>
+      {children && <div className="mt-1 max-w-md text-dense text-pretty text-muted">{children}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

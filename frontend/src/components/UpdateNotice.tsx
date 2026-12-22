@@ -18,8 +18,11 @@ type Phase =
   | { kind: 'restarting'; version: string }
   | { kind: 'error'; message: string };
 
-/** Shows a newer release of an installed JorShell and installs it after a click. */
-export function UpdateNotice() {
+/**
+ * Shows a newer release of an installed JorShell and installs it after a click. place: where the panel
+ * opens; collapsed: in the narrow sidebar, only the icon.
+ */
+export function UpdateNotice({ place, collapsed = false }: { place: string; collapsed?: boolean }) {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
@@ -103,27 +106,36 @@ export function UpdateNotice() {
   if (!status?.installed || (!status.available && phase.kind === 'idle')) return null;
 
   const busy = phase.kind === 'installing' || phase.kind === 'restarting';
+  const label =
+    phase.kind === 'restarting'
+      ? 'Herstarten…'
+      : phase.kind === 'installed'
+        ? 'Klaar om te herstarten'
+        : `Versie ${status.latestVersion} beschikbaar`;
   return (
     <div ref={panel} className="relative shrink-0">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className={cx(buttonClass.outline, 'h-9')}>
-        {busy ? (
-          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-        ) : (
-          <ArrowUpCircle className="size-3.5" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-label={collapsed ? label : undefined}
+        data-tip={collapsed ? label : undefined}
+        data-tip-side="right"
+        className={cx(
+          'flex h-8 w-full items-center gap-2 rounded-md text-xs font-medium text-accent transition-colors hover:bg-raised',
+          collapsed ? 'justify-center' : 'px-2.5',
         )}
-        {phase.kind === 'restarting'
-          ? 'Herstarten…'
-          : phase.kind === 'installed'
-            ? 'Klaar om te herstarten'
-            : `Versie ${status.latestVersion} beschikbaar`}
+      >
+        {busy ? (
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <ArrowUpCircle className="size-4 shrink-0" aria-hidden="true" />
+        )}
+        {!collapsed && <span className="truncate">{label}</span>}
       </button>
 
       {open && (
-        <div
-          role="dialog"
-          aria-label="JorShell bijwerken"
-          className={cx(popoverClass, 'top-full right-0 mt-1.5 w-96 origin-top-right p-4 text-body')}
-        >
+        <div role="dialog" aria-label="JorShell bijwerken" className={cx(popoverClass, place, 'w-96 p-4 text-body')}>
           <h2 className="font-semibold text-fg">JorShell {status.latestVersion}</h2>
           <p className="mt-0.5 text-xs text-muted">
             Je gebruikt {status.currentVersion}.{status.publishedAt && <> Uitgebracht {formatDateTime(status.publishedAt)}.</>}

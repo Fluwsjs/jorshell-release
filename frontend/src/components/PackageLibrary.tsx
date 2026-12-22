@@ -154,7 +154,7 @@ export function PackageLibrary({ tenant, onBuild, onPublish }: Props) {
         </div>
 
         {selected && (
-          <aside aria-label="Pakketdetails" className="flex w-96 shrink-0 flex-col overflow-y-auto border-l border-line bg-panel">
+          <aside aria-label="Pakketdetails" className="flex w-96 shrink-0 flex-col overflow-y-auto border-l border-line bg-canvas">
             <div className="border-b border-line px-5 py-4">
               <h2 className="text-card-title font-semibold">{selected.displayName}</h2>
               <p className="mt-0.5 text-xs text-muted">

@@ -62,7 +62,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   Running: {
     icon: LoaderCircle,
     label: 'bezig…',
-    dot: 'border-accent/60 bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-panel))] text-accent step-pulse',
+    dot: 'border-accent/60 bg-[color-mix(in_srgb,var(--color-accent)_16%,var(--color-canvas))] text-accent step-pulse',
     bar: 'bg-accent animate-pulse',
     chip: 'bg-accent/12 text-accent',
     word: 'bezig',
@@ -70,7 +70,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   Done: {
     icon: Check,
     label: 'gelukt',
-    dot: 'border-risk-read/50 bg-[color-mix(in_srgb,var(--color-risk-read)_16%,var(--color-panel))] text-risk-read',
+    dot: 'border-risk-read/50 bg-[color-mix(in_srgb,var(--color-risk-read)_16%,var(--color-canvas))] text-risk-read',
     bar: 'bg-risk-read',
     chip: 'bg-risk-read/12 text-risk-read',
     word: 'gelukt',
@@ -78,7 +78,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   Planned: {
     icon: Clock,
     label: 'gepland',
-    dot: 'border-preview/50 bg-[color-mix(in_srgb,var(--color-preview)_16%,var(--color-panel))] text-preview',
+    dot: 'border-preview/50 bg-[color-mix(in_srgb,var(--color-preview)_16%,var(--color-canvas))] text-preview',
     bar: 'bg-preview',
     chip: 'bg-preview/12 text-preview',
     word: 'gepland',
@@ -86,7 +86,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   Failed: {
     icon: X,
     label: 'mislukt',
-    dot: 'border-risk-destructive/60 bg-[color-mix(in_srgb,var(--color-risk-destructive)_18%,var(--color-panel))] text-risk-destructive',
+    dot: 'border-risk-destructive/60 bg-[color-mix(in_srgb,var(--color-risk-destructive)_18%,var(--color-canvas))] text-risk-destructive',
     bar: 'bg-risk-destructive',
     chip: 'bg-risk-destructive/12 text-risk-destructive',
     word: 'mislukt',
@@ -94,7 +94,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   Stopped: {
     icon: OctagonX,
     label: 'gestopt',
-    dot: 'border-risk-change/50 bg-[color-mix(in_srgb,var(--color-risk-change)_16%,var(--color-panel))] text-risk-change',
+    dot: 'border-risk-change/50 bg-[color-mix(in_srgb,var(--color-risk-change)_16%,var(--color-canvas))] text-risk-change',
     bar: 'bg-risk-change-fill',
     chip: 'bg-risk-change/12 text-risk-change',
     word: 'gestopt',
@@ -102,7 +102,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   Skipped: {
     icon: Minus,
     label: 'overgeslagen',
-    dot: 'border-line-strong bg-panel text-subtle',
+    dot: 'border-line-strong bg-canvas text-subtle',
     bar: 'bg-line-strong',
     chip: 'bg-raised text-muted',
     word: 'overgeslagen',
@@ -110,7 +110,7 @@ const STEP: Record<StepState, { icon: LucideIcon; label: string; dot: string; ba
   NotRun: {
     icon: Minus,
     label: 'niet uitgevoerd',
-    dot: 'border-line bg-panel text-subtle/70',
+    dot: 'border-line bg-canvas text-subtle/70',
     bar: 'bg-line',
     chip: 'bg-raised text-subtle',
     word: 'niet uitgevoerd',
@@ -160,7 +160,7 @@ function Chip({ count, word, className }: { count: number; word: string; classNa
   return (
     <span
       key={count}
-      className={cx('pop inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-meta font-medium tabular-nums', className)}
+      className={cx('pop inline-flex shrink-0 items-center rounded-sm px-1.5 py-px text-meta font-medium tabular-nums', className)}
     >
       {count.toLocaleString('nl-NL')} {word}
     </span>

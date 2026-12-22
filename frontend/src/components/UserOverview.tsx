@@ -216,7 +216,7 @@ export function UserOverview({ tenant, actions, user, onUserChange, onOpenAction
           </EmptyState>
         )}
         {load.kind === 'loading' && (
-          <div className="px-8 py-6">
+          <div className="px-6 py-6">
             <p className="flex items-center gap-2 text-xs text-muted">
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
               Gegevens en aanmeldingen lezen…
@@ -441,7 +441,7 @@ function OverviewBody({
 
   return (
     <div>
-      <div className="border-b border-line px-8 pt-6 pb-5">
+      <div className="border-b border-line px-6 pt-6 pb-5">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <Avatar name={user.displayName} className="size-12 text-sm" />
           <div className="min-w-0 flex-1">
@@ -489,7 +489,7 @@ function OverviewBody({
 
       <Diagnosis findings={data.diagnosis} days={data.days} actionName={actionName} onOpenAction={onOpenAction} />
 
-      <div className="grid gap-4 px-8 pb-5 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid gap-4 px-6 pb-5 lg:grid-cols-2 2xl:grid-cols-3">
         <Block id="u360-account" title="Account">
           <Facts
             rows={[
@@ -641,7 +641,7 @@ function OverviewBody({
       </div>
 
       <SignIns signIns={data.signIns} days={data.days} readAt={data.readAt} section={data.sections.signIns} />
-      <p className="px-8 py-3 text-meta text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
+      <p className="px-6 py-3 text-meta text-subtle">Gelezen op {formatDateTime(data.readAt)}. Alleen interactieve aanmeldingen.</p>
     </div>
   );
 }
@@ -756,7 +756,7 @@ function Diagnosis({
     );
   };
   return (
-    <div className="px-8 py-5">
+    <div className="px-6 py-5">
       <div className="surface rounded-xl px-4 pt-3.5 pb-1">
         <h3 className="mb-1 text-body font-semibold text-fg">Diagnose aanmelden · laatste {days} dagen</h3>
         <ul className="divide-y divide-line-subtle">

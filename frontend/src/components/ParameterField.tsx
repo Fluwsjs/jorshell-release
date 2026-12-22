@@ -346,7 +346,7 @@ function RoleTemplateField({
         ))}
       </select>
       {chosen && (
-        <div className="rounded-md border border-line bg-panel/60 px-3 py-2 text-xs leading-relaxed text-muted">
+        <div className="rounded-md border border-line bg-card px-3 py-2 text-xs leading-relaxed text-muted">
           {chosen.description && <p className="mb-1 text-fg-3">{chosen.description}</p>}
           {(chosen.department || chosen.jobTitle) && <p>{[chosen.department, chosen.jobTitle].filter(Boolean).join(' · ')}</p>}
           {parts.length ? parts.map((part) => <p key={part}>{part}</p>) : <p>Dit profiel voegt geen groepen of mailboxen toe.</p>}

@@ -5,7 +5,7 @@ import { greeting, personName } from '../lib/util';
 
 /**
  * The opening of JorShell, once per window, over the app while it loads:
- *   welcome  the logo large in the middle while the app loads, then the greeting (GREETING_MS);
+ *   welcome  the logo with the state of loading under it, then the greeting (GREETING_MS);
  *   fly      the greeting fades and the logo flies to its place in the sidebar (data-intro-logo);
  *   build    the app plays the entrance animations it held until now (App: intro-hold).
  * A click or Escape, Enter or Space skips it. App leaves it out when the system asks for less motion.
@@ -94,13 +94,11 @@ export function Intro({ ready, user, setHold, setPlaying }: Props) {
     const dx = target.left + target.width / 2 - (from.left + from.width / 2);
     const dy = target.top + target.height / 2 - (from.top + from.height / 2);
     const scale = target.width / from.width;
-    const flight = logo.current.animate(
-      [
-        { transform: 'none', filter: 'drop-shadow(0 0 28px var(--glow))' },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, filter: 'none' },
-      ],
-      { duration: FLY_MS, easing: FLY_EASE, fill: 'forwards' },
-    );
+    const flight = logo.current.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})` }], {
+      duration: FLY_MS,
+      easing: FLY_EASE,
+      fill: 'forwards',
+    });
     backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLY_MS, easing: 'ease-in', fill: 'forwards' });
     text.current?.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(4px)' }], {
       duration: 220,
@@ -128,17 +126,18 @@ export function Intro({ ready, user, setHold, setPlaying }: Props) {
       data-phase={phase}
       data-tip="Klik om over te slaan"
     >
-      <div
-        ref={backdrop}
-        className="absolute inset-0 bg-canvas bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,color-mix(in_srgb,var(--color-brand)_14%,transparent),transparent)]"
-      />
-      <div className="relative grid h-full place-items-center">
-        <div className="flex flex-col items-center gap-6">
-          <Logo ref={logo} className="intro-logo size-24" />
-          <div className="min-h-7">
-            {ready && (
-              <p ref={text} className="intro-greeting text-xl font-semibold tracking-tight text-fg">
+      <div ref={backdrop} className="absolute inset-0 bg-panel" />
+      <div className="relative grid h-full place-items-center p-6">
+        <div className="w-full max-w-md">
+          <Logo ref={logo} className="intro-logo size-12" />
+          <div className="mt-8 min-h-10 text-display font-semibold tracking-[-0.03em]">
+            {ready ? (
+              <p ref={text} className="intro-greeting text-fg">
                 {user ? `${greeting(now)}, ${personName(user)}` : greeting(now)}
+              </p>
+            ) : (
+              <p className="intro-greeting text-muted" aria-hidden="true">
+                Interface laden
               </p>
             )}
           </div>

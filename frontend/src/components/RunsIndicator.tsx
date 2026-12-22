@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, Square } from 'lucide-react';
+import { CircleCheck, CircleX, LoaderCircle, Square } from 'lucide-react';
 import { api } from '../api';
 import type { RunRecord } from '../types';
 import { formatDateTime } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
 import { cx } from '../lib/util';
-import { buttonClass, popoverClass, RunStatusBadge } from './ui';
+import { buttonClass, popoverClass } from './ui';
 
 /** Checks more often while something runs. */
 const BUSY_MS = 3000;
@@ -16,15 +16,17 @@ const FINISHED_MS = 6000;
 interface Props {
   /** Changes when this page starts or finishes a run: then the list is read again at once. */
   refreshKey: string;
+  /** The sidebar is narrow: only the icon and the counter. */
+  collapsed: boolean;
   onOpen: (run: RunRecord) => void;
 }
 
 /**
- * The runs that are busy now, in every tenant: an activity icon with an amber counter in the top
- * bar and a list to open or stop them. Hidden while nothing runs. A run that ends shows its result
- * next to it for a moment, so it is seen from any screen; a click opens it.
+ * The runs that are busy now, in every tenant: a line in the sidebar and a list to open or stop them.
+ * Hidden while nothing runs. A run that ends shows its result there for a moment, so it is seen from
+ * any screen; a click opens it.
  */
-export function RunsIndicator({ refreshKey, onOpen }: Props) {
+export function RunsIndicator({ refreshKey, collapsed, onOpen }: Props) {
   const { open, setOpen, ref } = usePopover();
   const [runs, setRuns] = useState<RunRecord[]>([]);
   const [stopping, setStopping] = useState<string[]>([]);
@@ -73,6 +75,8 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
   const label = `${runs.length} ${runs.length === 1 ? 'run' : 'runs'} bezig`;
   const finishedName = finished && finished.run.actionName + (finished.others > 0 ? ` en ${finished.others} meer` : '');
 
+  const FinishedIcon = finished?.run.status === 'failed' ? CircleX : CircleCheck;
+
   return (
     <div className="contents">
       {/* Read out by screen readers; always there, so the message is not missed. */}
@@ -84,6 +88,7 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
           type="button"
           key={finished.run.runId}
           data-tip={`${finished.run.actionName} · ${finished.run.tenantName} · openen`}
+          data-tip-side="right"
           onClick={() => {
             setFinished(null);
             setHolding(false);
@@ -93,40 +98,48 @@ export function RunsIndicator({ refreshKey, onOpen }: Props) {
           onMouseLeave={() => setHolding(false)}
           onFocus={() => setHolding(true)}
           onBlur={() => setHolding(false)}
-          className="pop-in flex h-9 max-w-72 shrink-0 items-center gap-2 rounded-lg border border-line px-2.5 transition hover:border-line-strong hover:bg-raised"
+          className={cx(
+            'pop-in flex h-8 w-full items-center gap-2 rounded-md text-xs text-fg-2 transition-colors hover:bg-raised',
+            collapsed ? 'justify-center' : 'px-2.5',
+          )}
         >
-          <RunStatusBadge status={finished.run.status} />
-          <span className="truncate text-xs text-fg-2">{finishedName}</span>
+          <FinishedIcon
+            className={cx('size-4 shrink-0', finished.run.status === 'failed' ? 'text-risk-destructive' : 'text-risk-read')}
+            aria-hidden="true"
+          />
+          <span className={collapsed ? 'sr-only' : 'truncate'}>
+            {finishedName} {finished.run.status === 'failed' ? 'mislukt' : 'gereed'}
+          </span>
         </button>
       )}
       {busy && (
-        <div ref={ref} className="relative shrink-0">
+        <div ref={ref} className="relative w-full">
           <button
             type="button"
             aria-label={label}
-            data-tip={label}
+            data-tip={collapsed ? label : undefined}
+            data-tip-side="right"
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => {
               if (!open) load();
               setOpen((value) => !value);
             }}
-            className="relative grid size-9 place-items-center rounded-lg border border-line text-fg-3 transition hover:border-line-strong hover:bg-raised hover:text-fg"
+            className={cx(
+              'flex h-8 w-full items-center gap-2 rounded-md text-xs text-fg-2 transition-colors hover:bg-raised',
+              collapsed ? 'justify-center' : 'px-2.5',
+              open && 'bg-raised',
+            )}
           >
-            <Activity className="size-4 text-risk-change" strokeWidth={1.75} aria-hidden="true" />
-            <span
-              key={runs.length}
-              className="pop absolute -top-1.5 -right-1.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-risk-change px-1 text-micro font-semibold text-on-risk ring-2 ring-panel"
-            >
-              {runs.length}
-            </span>
+            <LoaderCircle className="size-4 shrink-0 text-accent motion-safe:animate-spin" strokeWidth={1.75} aria-hidden="true" />
+            {collapsed ? <span className="tabular-nums">{runs.length}</span> : <span className="truncate">{label}</span>}
           </button>
 
           {open && (
             <div
               role="dialog"
               aria-label="Lopende runs"
-              className={cx(popoverClass, 'top-full right-0 mt-1.5 w-[22rem] origin-top-right p-2')}
+              className={cx(popoverClass, 'bottom-0 left-full ml-3 w-[22rem] origin-bottom-left p-2')}
             >
               <p className="eyebrow px-2 pt-1.5 pb-1">Lopende runs</p>
               <ul className="divide-y divide-line">

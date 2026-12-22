@@ -263,12 +263,16 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
   const everRan = tenants.some((tenant) => (state[tenant.id]?.checks.length ?? 0) > 0 || state[tenant.id]?.status !== 'idle');
 
   return (
-    <section className="surface rounded-2xl" aria-labelledby="morning-title">
-      <div className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-3">
-        <Sunrise className="size-5 text-accent" aria-hidden="true" />
-        <h2 id="morning-title" className="mr-auto text-card-title font-semibold text-fg">
-          Ochtendcheck
-        </h2>
+    <section className="surface rounded-xl" aria-labelledby="morning-title">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+        <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+          <h2 id="morning-title" className="text-card-title font-semibold text-fg">
+            Ochtendcheck
+          </h2>
+          <p aria-live="polite" className="text-xs text-muted">
+            {busy ? `${checked} van ${tenants.length} tenants gecontroleerd` : checked > 0 ? 'Ochtendcheck klaar' : ''}
+          </p>
+        </div>
         {busy ? (
           <button type="button" onClick={stop} className={buttonClass.dangerOutline}>
             <Square className="size-3.5" aria-hidden="true" />
@@ -285,14 +289,13 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
           Kopieer als rapport
         </button>
       </div>
-      <p aria-live="polite" className="px-5 pb-2 text-meta text-muted">
-        {busy ? `${checked} van ${tenants.length} tenants gecontroleerd` : checked > 0 ? 'Ochtendcheck klaar' : ''}
-      </p>
       {!everRan ? (
-        <EmptyState compact icon={Sunrise} title="Nog geen ochtendcheck">
-          Controleert per tenant doorsturen naar buiten, risicovolle gebruikers, wat binnenkort verloopt, niet-compliant apparaten en
-          licenties.
-        </EmptyState>
+        <div className="border-t border-line-subtle px-4 py-3">
+          <EmptyState compact icon={Sunrise} title="Nog geen ochtendcheck">
+            Controleert per tenant doorsturen naar buiten, risicovolle gebruikers, wat binnenkort verloopt, niet-compliant apparaten en
+            licenties.
+          </EmptyState>
+        </div>
       ) : (
         <ul className="divide-y divide-line-subtle border-t border-line-subtle">
           {tenants.map((tenant) => {
@@ -300,10 +303,10 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
             const meta = STATUS[item.status];
             const signedOut = connectionState(tenant, signIn) === 'signed-out';
             return (
-              <li key={tenant.id} className="px-5 py-3">
+              <li key={tenant.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <TenantMark color={tenant.accentColor} className="size-8" />
-                  <span className="min-w-0 flex-1 truncate text-body font-medium text-fg">{tenant.displayName}</span>
+                  {tenants.length > 1 && <TenantMark tenant={tenant} />}
+                  <span className="min-w-0 flex-1 truncate text-dense font-medium text-fg">{tenant.displayName}</span>
                   <span className={cx('flex items-center gap-1 text-xs', meta.className)}>
                     <meta.icon className={cx('size-3.5', item.status === 'running' && 'animate-spin')} aria-hidden="true" />
                     {meta.label}
@@ -328,7 +331,7 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
                   )}
                 </div>
                 {item.checks.length > 0 && (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-5">
+                  <div className="mt-2.5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-5">
                     {MORNING_CHECKS.map(({ check, label }) => {
                       const result = item.checks.find((c) => c.check === check);
                       if (!result) return null;
@@ -347,11 +350,11 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
                           aria-label={`${label}: ${evidence.notChecked ? 'niet gecontroleerd' : count}${fresh.size > 0 ? `, waarvan ${fresh.size} nieuw` : ''}, ${toneLabel.toLowerCase()}`}
                           onClick={() => setOpen(open === id ? null : id)}
                           className={cx(
-                            'flex min-w-0 flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left transition duration-150 hover:bg-raised/60',
-                            open === id ? 'border-accent/60' : 'border-line',
+                            'flex min-w-0 flex-col items-start gap-0.5 px-3 py-2 text-left transition-colors duration-(--duration-fast) focus-visible:-outline-offset-2',
+                            open === id ? 'bg-raised-2' : 'bg-card hover:bg-raised',
                           )}
                         >
-                          <span className="truncate text-meta text-muted">{label}</span>
+                          <span className="max-w-full truncate text-xs text-muted">{label}</span>
                           <span className="flex items-center gap-1.5">
                             <Icon className={cx('size-4', TONE[tone].className)} aria-hidden="true" />
                             <span className="text-lg font-semibold text-fg tabular-nums">{evidence.notChecked ? '–' : count}</span>
@@ -380,7 +383,7 @@ export function MorningCheck({ tenants, runsByTenant, signIn, onOpenUser, onOpen
                     return null;
                   };
                   return (
-                    <div key={id} id={`${id}-list`} className="mt-2 rounded-lg border border-line-subtle bg-well/40 px-3 py-2 text-xs">
+                    <div key={id} id={`${id}-list`} className="mt-2 rounded-lg border border-line-subtle bg-canvas px-3 py-2 text-xs">
                       {evidence.notChecked ? (
                         <p className="text-muted">Niet gecontroleerd: {evidence.reason}</p>
                       ) : result.status === 'Error' ? (

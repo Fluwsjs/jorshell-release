@@ -3,74 +3,75 @@ import type { Tenant } from '../types';
 import { CONNECTION_LABEL, connectionDot, connectionState } from '../lib/connection';
 import { usePopover } from '../lib/usePopover';
 import type { SignInControl } from '../lib/useSignIn';
-import { cx, safeColor } from '../lib/util';
+import { cx } from '../lib/util';
 import { StatusDot } from './Badges';
-import { badgeClass, CopyButton, menuItemClass, popoverClass, toneClass } from './ui';
+import { CopyButton, menuItemClass, popoverClass, TenantMark } from './ui';
 
 interface Props {
   tenants: Tenant[];
   active: Tenant;
   signIn: SignInControl;
+  /** The sidebar is narrow: only the mark. */
+  collapsed: boolean;
   onSelect: (id: string) => void;
   onManage: () => void;
 }
 
-/**
- * The tenant's mark: its first letter on its own color (the only place besides the stripe at the
- * top where that color is used), with the connection as a dot in the corner.
- */
-function TenantMark({ tenant, signIn, size = 'md' }: { tenant: Tenant; signIn: SignInControl; size?: 'md' | 'sm' }) {
-  const color = safeColor(tenant.accentColor);
+/** The tenant's mark with the state of its connection as a dot in the corner. */
+function ConnectedMark({ tenant, signIn, className }: { tenant: Tenant; signIn: SignInControl; className?: string }) {
   const dot = connectionDot(tenant, signIn);
   return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        'relative grid shrink-0 place-items-center rounded-md font-semibold text-fg',
-        size === 'md' ? 'size-7 text-dense' : 'size-6 text-meta',
-      )}
-      style={{
-        backgroundColor: `color-mix(in srgb, ${color} 22%, transparent)`,
-        boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color} 55%, transparent)`,
-      }}
-    >
-      {tenant.displayName.trim().charAt(0).toUpperCase() || '?'}
-      <span className="absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full bg-panel">
+    <TenantMark tenant={tenant} className={className}>
+      <span className="absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full bg-card">
         <StatusDot status={dot.status} busy={dot.busy} />
       </span>
-    </span>
+    </TenantMark>
   );
 }
 
-export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: Props) {
+export function TenantSwitcher({ tenants, active, signIn, collapsed, onSelect, onManage }: Props) {
   const { open, setOpen, ref } = usePopover();
   const activeState = CONNECTION_LABEL[connectionState(active, signIn)];
 
   return (
-    <div ref={ref} className="relative min-w-0">
+    <div ref={ref} className="relative w-full min-w-0">
       <button
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Actieve tenant: ${active.displayName} (${active.primaryDomain}), ${activeState}. Klik om te wisselen.`}
-        data-tip={`${active.displayName} · ${activeState}`}
+        data-tip={collapsed ? `${active.displayName} · ${activeState}` : undefined}
+        data-tip-side="right"
         onClick={() => setOpen((value) => !value)}
         className={cx(
-          'flex h-9 max-w-64 min-w-0 items-center gap-2.5 rounded-lg pr-1.5 pl-1 text-left transition hover:bg-raised',
+          'flex h-11 w-full min-w-0 items-center rounded-md text-left transition-colors hover:bg-raised',
+          collapsed ? 'justify-center' : 'gap-2.5 px-2',
           open && 'bg-raised',
         )}
       >
-        <TenantMark tenant={active} signIn={signIn} />
-        <span className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-dense font-semibold text-fg">{active.displayName}</span>
-          <span className="hidden truncate text-meta text-muted md:block">{active.primaryDomain}</span>
-        </span>
-        {active.isHybrid && <span className={cx(badgeClass, toneClass.neutral, 'hidden lg:inline-flex')}>Hybride</span>}
-        <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
+        {collapsed ? <ConnectedMark tenant={active} signIn={signIn} /> : <TenantMark tenant={active} />}
+        {!collapsed && (
+          <>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-dense leading-snug font-semibold text-fg">{active.displayName}</span>
+              <span className="truncate text-meta text-muted">
+                {active.primaryDomain}
+                {active.isHybrid && ' · hybride'}
+              </span>
+            </span>
+            <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" aria-hidden="true" />
+          </>
+        )}
       </button>
 
       {open && (
-        <div className={cx(popoverClass, 'top-full left-0 mt-1.5 w-[22rem] origin-top-left overflow-hidden')}>
+        <div
+          className={cx(
+            popoverClass,
+            collapsed ? 'top-0 left-full ml-3' : 'top-full left-0 mt-1.5',
+            'w-[22rem] origin-top-left overflow-hidden',
+          )}
+        >
           <div className="eyebrow px-3 pt-3 pb-1.5">Tenant kiezen</div>
           <ul role="listbox" aria-label="Tenants" className="max-h-[50vh] space-y-0.5 overflow-y-auto px-1.5 pb-1.5">
             {tenants.map((tenant) => {
@@ -90,7 +91,7 @@ export function TenantSwitcher({ tenants, active, signIn, onSelect, onManage }: 
                       selected ? 'bg-raised' : 'hover:bg-raised',
                     )}
                   >
-                    <TenantMark tenant={tenant} signIn={signIn} size="sm" />
+                    <ConnectedMark tenant={tenant} signIn={signIn} className="size-6 text-meta" />
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
                       <span className="truncate text-dense font-medium text-fg">{tenant.displayName}</span>
                       <span className="truncate text-xs text-muted">{tenant.primaryDomain}</span>

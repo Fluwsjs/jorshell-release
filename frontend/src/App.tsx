@@ -12,6 +12,7 @@ import type {
   View,
 } from './types';
 import { useLocalStorage } from './lib/useLocalStorage';
+import { useMediaQuery } from './lib/useMediaQuery';
 import { useRun } from './lib/useRun';
 import { useSignIn, type SignInControl } from './lib/useSignIn';
 import { productInfo } from './lib/products';
@@ -162,24 +163,18 @@ function Shell({
   if (tenants.length === 0) {
     return (
       <div className="flex h-full flex-col">
-        <TopBar
-          session={session}
-          tenants={[]}
-          tenant={null}
-          testing={false}
-          signIn={signIn}
-          onSelectTenant={() => {}}
-          onManageTenants={() => {}}
-        />
-        <TenantManager
-          tenants={[]}
-          warnings={warnings}
-          activeId={null}
-          testingId={testingId}
-          onTestingChange={setTestingId}
-          signIn={signIn}
-          onChanged={onTenantsChanged}
-        />
+        <TopBar session={session} />
+        <div className="app-sheet mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-3xl border border-line bg-canvas">
+          <TenantManager
+            tenants={[]}
+            warnings={warnings}
+            activeId={null}
+            testingId={testingId}
+            onTestingChange={setTestingId}
+            signIn={signIn}
+            onChanged={onTenantsChanged}
+          />
+        </div>
       </div>
     );
   }
@@ -204,6 +199,8 @@ const isView = (value: unknown): value is View =>
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+/** Pixels for the details of a workflow: two columns of fields. */
+const WORKFLOW_WIDTH = 620;
 const isString = (value: unknown): value is string => typeof value === 'string';
 
 // Workspaces behind feature flags load on first use, so the main bundle does not grow.
@@ -239,11 +236,30 @@ function Workspace({
   const toolboxOn = useFeature('toolbox');
   const casesOn = useFeature('cases');
   // A stored view of a workspace that is switched off falls back to Start.
-  const [view, setView] = useLocalStorage<View>(
+  const [view, storeView] = useLocalStorage<View>(
     'jorshell.view',
     { kind: 'home' },
     (value): value is View => isView(value) && (value.kind !== 'toolbox' || toolboxOn) && (value.kind !== 'cases' || casesOn),
   );
+  // Every screen is a step in the history of the window, so Back (Alt+Left, the mouse button) returns to
+  // the previous screen instead of leaving the app.
+  const setView = useCallback(
+    (next: View) => {
+      const same = JSON.stringify(window.history.state?.view) === JSON.stringify(next);
+      window.history[same ? 'replaceState' : 'pushState']({ view: next }, '');
+      storeView(next);
+    },
+    [storeView],
+  );
+  const firstView = useRef(view);
+  useEffect(() => {
+    window.history.replaceState({ view: firstView.current }, '');
+    const onPop = (event: PopStateEvent) => {
+      if (isView(event.state?.view)) storeView(event.state.view);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [storeView]);
   const [favorites, setFavorites] = useLocalStorage<string[]>('jorshell.favorites', [], isStringArray);
   const [detailWidth, setDetailWidth] = useLocalStorage('jorshell.detailWidth', 420, isNumber);
   const [resultHeight, setResultHeight] = useLocalStorage('jorshell.resultHeight', 300, isNumber);
@@ -453,14 +469,21 @@ function Workspace({
     if (actionView && runActionId) setResultCollapsed(selectedId !== null && selectedId !== runActionId);
   }, [actionView, selectedId, runActionId, setResultCollapsed]);
 
+  // Beside each other there is room for the list and the details; in a small window it is one or the other.
+  const stacked = useMediaQuery('(max-width: 900px)');
+  const showList = !stacked || !actionView || selected === null;
+  const showDetail = actionView && (!stacked || selected !== null);
+  // A workflow has the longest form of the app: it gets room for two columns.
+  const paneWidth = selected && isWorkflow(selected.id, selected.product) ? Math.max(detailWidth, WORKFLOW_WIDTH) : detailWidth;
+
   const showResult = run !== null && (actionView || view.kind === 'history');
 
   const rootStyle = { '--tenant': safeColor(tenant.accentColor) } as CSSProperties;
 
   return (
     <div className="flex h-full flex-col" style={rootStyle}>
-      {/* The tenant's own color, fading out to the right: always visible which tenant this is. */}
-      <div className="h-[2px] shrink-0 bg-linear-to-r from-(--tenant) via-(--tenant)/70 to-(--tenant)/10" aria-hidden="true" />
+      {/* The tenant's own color over the full width: always visible which tenant this is. */}
+      <div className="h-0.5 shrink-0 bg-(--tenant)" aria-hidden="true" />
       {/* First stop for Tab: past the sidebar and the top bar. */}
       <a
         href="#inhoud"
@@ -496,26 +519,21 @@ function Workspace({
           onChange={setView}
           onHome={() => setView({ kind: 'home' })}
           counts={counts}
-          isHybrid={tenant.isHybrid}
-          tenantCount={tenants.length}
-          version={session.version}
+          session={session}
+          tenants={tenants}
+          tenant={tenant}
+          signIn={signIn}
+          testing={testingId === tenant.id}
+          onSelectTenant={selectTenant}
+          onTest={testConnection}
+          onOpenSearch={() => setPaletteOpen(true)}
+          runsKey={`${run?.record.runId ?? ''}:${run?.record.status ?? ''}`}
+          onOpenRun={openAnyRun}
         />
 
-        <div className="app-main flex min-w-0 flex-1 flex-col bg-canvas">
-          <TopBar
-            session={session}
-            tenants={tenants}
-            tenant={tenant}
-            testing={testingId === tenant.id}
-            signIn={signIn}
-            onSelectTenant={selectTenant}
-            onManageTenants={() => setView({ kind: 'tenants' })}
-            onOpenSearch={() => setPaletteOpen(true)}
-            onTest={testConnection}
-            runsKey={`${run?.record.runId ?? ''}:${run?.record.status ?? ''}`}
-            onOpenRun={openAnyRun}
-          />
-          {/* Start only: elsewhere the top-bar pill and the action panel ask for the sign-in where it is needed. */}
+        {/* The sheet: the only place where work happens, set on the frame. */}
+        <div className="app-sheet my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-line bg-canvas">
+          {/* Start only: elsewhere the sidebar and the action panel ask for the sign-in where it is needed. */}
           {view.kind === 'home' && <SignInBanner tenant={tenant} signIn={signIn} />}
           <div id="inhoud" tabIndex={-1} className="flex min-h-0 flex-1 focus:outline-none">
             <ErrorBoundary label="Dit scherm" resetKey={`${tenant.id}:${view.kind}`} className="flex-1">
@@ -654,7 +672,7 @@ function Workspace({
                         initialCategory={view.category}
                         initialFinding={view.finding}
                       />
-                    ) : (
+                    ) : showList ? (
                       <div className="flex min-w-0 flex-1 flex-col">
                         {actionErrors.length > 0 && view.kind === 'all' && (
                           <PageContainer className="pt-4">
@@ -689,25 +707,27 @@ function Workspace({
                           }
                         />
                       </div>
-                    )}
+                    ) : null}
 
                     {/* The details of an action only sit next to the action list. */}
-                    {actionView && (
+                    {showDetail && (
                       <>
-                        <Splitter
-                          orientation="vertical"
-                          label="Breedte van het detailpaneel aanpassen"
-                          onDragStart={() => {
-                            dragStart.current.width = detailWidth;
-                          }}
-                          onDrag={(dx) => setDetailWidth(clamp(dragStart.current.width - dx, 320, 720))}
-                          value={{ now: detailWidth, min: 320, max: 720 }}
-                        />
+                        {!stacked && (
+                          <Splitter
+                            orientation="vertical"
+                            label="Breedte van het detailpaneel aanpassen"
+                            onDragStart={() => {
+                              dragStart.current.width = paneWidth;
+                            }}
+                            onDrag={(dx) => setDetailWidth(clamp(dragStart.current.width - dx, 320, 720))}
+                            value={{ now: paneWidth, min: 320, max: 720 }}
+                          />
+                        )}
                         <ErrorBoundary label="Het detailpaneel" resetKey={selectedId} className="w-96 shrink-0 border-l border-line">
                           <ActionDetail
                             action={selected}
                             tenant={tenant}
-                            width={detailWidth}
+                            width={stacked ? '100%' : paneWidth}
                             running={running}
                             blockedReason={selectedBlocked ? notHybridReason : undefined}
                             signIn={signIn}
