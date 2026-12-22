@@ -17,6 +17,12 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
 - **UI 3.0** (2026-12-18, branch `ui/redesign-2`, niet gecommit): echte herindeling van shell en Start;
   af en getest, wacht op akkoord. Zie [../ui3/PLAN.md](../ui3/PLAN.md).
 
+## Invoer bewaren (0.39.1, 2026-12-22): af
+
+- Concepten in het geheugen (per component een `Map`), weg bij afsluiten: actieformulier per tenant en actie, functieprofielen
+  per tenant, tenantformulier per tenant. Een nieuwe prefill wint van een concept; na uitvoeren of inplannen vervalt het.
+  Een preview blijft niet bewaard. Zonder spec, op verzoek van Jordy. Browsertests in `e2e/drafts.spec.ts`.
+
 ## Redesign: kader en blad (0.39.0, 2026-12-22): af
 
 - **Ontwerp:** één donker kader (zijbalk) met daarop één blad. Diepte komt uit lijnen, niet uit schaduw of gloed; blauw alleen voor de
@@ -25,14 +31,14 @@ pas stoppen als een levering af is. Oudere details staan in de git-geschiedenis 
   nog bij een eerste start zonder tenant). Terug (Alt+pijl links) gaat naar het vorige scherm.
 - **Schermen:** Start, Assessments, Alle tenants (tabel), Toolbox, actielijst en detailpaneel opnieuw ingedeeld; de rest volgt de
   nieuwe basis. Onder 900 px toont een actiescherm de lijst of de details. Laadscherm (`JorShellSplash.ps1`) en opening zijn één geheel.
-- Hiermee zijn A2 t/m A4 en B1 t/m B6 uit de audit opgepakt. **Open:** A1 (ingevulde velden kwijt bij wisselen van scherm).
+- Hiermee zijn A2 t/m A4 en B1 t/m B6 uit de audit opgepakt. A1 zit in 0.39.1.
 
 ## UI-afwerking (0.38.1, 2026-12-22): af
 
 - Punten C1 t/m C8 uit `docs/reviews/UI_AUDIT_2026-12-22.md` (lokaal). `tabular-nums` van `body` af (maakte het koppelteken 40%
   breder; zet het alleen op cijfers), `text-xs` 13 px en `text-meta` 12 px, `--color-line-input` in licht `#828a96`, exportmenu,
   één statuswoord en scorenotatie (gelijk aan het rapport), link "Naar inhoud".
-- **Open uit de audit:** alleen nog A1 (invoer kwijt); de rest zit in het redesign hierboven.
+- **Open uit de audit:** niets meer (A1 zit in 0.39.1, de rest in het redesign).
 
 - **Wisselvallige test in CI:** `keeps the contract of GET /api/tenants/:id/runs/:runId/events` (`JorShell.Contract.Tests.ps1`)
   faalde bij 0.36.1 en 0.38.1 zonder wijziging in de servercode; lokaal niet na te bootsen. Oorzaak nog uitzoeken.

@@ -69,6 +69,12 @@ interface Props {
   onClose: () => void;
 }
 
+/**
+ * What was typed per tenant and action, so leaving the form does not lose it. In memory only:
+ * closing JorShell clears it. A draft made on top of a prefill belongs to that prefill (nonce).
+ */
+const drafts = new Map<string, { nonce: number; values: Record<string, ParameterValue> }>();
+
 export function ActionDetail({ action, tenant, width, running, blockedReason, signIn, prefill, currentRun, onRun, onClose }: Props) {
   const applied = prefill && action && prefill.actionId === action.id ? prefill : null;
   return (
@@ -86,7 +92,7 @@ export function ActionDetail({ action, tenant, width, running, blockedReason, si
           running={running}
           blockedReason={blockedReason}
           signIn={signIn}
-          prefill={applied?.values ?? null}
+          prefill={applied}
           currentRun={currentRun}
           onRun={onRun}
           onClose={onClose}
@@ -225,12 +231,20 @@ function ActionForm({
   running: boolean;
   blockedReason?: string;
   signIn: SignInControl;
-  prefill: Record<string, unknown> | null;
+  prefill: Prefill | null;
   currentRun: RunRecord | null;
   onRun: Props['onRun'];
   onClose: () => void;
 }) {
-  const [values, setValues] = useState<Record<string, ParameterValue>>(() => initialValues(action, prefill));
+  const draftKey = `${tenant.id}:${action.id}`;
+  const nonce = prefill?.nonce ?? 0;
+  const [values, setValues] = useState<Record<string, ParameterValue>>(() => {
+    const draft = drafts.get(draftKey);
+    // A new prefill wins over an older draft.
+    return draft && (nonce === 0 || draft.nonce === nonce) ? draft.values : initialValues(action, prefill?.values ?? null);
+  });
+  // Remounts the fields when they are cleared: a picker keeps the typed text itself.
+  const [clears, setClears] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -248,7 +262,7 @@ function ActionForm({
   const ready = readiness(action, tenant, signIn, blockedReason);
   const setField = (name: string, value: ParameterValue) => setValues((current) => ({ ...current, [name]: value }));
   const field = (parameter: ActionParameter) => (
-    <div key={parameter.name} className={cx('min-w-0', WIDE_FIELDS.has(parameter.type) && 'col-span-full')}>
+    <div key={`${parameter.name}:${clears}`} className={cx('min-w-0', WIDE_FIELDS.has(parameter.type) && 'col-span-full')}>
       <ParameterField
         tenantId={tenant.id}
         parameter={parameter}
@@ -282,6 +296,22 @@ function ActionForm({
   }, [previewDone]);
 
   const key = valuesKey(action, values);
+  const startKey = valuesKey(action, initialValues(action, prefill?.values ?? null));
+  const filled = key !== valuesKey(action, initialValues(action, null));
+  useEffect(() => {
+    if (key === startKey) drafts.delete(draftKey);
+    else drafts.set(draftKey, { nonce, values });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- key stands for values
+  }, [key, startKey, draftKey, nonce]);
+
+  const clearForm = () => {
+    setClears((count) => count + 1);
+    setValues(initialValues(action, null));
+    setErrors({});
+    setFormError(null);
+    setPlannedNote(null);
+  };
+
   const planned = preview?.record.changes?.planned ?? 0;
   const finished = preview ? Date.parse(preview.record.finishedAt ?? preview.record.startedAt) : 0;
   const minutesLeft = Math.ceil((finished + PREVIEW_MAX_MINUTES * 60_000 - now) / 60_000);
@@ -389,11 +419,12 @@ function ActionForm({
     setSubmitting(true);
     api
       .planDossier(tenant.id, planKind, values)
-      .then((dossier) =>
+      .then((dossier) => {
+        drafts.delete(draftKey);
         setPlannedNote(
           `Ingepland${dossier.date ? ` op ${formatDay(dossier.date)}` : ''}. Je vindt het onder On- en offboarding; daar start je het op de dag zelf.`,
-        ),
-      )
+        );
+      })
       .catch((error: unknown) => showError(error, 'Inplannen is mislukt.'))
       .finally(() => setSubmitting(false));
   };
@@ -406,6 +437,8 @@ function ActionForm({
     setFormError(null);
     onRun(values, { previewRunId: preview.record.runId, confirmation: isDestructive ? confirmation : undefined })
       .then(() => {
+        // Done: the next time this form starts empty, so a change is not repeated by accident.
+        drafts.delete(draftKey);
         // A preview is executed once; the next change starts with a new preview.
         setPreview(null);
         setConfirmation('');
@@ -508,9 +541,16 @@ function ActionForm({
         </div>
 
         <form id={formId} onSubmit={submit} noValidate aria-labelledby={`${formId}-title`} className="space-y-4 px-5 pt-4 pb-5">
-          <h3 id={`${formId}-title`} className="eyebrow">
-            Parameters
-          </h3>
+          <div className="flex min-h-6 items-center justify-between gap-3">
+            <h3 id={`${formId}-title`} className="eyebrow">
+              Parameters
+            </h3>
+            {filled && (
+              <button type="button" onClick={clearForm} disabled={busy} className="text-xs font-medium text-accent hover:underline">
+                Velden leegmaken
+              </button>
+            )}
+          </div>
           {action.parameters.length === 0 ? (
             <p className="text-sm text-muted">Deze actie heeft geen parameters.</p>
           ) : (

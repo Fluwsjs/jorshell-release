@@ -3,6 +3,13 @@
 Elke versie die je uitbrengt krijgt hier een kopje `## <versie>`. De tekst eronder zien
 collega's in JorShell voordat ze bijwerken.
 
+## 0.39.1
+
+- Ingevulde velden blijven staan als je naar een ander scherm, een andere actie of een andere tenant gaat. Dat geldt voor
+  actieformulieren, functieprofielen en het tenantformulier, tot je JorShell sluit. Na uitvoeren of inplannen begint het
+  formulier van een wijziging de volgende keer leeg.
+- Actieformulieren hebben een knop Velden leegmaken, en Functieprofielen toont "Niet opgeslagen" zolang er wijzigingen openstaan.
+
 ## 0.39.0
 
 - JorShell heeft een nieuw ontwerp, van het laadscherm tot de laatste tabel: rustiger, met een nieuw lettertype, in donker en licht.

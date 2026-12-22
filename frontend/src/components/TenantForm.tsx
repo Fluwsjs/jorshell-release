@@ -156,16 +156,35 @@ interface Props {
   onCancel?: () => void;
 }
 
+/** Unsaved input per tenant ('' = a new one), in memory only. `base` is the profile it was typed over. */
+const drafts = new Map<string, { base: string; form: FormState; idTouched: boolean }>();
+
 export function TenantForm({ tenant, onSaved, onCancel }: Props) {
   const isNew = tenant === null;
-  const [form, setForm] = useState<FormState>(() => toForm(tenant));
-  const [idTouched, setIdTouched] = useState(!isNew);
+  const draftKey = tenant?.id ?? '';
+  const base = JSON.stringify(toForm(tenant));
+  const [draft] = useState(() => {
+    const found = drafts.get(draftKey);
+    return found?.base === base ? found : null;
+  });
+  const [form, setForm] = useState<FormState>(() => draft?.form ?? toForm(tenant));
+  const [idTouched, setIdTouched] = useState(draft?.idTouched ?? !isNew);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [certificates, setCertificates] = useState<CertificateInfo[]>([]);
   // Sign-in of "Aanmelden en invullen" that the server keeps for this form until it is saved.
   const discovery = useRef<{ active: boolean; tenantId: string | null }>({ active: false, tenantId: null });
+
+  useEffect(() => {
+    if (JSON.stringify(form) === base) drafts.delete(draftKey);
+    else drafts.set(draftKey, { base, form, idTouched });
+  }, [form, idTouched, base, draftKey]);
+
+  const cancel = () => {
+    drafts.delete(draftKey);
+    onCancel?.();
+  };
 
   // Leaving the form without saving: let the server forget that sign-in.
   useEffect(
@@ -234,6 +253,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
     try {
       const profile = toProfile(form);
       const saved = isNew ? await api.createTenant(profile) : await api.updateTenant(tenant.id, profile);
+      drafts.delete(draftKey);
       // The server hands the sign-in to the new profile when the tenant ID matches; otherwise it can go.
       if (discovery.current.active && discovery.current.tenantId !== saved.tenantId) api.cancelDiscovery().catch(() => undefined);
       discovery.current = { active: false, tenantId: null };
@@ -571,7 +591,7 @@ export function TenantForm({ tenant, onSaved, onCancel }: Props) {
 
       <div className="flex justify-end gap-2 border-t border-line px-6 py-3.5">
         {onCancel && (
-          <button type="button" onClick={onCancel} className={buttonClass.secondary}>
+          <button type="button" onClick={cancel} className={buttonClass.secondary}>
             Annuleren
           </button>
         )}

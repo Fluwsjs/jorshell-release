@@ -3,6 +3,7 @@ import { LoaderCircle, Plus, RotateCcw, Save, Trash2, UserCog } from 'lucide-rea
 import { Banner, buttonClass, PageHeader } from './ui';
 import { api, ApiError } from '../api';
 import type { RoleTemplate, RoleTemplateDefaults, SharedMailboxGrant, Tenant } from '../types';
+import { toast } from '../lib/toast';
 import { cx } from '../lib/util';
 import { EmptyState } from './EmptyState';
 import { ErrorState, ListSkeleton } from './Table';
@@ -144,6 +145,9 @@ function localProblems(defaults: DraftDefaults, profiles: DraftProfile[]): strin
   return problems;
 }
 
+/** Unsaved changes per tenant, in memory only. `saved` is the version they were made on. */
+const unsaved = new Map<string, { saved: string; defaults: DraftDefaults; profiles: DraftProfile[]; selectedKey: number | null }>();
+
 export function RoleTemplateEditor({ tenant }: Props) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [defaults, setDefaults] = useState<DraftDefaults>(toDraftDefaults(null));
@@ -167,11 +171,16 @@ export function RoleTemplateEditor({ tenant }: Props) {
         if (cancelled) return;
         const drafts = list.profiles.map(toDraft);
         const draftDefaults = toDraftDefaults(list.defaults);
-        setProfiles(drafts);
-        setDefaults(draftDefaults);
+        const current = JSON.stringify([draftDefaults, drafts.map(fromDraft)]);
+        const kept = unsaved.get(tenant.id);
+        // Changes made on an older version would overwrite the newer one: drop them, and say so.
+        const restore = kept?.saved === current ? kept : null;
+        if (kept && !restore) toast('De functieprofielen zijn intussen gewijzigd; je niet-opgeslagen wijzigingen zijn vervallen.', 'error');
+        setProfiles(restore?.profiles ?? drafts);
+        setDefaults(restore?.defaults ?? draftDefaults);
         setFileProblems(list.problems);
-        setSaved(JSON.stringify([draftDefaults, drafts.map(fromDraft)]));
-        setSelectedKey(drafts[0]?.key ?? null);
+        setSaved(current);
+        setSelectedKey(restore ? restore.selectedKey : (drafts[0]?.key ?? null));
         setLoad({ kind: 'ready' });
       })
       .catch((error: unknown) => {
@@ -183,6 +192,11 @@ export function RoleTemplateEditor({ tenant }: Props) {
   }, [tenant.id, reloadCount]);
 
   const dirty = load.kind === 'ready' && JSON.stringify([defaults, profiles.map(fromDraft)]) !== saved;
+  useEffect(() => {
+    if (load.kind !== 'ready') return;
+    if (dirty) unsaved.set(tenant.id, { saved, defaults, profiles, selectedKey });
+    else unsaved.delete(tenant.id);
+  }, [load.kind, dirty, tenant.id, saved, defaults, profiles, selectedKey]);
   const problems = useMemo(() => localProblems(defaults, profiles), [defaults, profiles]);
   const selected = profiles.find((p) => p.key === selectedKey) ?? null;
 
@@ -225,6 +239,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
     api
       .saveRoleTemplates(tenant.id, { defaults: fromDraftDefaults(defaults), profiles: profiles.map(fromDraft) })
       .then((list) => {
+        unsaved.delete(tenant.id);
         const drafts = list.profiles.map(toDraft);
         const draftDefaults = toDraftDefaults(list.defaults);
         const keep = profiles.findIndex((p) => p.key === selectedKey);
@@ -297,6 +312,7 @@ export function RoleTemplateEditor({ tenant }: Props) {
         description={<>{tenant.displayName} · groepen, licenties en mailboxen per functie, voor de onboarding</>}
         actions={
           <>
+            {dirty && <span className="text-xs text-muted">Niet opgeslagen</span>}
             {notice && !dirty && (
               <span role="status" className="text-xs text-risk-read">
                 {notice}
@@ -304,7 +320,10 @@ export function RoleTemplateEditor({ tenant }: Props) {
             )}
             <button
               type="button"
-              onClick={() => setReloadCount((count) => count + 1)}
+              onClick={() => {
+                unsaved.delete(tenant.id);
+                setReloadCount((count) => count + 1);
+              }}
               disabled={!dirty || saving}
               className={buttonClass.secondary}
             >
